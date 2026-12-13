@@ -1,0 +1,504 @@
+import { TerrainModel, WORLD_SIZE } from './terrain.js';
+import { View3D } from './view3d.js';
+import { View2D } from './view2d.js';
+import { ViewProfile } from './viewProfile.js';
+import { evaluateChallenge } from './challenges.js';
+import { exportTerrainSTL, exportSheetPNG } from './exporter.js';
+
+/**
+ * Estado global sincronizado entre Top Bar, Sidebar, Desafios e os 4 painéis.
+ */
+const state = {
+  tool: 'escavar',       // 'escavar' | 'elevar' | 'aplainar'
+  brushRadius: 12,       // metros (4..30)
+  brushIntensity: 0.40,  // 0.05..1.0
+  posAA: 0.5,            // 0..1 (posição Norte-Sul do corte longitudinal A-A')
+  posBB: 0.5,            // 0..1 (posição Oeste-Leste do corte transversal B-B')
+  contourInterval: 1,    // 1 m (mestra 5 m) ou 2 m (mestra 10 m)
+  mode: 'free',          // 'free' | 'plateau' | 'ramp'
+  rampSlopeLimit: 12,    // % limite de declividade média no Desafio 2
+};
+
+const terrain = new TerrainModel('colina_vale');
+
+// Elementos de UI
+const el = {
+  // Top Bar
+  modeTabs: document.querySelectorAll('.mode-tab[data-mode]'),
+  btnOpenGuide: document.getElementById('btn-open-guide'),
+  btnHelp: document.getElementById('btn-help'),
+  btnReset: document.getElementById('btn-reset'),
+  btnExportToggle: document.getElementById('btn-export-toggle'),
+  exportMenu: document.getElementById('export-menu'),
+  btnExportStl: document.getElementById('btn-export-stl'),
+  btnExportPng: document.getElementById('btn-export-png'),
+
+  // Sidebar — Bloco 1
+  toolBtns: document.querySelectorAll('.tool-btn'),
+  sliderRadius: document.getElementById('slider-radius'),
+  valRadius: document.getElementById('val-radius'),
+  sliderIntensity: document.getElementById('slider-intensity'),
+  valIntensity: document.getElementById('val-intensity'),
+
+  // Sidebar — Bloco 2
+  sliderAA: document.getElementById('slider-aa'),
+  valAA: document.getElementById('val-aa'),
+  sliderBB: document.getElementById('slider-bb'),
+  valBB: document.getElementById('val-bb'),
+  subAA: document.getElementById('sub-aa'),
+  subBB: document.getElementById('sub-bb'),
+
+  // Sidebar — Bloco 3
+  selectPreset: document.getElementById('select-preset'),
+  selectInterval: document.getElementById('select-interval'),
+  chkHypso: document.getElementById('chk-hypso'),
+  chkPlanes: document.getElementById('chk-planes'),
+  chkWireframe: document.getElementById('chk-wireframe'),
+
+  // Sidebar — Bloco 4 (Métricas Didáticas)
+  statCut: document.getElementById('stat-cut'),
+  statFill: document.getElementById('stat-fill'),
+  statNet: document.getElementById('stat-net'),
+  statMinMaxMini: document.getElementById('stat-minmax-mini'),
+  balanceBar: document.querySelector('.balance-bar'),
+  barCut: document.getElementById('bar-cut'),
+  barFill: document.getElementById('bar-fill'),
+  didacticTip: document.getElementById('didactic-tip'),
+  didacticTipText: document.getElementById('didactic-tip-text'),
+
+  // Faixa de Desafios
+  challengeBar: document.getElementById('challenge-bar'),
+  challengeBadge: document.getElementById('challenge-badge'),
+  challengeTitle: document.getElementById('challenge-title'),
+  challengeDesc: document.getElementById('challenge-desc'),
+  challengeMetrics: document.getElementById('challenge-metrics'),
+  challengeRampCtrl: document.getElementById('challenge-ramp-ctrl'),
+  selectRampLimit: document.getElementById('select-ramp-limit'),
+
+  // Painel 1 (Controles 3D)
+  btnCamIso: document.getElementById('btn-cam-iso'),
+  btnModeOrbit: document.getElementById('btn-mode-orbit'),
+  btnCurves3d: document.getElementById('btn-curves-3d'),
+  btnGrid3d: document.getElementById('btn-grid-3d'),
+
+  // HUDs, Modal e Toast
+  hud3d: document.getElementById('hud-3d'),
+  hud2d: document.getElementById('hud-2d'),
+  guideModal: document.getElementById('guide-modal'),
+  btnCloseGuide: document.getElementById('btn-close-guide'),
+  btnGuideOk: document.getElementById('btn-guide-ok'),
+  toastMsg: document.getElementById('toast-msg'),
+};
+
+// ===== INICIALIZAÇÃO DOS 4 PAINÉIS =====
+const viewAA = new ViewProfile(document.getElementById('canvas-aa'), {
+  startLabel: 'A',
+  endLabel: "A'",
+  accent: '#d93829',
+  crossLabel: "B-B'",
+  crossAccent: '#1e66d0',
+});
+
+const viewBB = new ViewProfile(document.getElementById('canvas-bb'), {
+  startLabel: 'B',
+  endLabel: "B'",
+  accent: '#1e66d0',
+  crossLabel: "A-A'",
+  crossAccent: '#d93829',
+});
+
+let view3d;
+let view2d;
+let latestStats = terrain.getStats();
+let latestChallenge = { mode: 'free', passed: false };
+
+function handleHover(source, u, v) {
+  if (u === null || v === null) {
+    el.hud3d.hidden = true;
+    el.hud2d.hidden = true;
+    if (source === '3d' && view2d) {
+      view2d.setExternalHover(null);
+    }
+    return;
+  }
+
+  const x = (u * WORLD_SIZE).toFixed(1);
+  const y = (v * WORLD_SIZE).toFixed(1);
+  const zCurr = terrain.sampleCurrent(u, v);
+  const zOrig = terrain.sampleOriginal(u, v);
+  const delta = zCurr - zOrig;
+  const deltaStr = Math.abs(delta) >= 0.05 ? ` (${delta > 0 ? '+' : ''}${delta.toFixed(1)} m)` : '';
+  const text = `X: ${x} m · Y: ${y} m · Cota: ${zCurr.toFixed(1)} m${deltaStr}`;
+
+  if (source === '3d') {
+    el.hud3d.textContent = text;
+    el.hud3d.hidden = false;
+    el.hud2d.hidden = true;
+    if (view2d) view2d.setExternalHover({ u, v });
+  } else {
+    el.hud2d.textContent = text;
+    el.hud2d.hidden = false;
+    el.hud3d.hidden = true;
+  }
+}
+
+let syncScheduled = false;
+function scheduleTerrainSync() {
+  if (syncScheduled) return;
+  syncScheduled = true;
+  requestAnimationFrame(() => {
+    syncScheduled = false;
+    syncAllViews(true);
+  });
+}
+
+function handleSculpt(u, v, dt) {
+  const changed = terrain.applyBrush(
+    state.tool,
+    u,
+    v,
+    state.brushRadius,
+    state.brushIntensity,
+    dt
+  );
+  if (changed) {
+    scheduleTerrainSync();
+  }
+}
+
+view3d = new View3D(document.getElementById('view3d-mount'), terrain, state, {
+  onSculpt: (u, v, dt) => handleSculpt(u, v, dt),
+  onHover: (u, v) => handleHover('3d', u, v),
+});
+
+view2d = new View2D(document.getElementById('canvas-2d'), terrain, state, {
+  onSculpt: (u, v, dt) => handleSculpt(u, v, dt),
+  onHover: (u, v) => handleHover('2d', u, v),
+});
+
+// Escultura contínua ao manter o mouse pressionado na Planta 2D
+let last2DTime = performance.now();
+function loop2DSculpt() {
+  const now = performance.now();
+  const dt = Math.min(2.2, (now - last2DTime) / 16.67);
+  last2DTime = now;
+  if (view2d.isSculpting && view2d.hoverUV) {
+    handleSculpt(view2d.hoverUV.u, view2d.hoverUV.v, dt * 0.65);
+  }
+  requestAnimationFrame(loop2DSculpt);
+}
+requestAnimationFrame(loop2DSculpt);
+
+// ===== SINCRONIZAÇÃO CENTRAL =====
+function syncProfiles() {
+  const profAA = terrain.getProfileAA(state.posAA, 120);
+  const profBB = terrain.getProfileBB(state.posBB, 120);
+  viewAA.update(profAA, state.posBB);
+  // B fica no Sul (v=1) e B' no Norte (v=0), então o cruzamento com A-A' fica em 1 - posAA
+  viewBB.update(profBB, 1 - state.posAA);
+}
+
+function syncTelemetry(stats) {
+  const cut = Math.round(stats.cutVol);
+  const fill = Math.round(stats.fillVol);
+  const net = Math.round(stats.netVol);
+  const total = stats.totalVol;
+
+  el.statCut.textContent = `${cut.toLocaleString('pt-BR')} m³`;
+  el.statFill.textContent = `${fill.toLocaleString('pt-BR')} m³`;
+  el.statMinMaxMini.textContent = `Cotas: ${stats.minH.toFixed(1)} – ${stats.maxH.toFixed(1)} m`;
+
+  el.didacticTip.classList.remove('tip-balanced', 'tip-cut', 'tip-fill');
+
+  if (total < 8) {
+    el.statNet.textContent = '0 m³ (Terreno Natural)';
+    el.balanceBar.classList.add('is-neutral');
+    el.barCut.style.width = '50%';
+    el.barFill.style.width = '50%';
+    el.didacticTipText.innerHTML =
+      '<strong>Dica Didática:</strong> Um balanço próximo a zero reduz o custo e o impacto ambiental da obra.';
+  } else {
+    el.balanceBar.classList.remove('is-neutral');
+    const cutPct = Math.max(4, Math.min(96, (stats.cutVol / total) * 100));
+    const fillPct = 100 - cutPct;
+    el.barCut.style.width = `${cutPct.toFixed(1)}%`;
+    el.barFill.style.width = `${fillPct.toFixed(1)}%`;
+
+    const ratio = Math.abs(stats.netVol) / total;
+    const isBalanced = Math.abs(net) <= 40 || ratio <= 0.12;
+
+    if (isBalanced) {
+      el.statNet.textContent = `${net > 0 ? '+' : ''}${net.toLocaleString('pt-BR')} m³ (Equilibrado)`;
+      el.didacticTip.classList.add('tip-balanced');
+      el.didacticTipText.innerHTML =
+        '<strong>Dica Didática:</strong> Excelente equilíbrio! O corte compensa quase todo o aterro, evitando transporte externo de terra.';
+    } else if (net > 0) {
+      el.statNet.textContent = `+${net.toLocaleString('pt-BR')} m³ (Excesso de Terra)`;
+      el.didacticTip.classList.add('tip-cut');
+      el.didacticTipText.innerHTML =
+        '<strong>Dica Didática:</strong> Há excesso de escavação (bota-fora). Tente usar o solo escavado para aterrar áreas mais baixas.';
+    } else {
+      el.statNet.textContent = `${net.toLocaleString('pt-BR')} m³ (Déficit de Terra)`;
+      el.didacticTip.classList.add('tip-fill');
+      el.didacticTipText.innerHTML =
+        '<strong>Dica Didática:</strong> Há déficit de solo (empréstimo externo). Escave pontos mais altos para equilibrar o balanço.';
+    }
+  }
+}
+
+function syncChallenge(stats) {
+  latestChallenge = evaluateChallenge(state.mode, terrain, stats, state.rampSlopeLimit);
+  view2d.setChallengeResult(latestChallenge);
+  view3d.updateChallengeOverlay(latestChallenge);
+
+  if (state.mode === 'free') {
+    el.challengeBar.hidden = true;
+    return;
+  }
+
+  el.challengeBar.hidden = false;
+  el.challengeBar.classList.toggle('passed', latestChallenge.passed);
+  el.challengeBadge.textContent = latestChallenge.passed ? 'Concluído' : 'Em andamento';
+  el.challengeTitle.textContent = latestChallenge.title;
+  el.challengeDesc.textContent = latestChallenge.summary;
+  el.challengeRampCtrl.hidden = state.mode !== 'ramp';
+
+  if (latestChallenge.mode === 'plateau') {
+    const netAbs = Math.round(latestChallenge.absNet).toLocaleString('pt-BR');
+    el.challengeMetrics.innerHTML = `
+      <span class="c-pill">Cota Alvo: ${latestChallenge.targetH.toFixed(1)} m</span>
+      <span class="c-pill ${latestChallenge.flatOk ? 'ok' : 'warn'}">Nivelado: ${latestChallenge.flatPct.toFixed(0)}% (máx ±${latestChallenge.maxDev.toFixed(2)} m)</span>
+      <span class="c-pill ${latestChallenge.balanceOk ? 'ok' : 'warn'}">Desequilíbrio: ${netAbs} m³</span>
+    `;
+  } else if (latestChallenge.mode === 'ramp') {
+    el.challengeMetrics.innerHTML = `
+      <span class="c-pill">Trajeto: ${latestChallenge.totalDist.toFixed(0)} m (P1 ${latestChallenge.hStart.toFixed(1)}m → P2 ${latestChallenge.hEnd.toFixed(1)}m)</span>
+      <span class="c-pill ${latestChallenge.avgOk ? 'ok' : 'warn'}">Decliv. Média: ${latestChallenge.avgSlope.toFixed(1)}% / ≤ ${latestChallenge.slopeLimit}%</span>
+      <span class="c-pill ${latestChallenge.localOk ? 'ok' : 'warn'}">Trecho Máx: ${latestChallenge.maxLocalSlope.toFixed(1)}%</span>
+    `;
+  }
+}
+
+function syncAllViews(terrainChanged = true) {
+  if (terrainChanged) {
+    const contours = view2d.recomputeContours();
+    latestStats = terrain.getStats();
+    view2d.setStats(latestStats);
+    view3d.updateTerrainGeometry(contours);
+    syncTelemetry(latestStats);
+    syncChallenge(latestStats);
+  } else {
+    view3d.updateSectionLines();
+  }
+  view2d.render();
+  syncProfiles();
+}
+
+// ===== TOAST DE FEEDBACK =====
+let toastTimer = null;
+function showToast(message) {
+  el.toastMsg.textContent = message;
+  el.toastMsg.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.toastMsg.hidden = true;
+  }, 2800);
+}
+
+// ===== CONTROLES DA TOP BAR =====
+function setMode(mode) {
+  state.mode = mode;
+  el.modeTabs.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  syncChallenge(latestStats);
+  view2d.render();
+}
+
+el.modeTabs.forEach((btn) => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+
+el.selectRampLimit.addEventListener('change', (e) => {
+  state.rampSlopeLimit = Number(e.target.value);
+  syncChallenge(latestStats);
+  view2d.render();
+});
+
+function openGuideModal() {
+  el.guideModal.hidden = false;
+}
+
+function closeGuideModal() {
+  el.guideModal.hidden = true;
+}
+
+el.btnOpenGuide.addEventListener('click', openGuideModal);
+el.btnHelp.addEventListener('click', openGuideModal);
+el.btnCloseGuide.addEventListener('click', closeGuideModal);
+el.btnGuideOk.addEventListener('click', closeGuideModal);
+el.guideModal.addEventListener('click', (e) => {
+  if (e.target === el.guideModal) closeGuideModal();
+});
+
+// Dropdown Exportar STL / PNG
+function closeExportMenu() {
+  el.exportMenu.hidden = true;
+  el.btnExportToggle.setAttribute('aria-expanded', 'false');
+}
+
+el.btnExportToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const nextHidden = !el.exportMenu.hidden;
+  el.exportMenu.hidden = nextHidden;
+  el.btnExportToggle.setAttribute('aria-expanded', String(!nextHidden));
+});
+
+document.addEventListener('click', (e) => {
+  if (!el.exportMenu.hidden && !el.exportMenu.contains(e.target) && e.target !== el.btnExportToggle) {
+    closeExportMenu();
+  }
+});
+
+el.btnExportStl.addEventListener('click', () => {
+  closeExportMenu();
+  const info = exportTerrainSTL(terrain, 'topolab-3d-terreno.stl');
+  showToast(`Malha 3D exportada: topolab-3d-terreno.stl (${info.totalTriangles.toLocaleString('pt-BR')} triângulos)`);
+});
+
+el.btnExportPng.addEventListener('click', () => {
+  closeExportMenu();
+  exportSheetPNG(
+    {
+      terrain,
+      view2d,
+      viewAA,
+      viewBB,
+      state,
+      stats: latestStats,
+      challengeResult: latestChallenge,
+    },
+    'topolab-3d-prancha.png'
+  );
+  showToast('Prancha 2D exportada: topolab-3d-prancha.png');
+});
+
+el.btnReset.addEventListener('click', () => {
+  terrain.reset();
+  syncAllViews(true);
+  showToast('Terreno restaurado para o relevo natural.');
+});
+
+// ===== CONTROLES DA BARRA LATERAL =====
+function setTool(tool) {
+  state.tool = tool;
+  el.toolBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  });
+  setNavMode('sculpt');
+  view2d.render();
+}
+
+function setNavMode(mode) {
+  view3d.setNavMode(mode);
+  el.btnModeOrbit.classList.toggle('active', mode === 'orbit');
+}
+
+el.toolBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setTool(btn.dataset.tool));
+});
+
+el.sliderRadius.addEventListener('input', (e) => {
+  state.brushRadius = Number(e.target.value);
+  el.valRadius.textContent = `${state.brushRadius} m`;
+  view2d.render();
+});
+
+el.sliderIntensity.addEventListener('input', (e) => {
+  const pct = Number(e.target.value);
+  state.brushIntensity = pct / 100;
+  el.valIntensity.textContent = `${pct}%`;
+});
+
+el.sliderAA.addEventListener('input', (e) => {
+  state.posAA = Number(e.target.value) / 100;
+  const meters = Math.round(state.posAA * WORLD_SIZE);
+  el.valAA.textContent = `Y = ${meters} m`;
+  el.subAA.textContent = `(Oeste-Leste · Y = ${meters} m)`;
+  syncAllViews(false);
+});
+
+el.sliderBB.addEventListener('input', (e) => {
+  state.posBB = Number(e.target.value) / 100;
+  const meters = Math.round(state.posBB * WORLD_SIZE);
+  el.valBB.textContent = `X = ${meters} m`;
+  el.subBB.textContent = `(Sul-Norte · X = ${meters} m)`;
+  syncAllViews(false);
+});
+
+el.selectPreset.addEventListener('change', (e) => {
+  terrain.loadPreset(e.target.value);
+  syncAllViews(true);
+});
+
+el.selectInterval.addEventListener('change', (e) => {
+  state.contourInterval = Number(e.target.value);
+  const contours = view2d.recomputeContours();
+  view3d.updateSurfaceTexture(contours);
+  view2d.render();
+});
+
+el.chkHypso.addEventListener('change', (e) => {
+  view2d.setShowHypsometric(e.target.checked);
+  view3d.setShowHypsometric(e.target.checked);
+});
+
+el.chkPlanes.addEventListener('change', (e) => {
+  view3d.setShowSectionPlanes(e.target.checked);
+});
+
+el.chkWireframe.addEventListener('change', (e) => {
+  view3d.setWireframe(e.target.checked);
+});
+
+// ===== CONTROLES DISCRETOS DO PAINEL 1 (3D) =====
+el.btnCamIso.addEventListener('click', () => {
+  view3d.resetCamera();
+});
+
+el.btnModeOrbit.addEventListener('click', () => {
+  const next = view3d.navMode === 'orbit' ? 'sculpt' : 'orbit';
+  setNavMode(next);
+});
+
+el.btnCurves3d.addEventListener('click', () => {
+  const next = !view3d.showContours;
+  view3d.setShowContours(next);
+  el.btnCurves3d.classList.toggle('active', next);
+});
+
+el.btnGrid3d.addEventListener('click', () => {
+  const next = !view3d.showBaseGrid;
+  view3d.setShowBaseGrid(next);
+  el.btnGrid3d.classList.toggle('active', next);
+});
+
+// Atalhos de teclado
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeGuideModal();
+    closeExportMenu();
+    return;
+  }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === '1') setTool('escavar');
+  else if (e.key === '2') setTool('elevar');
+  else if (e.key === '3') setTool('aplainar');
+  else if (e.key === 'r' || e.key === 'R') {
+    terrain.reset();
+    syncAllViews(true);
+  }
+});
+
+// Render inicial sincronizado
+syncAllViews(true);

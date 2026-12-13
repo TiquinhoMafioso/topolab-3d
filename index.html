@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TopoLab 3D — Laboratório Didático de Topografia &amp; Terraplenagem</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 19.5C9.5 14 12.2 10 14.5 10C16.8 10 18.8 15 22 19.5' stroke='%23f59e0b' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M7.5 22C10.8 18 13.1 15 15 15C16.9 15 18.7 18.2 21 22' stroke='%2360a5fa' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Three.js via CDN (ES Modules Import Map) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR (TOP BAR) -->
+    <header class="top-bar">
+      <div class="top-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="6" fill="#1e293b"/>
+            <path d="M5.5 18.5C9 13 12 9.5 14.5 9.5C17 9.5 19 14.5 22.5 18.5" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M7 21.5C10.2 17.5 12.8 14.5 15 14.5C17.2 14.5 19.1 17.8 21.5 21.5" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M9 15.5C11.2 13 13.1 11.8 14.5 11.8C15.9 11.8 17.6 13.2 19.5 15.5" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>TopoLab 3D</h1>
+          <p>Laboratório Didático de Topografia &amp; Terraplenagem</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Modos de uso">
+        <button type="button" class="mode-tab active" data-mode="free">
+          <span class="mode-dot" aria-hidden="true"></span>
+          Modo Prática Livre
+        </button>
+        <button type="button" class="mode-tab" data-mode="plateau">
+          Desafio 1: Platô de Edificação
+        </button>
+        <button type="button" class="mode-tab" data-mode="ramp">
+          Desafio 2: Acesso em Rampa
+        </button>
+        <button type="button" class="mode-tab mode-tab-guide" id="btn-open-guide">
+          Guia Rápido / Tutorial
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <div class="export-dropdown">
+          <button type="button" class="top-btn" id="btn-export-toggle" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Exportar (STL / PNG)</span>
+          </button>
+          <div class="export-menu" id="export-menu" hidden>
+            <button type="button" class="export-item" id="btn-export-stl">
+              <span class="export-badge badge-stl">STL</span>
+              <span class="export-item-copy">
+                <strong>Malha 3D Sólida (.stl)</strong>
+                <small>Bloco fechado 120×120 mm para CAD / Impressão 3D</small>
+              </span>
+            </button>
+            <button type="button" class="export-item" id="btn-export-png">
+              <span class="export-badge badge-png">PNG</span>
+              <span class="export-item-copy">
+                <strong>Prancha Técnica 2D (.png)</strong>
+                <small>Planta baixa + Cortes A-A' / B-B' + Balanço</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="top-btn" id="btn-reset" title="Restaurar terreno original (Tecla R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Zerar Terreno</span>
+        </button>
+
+        <button type="button" class="top-btn icon-only" id="btn-help" title="Abrir Guia Rápido / Ajuda" aria-label="Ajuda">
+          ?
+        </button>
+      </div>
+    </header>
+
+    <!-- BARRA LATERAL REORGANIZADA (4 BLOCOS NUMERADOS) -->
+    <aside class="sidebar" aria-label="Controles de Topografia">
+      <div class="sidebar-scroll">
+        <!-- 1. FERRAMENTAS DE INTERVENÇÃO -->
+        <section class="control-group">
+          <div class="group-title">
+            <span>1. Ferramentas de Intervenção</span>
+            <span class="hint-kbd">1 · 2 · 3</span>
+          </div>
+
+          <div class="tool-grid" role="radiogroup" aria-label="Ferramenta de escultura">
+            <button type="button" class="tool-btn active" data-tool="escavar" title="Escavar / Corte (Tecla 1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 13h4c1.5 0 2.5 5 5 5s3.5-5 5-5h4"/>
+                <path d="M12 4v8"/>
+                <path d="M9 9l3 3 3-3"/>
+              </svg>
+              <span class="tool-name">Escavar</span>
+              <span class="tool-sub">(Corte)</span>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="elevar" title="Aterrar / Elevação (Tecla 2)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 18h4c1.5 0 2.5-5 5-5s3.5 5 5 5h4"/>
+                <path d="M12 10V3"/>
+                <path d="M9 6l3-3 3 3"/>
+              </svg>
+              <span class="tool-name">Aterrar</span>
+              <span class="tool-sub">(Aterro)</span>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="aplainar" title="Aplainar / Nivelar Platô (Tecla 3)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 17c2 0 3-4.5 5-4.5h8c2 0 3 4.5 5 4.5"/>
+                <path d="M7 8.5h10"/>
+                <path d="M12 5v7"/>
+              </svg>
+              <span class="tool-name">Aplainar</span>
+              <span class="tool-sub">(Platô)</span>
+            </button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-radius">Raio do Pincel</label>
+              <output id="val-radius">12 m</output>
+            </div>
+            <input type="range" id="slider-radius" min="4" max="30" step="1" value="12" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-intensity">Intensidade</label>
+              <output id="val-intensity">40%</output>
+            </div>
+            <input type="range" id="slider-intensity" min="5" max="100" step="5" value="40" />
+          </div>
+        </section>
+
+        <!-- 2. SEÇÕES DE CORTE -->
+        <section class="control-group">
+          <div class="group-title">
+            <span>2. Seções de Corte</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-aa" class="label-with-dot">
+                <span class="dot dot-aa"></span> Seção Longitudinal A-A'
+              </label>
+              <output id="val-aa">Y = 60 m</output>
+            </div>
+            <input type="range" id="slider-aa" class="range-aa" min="0" max="100" step="0.5" value="50" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-bb" class="label-with-dot">
+                <span class="dot dot-bb"></span> Seção Transversal B-B'
+              </label>
+              <output id="val-bb">X = 60 m</output>
+            </div>
+            <input type="range" id="slider-bb" class="range-bb" min="0" max="100" step="0.5" value="50" />
+          </div>
+        </section>
+
+        <!-- 3. CONFIGURAÇÕES DA TOPOGRAFIA -->
+        <section class="control-group">
+          <div class="group-title">
+            <span>3. Configurações da Topografia</span>
+          </div>
+
+          <div class="field-row">
+            <select id="select-preset" aria-label="Terreno Inicial">
+              <option value="colina_vale" selected>Terreno Inicial: Colina com Vale</option>
+              <option value="sela">Terreno Inicial: Sela Topográfica</option>
+              <option value="encosta">Terreno Inicial: Encosta e Talvegue</option>
+              <option value="plano">Terreno Inicial: Terreno Plano (15 m)</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <select id="select-interval" aria-label="Equidistância das Curvas">
+              <option value="1" selected>Curvas Mestras: 5 m | Intermediárias: 1 m</option>
+              <option value="2">Curvas Mestras: 10 m | Intermediárias: 2 m</option>
+            </select>
+          </div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <input type="checkbox" id="chk-hypso" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Tintura Hipsométrica (Gradiente de Altitude)</span>
+            </label>
+
+            <label class="switch-row">
+              <input type="checkbox" id="chk-planes" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Mostrar Linhas de Corte no 3D</span>
+            </label>
+
+            <label class="switch-row">
+              <input type="checkbox" id="chk-wireframe" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Exibir Malha de Referência</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. MÉTRICAS DIDÁTICAS (BALANÇO DE TERRA) -->
+        <section class="control-group metrics-block">
+          <div class="group-title">
+            <span>4. Métricas Didáticas (Balanço de Terra)</span>
+          </div>
+
+          <div class="volume-list">
+            <div class="volume-row">
+              <span class="volume-label">
+                <span class="dot dot-cut"></span> Volume de Corte:
+              </span>
+              <strong id="stat-cut" class="val-cut">0 m³</strong>
+            </div>
+            <div class="volume-row">
+              <span class="volume-label">
+                <span class="dot dot-fill"></span> Volume de Aterro:
+              </span>
+              <strong id="stat-fill" class="val-fill">0 m³</strong>
+            </div>
+          </div>
+
+          <div class="balance-summary">
+            <div class="balance-header">
+              <span>Balanço Líquido:</span>
+              <strong id="stat-net">0 m³ (Terreno Natural)</strong>
+            </div>
+            <div class="balance-bar" role="img" aria-label="Proporção entre volume de corte e aterro">
+              <div class="balance-seg balance-cut" id="bar-cut" style="width: 50%"></div>
+              <div class="balance-seg balance-fill" id="bar-fill" style="width: 50%"></div>
+            </div>
+            <div class="balance-axis">
+              <span>Corte</span>
+              <span id="stat-minmax-mini">Cotas: 7.7 – 31.3 m</span>
+              <span>Aterro</span>
+            </div>
+          </div>
+
+          <div class="didactic-tip" id="didactic-tip">
+            <span class="tip-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18h6"/>
+                <path d="M10 22h4"/>
+                <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+              </svg>
+            </span>
+            <p id="didactic-tip-text">
+              <strong>Dica Didática:</strong> Esculpa no 3D ou na Planta 2D. Um balanço próximo a zero reduz o custo e o impacto ambiental da obra.
+            </p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE TRABALHO (FAIXA DE DESAFIO + GRADE 2x2) -->
+    <main class="workspace-area">
+      <!-- FAIXA DE DESAFIO (OCULTA NO MODO PRÁTICA LIVRE) -->
+      <div class="challenge-bar" id="challenge-bar" hidden>
+        <div class="challenge-info">
+          <span class="challenge-status-badge" id="challenge-badge">Em andamento</span>
+          <strong id="challenge-title">Desafio 1: Platô de Edificação</strong>
+          <span class="challenge-desc" id="challenge-desc">Nivele a área demarcada mantendo o balanço de terra equilibrado.</span>
+        </div>
+        <div class="challenge-metrics" id="challenge-metrics"></div>
+        <div class="challenge-controls" id="challenge-ramp-ctrl" hidden>
+          <label for="select-ramp-limit">Limite:</label>
+          <select id="select-ramp-limit">
+            <option value="8">8% (Acessível)</option>
+            <option value="12" selected>12% (Veicular)</option>
+            <option value="15">15% (Serviço)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- GRADE 2x2 DOS 4 PAINÉIS SINCRONIZADOS -->
+      <div class="workspace-grid">
+        <!-- PAINEL 1: MODELO 3D INTERATIVO -->
+        <section class="panel" aria-label="Modelo 3D Interativo">
+          <header class="panel-header">
+            <div class="panel-heading">
+              <h2>1 | MODELO 3D INTERATIVO</h2>
+              <p class="panel-sub">Visualização tridimensional com gradiente de altitude (hipsométrico)</p>
+            </div>
+            <div class="panel-toolbar" role="toolbar" aria-label="Controles do modelo 3D">
+              <button type="button" id="btn-cam-iso" class="tool-chip" title="Restaurar vista isométrica">Vista Isométrica</button>
+              <span class="chip-sep" aria-hidden="true">·</span>
+              <button type="button" id="btn-mode-orbit" class="tool-chip" title="Alternar entre Esculpir e Orbitar com botão esquerdo">Órbita</button>
+              <span class="chip-sep" aria-hidden="true">·</span>
+              <button type="button" id="btn-curves-3d" class="tool-chip active" title="Projetar curvas de nível sobre o terreno 3D">Exibir Curvas</button>
+              <span class="chip-sep" aria-hidden="true">·</span>
+              <button type="button" id="btn-grid-3d" class="tool-chip active" title="Exibir grade de referência na base do bloco">Grade</button>
+            </div>
+          </header>
+          <div class="panel-body view3d-container" id="view3d-mount">
+            <div class="hud-pill" id="hud-3d" hidden></div>
+          </div>
+        </section>
+
+        <!-- PAINEL 2: PLANTA BAIXA TOPOGRÁFICA -->
+        <section class="panel" aria-label="Planta Baixa Topográfica">
+          <header class="panel-header">
+            <div class="panel-heading">
+              <h2>2 | PLANTA BAIXA TOPOGRÁFICA</h2>
+              <p class="panel-sub">Curvas de nível e isolinhas de elevação (Marching Squares)</p>
+            </div>
+          </header>
+          <div class="panel-body canvas-body">
+            <canvas id="canvas-2d"></canvas>
+            <div class="hud-pill" id="hud-2d" hidden></div>
+          </div>
+        </section>
+
+        <!-- PAINEL 3: CORTE LONGITUDINAL A-A' -->
+        <section class="panel" aria-label="Corte Longitudinal A-A'">
+          <header class="panel-header">
+            <div class="panel-heading">
+              <h2>3 | CORTE LONGITUDINAL A-A' <span class="panel-coord" id="sub-aa">(Oeste-Leste · Y = 60 m)</span></h2>
+              <p class="panel-sub">Perfil do terreno original (tracejado) vs. terreno editado (sólido)</p>
+            </div>
+          </header>
+          <div class="panel-body canvas-body">
+            <canvas id="canvas-aa"></canvas>
+          </div>
+        </section>
+
+        <!-- PAINEL 4: CORTE TRANSVERSAL B-B' -->
+        <section class="panel" aria-label="Corte Transversal B-B'">
+          <header class="panel-header">
+            <div class="panel-heading">
+              <h2>4 | CORTE TRANSVERSAL B-B' <span class="panel-coord" id="sub-bb">(Sul-Norte · X = 60 m)</span></h2>
+              <p class="panel-sub">Perfil transversal e interferências de terraplenagem</p>
+            </div>
+          </header>
+          <div class="panel-body canvas-body">
+            <canvas id="canvas-bb"></canvas>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL GUIA RÁPIDO / TUTORIAL -->
+  <div class="modal-backdrop" id="guide-modal" hidden role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div>
+          <h2 id="guide-modal-title">Guia Rápido — TopoLab 3D</h2>
+          <p>Como esculpir o relevo, ler curvas de nível e interpretar o balanço de terra</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-guide" aria-label="Fechar guia">&times;</button>
+      </header>
+      <div class="modal-body">
+        <div class="guide-grid">
+          <article class="guide-item">
+            <h3>1. Escultura &amp; Câmera 3D</h3>
+            <ul>
+              <li><strong>Botão esquerdo</strong> no 3D ou na Planta 2D aplica o pincel ativo (<em>Escavar</em>, <em>Aterrar</em> ou <em>Aplainar</em>).</li>
+              <li><strong>Botão direito</strong> (ou <strong>Alt + arrastar</strong>, ou botão <em>Órbita</em>) gira a câmera 3D; <strong>Scroll</strong> aproxima/afasta.</li>
+              <li>Atalhos de teclado: <code>1</code> Escavar · <code>2</code> Aterrar · <code>3</code> Aplainar · <code>R</code> Zerar Terreno.</li>
+            </ul>
+          </article>
+
+          <article class="guide-item">
+            <h3>2. Leitura das Curvas de Nível</h3>
+            <ul>
+              <li><strong>Curvas Mestras</strong> (traço espesso com cota) aparecem a cada 5 intervalos; <strong>Intermediárias</strong> detalham a variação metro a metro.</li>
+              <li>Curvas muito <strong>próximas</strong> indicam terreno íngreme; curvas <strong>afastadas</strong> indicam relevo suave ou platô.</li>
+              <li>As mesmas curvas e cores hipsométricas são projetadas em tempo real sobre o modelo 3D.</li>
+            </ul>
+          </article>
+
+          <article class="guide-item">
+            <h3>3. Cortes A-A' / B-B' &amp; Terraplenagem</h3>
+            <ul>
+              <li>As setas nos marcadores <strong>A-A'</strong> (Oeste-Leste) e <strong>B-B'</strong> (Sul-Norte) indicam a direção de visada do corte arquitetônico.</li>
+              <li>A linha <strong>tracejada</strong> representa o terreno natural; a <strong>sólida</strong> mostra o terreno editado.</li>
+              <li>Hachura <span class="txt-cut">vermelha</span> indica <strong>CORTE (-)</strong> e hachura <span class="txt-fill">azul</span> indica <strong>ATERRO (+)</strong>.</li>
+            </ul>
+          </article>
+
+          <article class="guide-item">
+            <h3>4. Desafios &amp; Exportação</h3>
+            <ul>
+              <li><strong>Desafio 1 (Platô):</strong> nivele o retângulo demarcado dentro da tolerância com baixo desequilíbrio de terra.</li>
+              <li><strong>Desafio 2 (Rampa):</strong> suavize o acesso entre P1 e P2 até ficar dentro do limite de declividade.</li>
+              <li>Use <strong>Exportar (STL / PNG)</strong> para baixar o sólido 3D para impressão ou a prancha técnica 2D.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-guide-ok">Entendi, começar prática</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- TOAST DE FEEDBACK -->
+  <div class="toast-msg" id="toast-msg" hidden role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

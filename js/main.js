@@ -7,6 +7,9 @@ import { exportTerrainSTL, exportSheetPNG } from './exporter.js';
 import { BuildingLibrary, getSectionBuildingSlices } from './buildings.js';
 import { BuildingEditor } from './buildingEditor.js';
 import { applyBuildingPlateau } from './implantation.js';
+import { recordPhaseVisit } from './hub.js';
+
+recordPhaseVisit('fase3');
 
 /**
  * Estado global sincronizado entre Top Bar, Sidebar, Desafios e os 4 painéis.

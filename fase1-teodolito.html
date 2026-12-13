@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 01 | Trigonometria &amp; Teodolito — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 20 L22 20 L22 8 Z' fill='none' stroke='%23f59e0b' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase1.css" />
+</head>
+<body>
+  <div class="f1-shell">
+    <!-- BARRA SUPERIOR -->
+    <header class="f1-topbar">
+      <div class="f1-top-left">
+        <a href="index.html" class="back-link" title="Voltar ao Menu de Fases">← Menu de Fases</a>
+        <div class="f1-title-group">
+          <span class="f1-badge">FASE 01</span>
+          <h1>Fase 01 | Trigonometria &amp; Teodolito</h1>
+        </div>
+      </div>
+
+      <div class="f1-top-actions">
+        <span class="aim-pill" id="aim-status-pill">Mira travada no topo</span>
+        <button type="button" class="top-btn" id="btn-f1-reset" title="Restaurar valores iniciais">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Resetar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BARRA LATERAL DE CONTROLES -->
+    <aside class="f1-sidebar" aria-label="Controles do Teodolito">
+      <div class="f1-sidebar-scroll">
+        <!-- 1. PARÂMETROS -->
+        <section class="control-group">
+          <div class="group-title">1. Parâmetros do Levantamento</div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-dist" class="lbl-blue">Distância do Teodolito (D)</label>
+              <output id="val-dist">30.0 m</output>
+            </div>
+            <input type="range" id="slider-dist" class="rng-blue" min="5" max="80" step="0.5" value="30" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-height" class="lbl-emerald">Altura do Prédio (H)</label>
+              <output id="val-height">22.0 m</output>
+            </div>
+            <input type="range" id="slider-height" class="rng-emerald" min="4" max="60" step="0.5" value="22" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-hi" class="lbl-rose">Altura do Instrumento (hᵢ)</label>
+              <output id="val-hi">1.50 m</output>
+            </div>
+            <input type="range" id="slider-hi" class="rng-rose" min="1.0" max="2.0" step="0.05" value="1.5" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="slider-alpha" class="lbl-amber">Ângulo da Luneta (α)</label>
+              <output id="val-alpha">34.3°</output>
+            </div>
+            <input type="range" id="slider-alpha" class="rng-amber" min="0" max="82" step="0.1" value="34.3" />
+          </div>
+
+          <label class="switch-row switch-lock">
+            <input type="checkbox" id="chk-lock-roof" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label"><strong>Travar mira no topo do prédio</strong></span>
+          </label>
+        </section>
+
+        <!-- 2. OPÇÕES VISUAIS -->
+        <section class="control-group">
+          <div class="group-title">2. Visualização Didática</div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <input type="checkbox" id="chk-zenith" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Mostrar Ângulo Zenital (Z = 90° − α)</span>
+            </label>
+
+            <label class="switch-row">
+              <input type="checkbox" id="chk-trig" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Destacar Seno / Cosseno / Tangente</span>
+            </label>
+
+            <label class="switch-row">
+              <input type="checkbox" id="chk-grid" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Mostrar Grade Métrica</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. DICA DE INTERAÇÃO -->
+        <section class="control-group">
+          <div class="group-title">3. Interação Direta na Cena</div>
+          <div class="tip-box">
+            <p><strong>Arraste no desenho:</strong></p>
+            <ul>
+              <li><strong>Tripé no solo</strong> → altera a distância <code>D</code>.</li>
+              <li><strong>Topo do prédio</strong> → redimensiona a altura <code>H</code>.</li>
+              <li><strong>Mira / alvo na fachada</strong> → gira a luneta <code>α</code> manualmente.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL: CENA CANVAS + LABORATÓRIO DE FÓRMULAS -->
+    <main class="f1-workspace">
+      <!-- PAINEL 1: CENA INTERATIVA -->
+      <section class="panel scene-panel" aria-label="Cena interativa do teodolito">
+        <header class="panel-header">
+          <div>
+            <h2>1 | CENA DE LEVANTAMENTO COM TEODOLITO</h2>
+            <p class="panel-sub">Proporção métrica 1:1 — arraste o instrumento, o prédio ou a linha de visada</p>
+          </div>
+          <div class="scene-legend">
+            <span class="leg-item"><i class="sw sw-blue"></i> D (Adjacente)</span>
+            <span class="leg-item"><i class="sw sw-emerald"></i> Δh (Oposto)</span>
+            <span class="leg-item"><i class="sw sw-amber"></i> L (Visada)</span>
+            <span class="leg-item"><i class="sw sw-rose"></i> hᵢ (Tripé)</span>
+          </div>
+        </header>
+        <div class="panel-body canvas-wrap">
+          <canvas id="theodolite-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- PAINEL 2: LABORATÓRIO DE FÓRMULAS -->
+      <section class="panel formula-panel" aria-label="Laboratório de Fórmulas">
+        <header class="panel-header">
+          <div>
+            <h2>2 | LABORATÓRIO DE FÓRMULAS (AO VIVO)</h2>
+            <p class="panel-sub">Relações trigonométricas no triângulo retângulo atualizadas com os valores reais da cena</p>
+          </div>
+          <span class="zenith-pill" id="formula-zenith-pill" hidden>Z = 55.7°</span>
+        </header>
+
+        <div class="formula-grid">
+          <!-- Card A: Tangente -->
+          <article class="formula-card">
+            <div class="fc-head">
+              <span class="fc-step">PASSO 1</span>
+              <h3>Tangente e Desnível (<span class="c-emerald">Δh</span>)</h3>
+            </div>
+            <div class="eq-symbolic">
+              tan(<span class="c-amber">α</span>) = <span class="c-emerald">Δh</span> / <span class="c-blue">D</span>
+              <span class="eq-arrow">→</span>
+              <span class="c-emerald">Δh</span> = <span class="c-blue">D</span> × tan(<span class="c-amber">α</span>)
+            </div>
+            <div class="eq-live" id="eq-tan-live">
+              Δh = 30.0 × tan(34.3°) = 20.50 m
+            </div>
+          </article>
+
+          <!-- Card B: Soma da altura do instrumento -->
+          <article class="formula-card formula-card-highlight">
+            <div class="fc-head">
+              <span class="fc-step step-rose">PASSO 2</span>
+              <h3>Altura Total (<span class="c-dark">H<sub>total</sub></span>) + Tripé (<span class="c-rose">hᵢ</span>)</h3>
+            </div>
+            <div class="eq-symbolic">
+              H<sub>total</sub> = <span class="c-emerald">Δh</span> + <span class="c-rose hi-pill">hᵢ (tripé)</span>
+            </div>
+            <div class="eq-live" id="eq-htotal-live">
+              H<sub>total</sub> = 20.50 m + 1.50 m = 22.00 m
+            </div>
+            <div class="eq-note" id="eq-roof-diff">Visada exatamente alinhada ao topo do prédio (22.0 m).</div>
+          </article>
+
+          <!-- Card C: Hipotenusa, Seno e Cosseno -->
+          <article class="formula-card">
+            <div class="fc-head">
+              <span class="fc-step step-amber">PASSO 3</span>
+              <h3>Visada (<span class="c-amber">L</span>), Seno e Cosseno</h3>
+            </div>
+            <div class="eq-symbolic">
+              <span class="c-amber">L</span> = √(<span class="c-blue">D</span>² + <span class="c-emerald">Δh</span>²)
+            </div>
+            <div class="eq-live" id="eq-hyp-live">
+              L = √(30.0² + 20.50²) = 36.33 m
+            </div>
+            <div class="trig-ratios" id="eq-sincos-live">
+              <span>sen(α) = 0.564</span>
+              <span>cos(α) = 0.826</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/fase1/theodoliteApp.js"></script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+:root {
+  --bg-hub: #f5f7fa;
+  --bg-card: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --amber: #d97706;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --blue: #2563eb;
+  --blue-soft: #eff6ff;
+  --blue-border: #bfdbfe;
+
+  --emerald: #059669;
+  --emerald-soft: #ecfdf5;
+  --emerald-border: #a7f3d0;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100%;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-hub);
+  -webkit-font-smoothing: antialiased;
+}
+.hub-bg-contours { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+.hub-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+/* ===== CABEÇALHO ===== */
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hub-brand { display: flex; align-items: center; gap: 12px; }
+.hub-brand-icon { width: 40px; height: 40px; flex-shrink: 0; }
+.hub-brand-icon svg { width: 100%; height: 100%; display: block; }
+.hub-brand h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.hub-brand p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+/* Barra de progresso de exploração */
+.hub-progress-card {
+  min-width: 230px;
+  padding: 9px 13px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.progress-reset {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.progress-reset:hover {
+  color: var(--text-primary);
+  background: #f1f5f9;
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b 0%, #2563eb 52%, #059669 100%);
+  transition: width 0.35s ease;
+}
+
+/* ===== HERO ===== */
+.hub-hero {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-kicker {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.hub-hero h2 {
+  font-size: clamp(22px, 3vw, 31px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  color: var(--text-primary);
+}
+
+.hub-hero p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* ===== TRILHA E CARTÕES DE FASE ===== */
+.trail-section {
+  position: relative;
+  padding-top: 20px;
+}
+
+.trail-line {
+  position: absolute;
+  top: 38px;
+  left: 16%;
+  right: 16%;
+  height: 3px;
+  background: linear-gradient(90deg, #fde68a 0%, #bfdbfe 50%, #a7f3d0 100%);
+  border-radius: 99px;
+  z-index: 0;
+}
+
+.phase-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.phase-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--phase-color);
+  border-radius: 14px;
+  padding: 26px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.phase-amber { --phase-color: var(--amber); --phase-soft: var(--amber-soft); --phase-border: var(--amber-border); --phase-glow: rgba(217, 119, 6, 0.16); }
+.phase-blue { --phase-color: var(--blue); --phase-soft: var(--blue-soft); --phase-border: var(--blue-border); --phase-glow: rgba(37, 99, 235, 0.14); }
+.phase-emerald { --phase-color: var(--emerald); --phase-soft: var(--emerald-soft); --phase-border: var(--emerald-border); --phase-glow: rgba(5, 150, 105, 0.16); }
+
+.phase-card:not(.is-disabled):hover {
+  transform: translateY(-5px);
+  border-color: var(--phase-color);
+  box-shadow: 0 14px 30px var(--phase-glow), 0 4px 10px rgba(15, 23, 42, 0.05);
+}
+
+.phase-card.is-disabled {
+  opacity: 0.86;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+/* Nó numerado conectado à trilha */
+.phase-node {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--phase-color);
+  color: var(--phase-color);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.phase-card.is-visited .phase-node {
+  background: var(--phase-color);
+  color: #ffffff;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.phase-code {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--phase-color);
+}
+
+.last-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--phase-soft);
+  color: var(--phase-color);
+  border: 1px solid var(--phase-border);
+}
+
+.last-badge[hidden],
+.visited-dot[hidden] {
+  display: none;
+}
+
+.visited-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--phase-soft);
+  color: var(--phase-color);
+  border: 1px solid var(--phase-border);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wip-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #f1f5f9;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.phase-icon-box {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  background: var(--phase-soft);
+  border: 1px solid var(--phase-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phase-icon-box svg {
+  width: 54px;
+  height: 54px;
+}
+
+.phase-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.phase-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.phase-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.phase-tags span {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.phase-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 9px;
+  background: var(--phase-color);
+  color: #ffffff;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.phase-cta:hover:not(:disabled) { filter: brightness(0.92); }
+.phase-cta:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+.hub-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 11.5px; color: var(--text-muted); flex-wrap: wrap;
+}
+@media (max-width: 920px) {
+  .trail-line { display: none; }
+  .phase-grid { grid-template-columns: 1fr; gap: 28px; }
+  .hub-shell { padding: 18px 16px 24px; }
+}

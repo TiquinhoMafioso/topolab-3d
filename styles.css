@@ -73,6 +73,28 @@ body {
   flex-shrink: 0;
 }
 
+.top-back-link {
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: #f8fafc;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.13s ease;
+}
+
+.top-back-link:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
 .brand-icon {
   width: 30px;
   height: 30px;

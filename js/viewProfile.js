@@ -54,6 +54,7 @@ export class ViewProfile {
 
     this.profile = null;
     this.crossPos = 0.5;
+    this.buildingSlices = [];
     this.hoverT = null;
 
     this.plotRect = { x: 48, y: 20, w: 300, h: 150 };
@@ -77,9 +78,10 @@ export class ViewProfile {
     this.resize();
   }
 
-  update(profile, crossPos) {
+  update(profile, crossPos, buildingSlices = []) {
     this.profile = profile;
     this.crossPos = crossPos;
+    this.buildingSlices = buildingSlices || [];
     this.render();
   }
 
@@ -340,6 +342,11 @@ export class ViewProfile {
       this._drawZoneTag(ctx, fx, Math.min(y + h - 10, fy), 'ATERRO (+)', '#1d4ed8', x, w);
     }
 
+    // Secções das edificações interceptadas pela linha de corte
+    if (this.buildingSlices.length > 0) {
+      this._drawBuildingSlices(ctx, toX, toY);
+    }
+
     // Borda do gráfico
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.05;
@@ -369,6 +376,77 @@ export class ViewProfile {
     if (this.hoverT !== null) {
       this._drawHoverReadout(ctx, toX, toY, n);
     }
+  }
+
+  _drawBuildingSlices(ctx, toX, toY) {
+    const { x, y, w, h } = this.plotRect;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+
+    for (const s of this.buildingSlices) {
+      const x0 = toX(s.t0);
+      const x1 = toX(s.t1);
+      const rw = Math.max(2, x1 - x0);
+      const yTop = toY(s.zTop);
+      const yBase = toY(s.zBase);
+      const rh = Math.max(2, yBase - yTop);
+
+      // Volume em corte (preenchimento translúcido)
+      ctx.fillStyle = `${s.color}${s.selected ? '40' : '2c'}`;
+      ctx.fillRect(x0, yTop, rw, rh);
+
+      // Linhas horizontais internas representando as lajes de cada pavimento
+      if (s.floors > 1) {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 2]);
+        ctx.beginPath();
+        for (let f = 1; f < s.floors; f++) {
+          const fy = toY(s.zBase + f * s.floorHeight);
+          ctx.moveTo(x0, fy);
+          ctx.lineTo(x0 + rw, fy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Contorno arquitetônico da secção
+      ctx.strokeStyle = s.selected ? '#0f172a' : s.color;
+      ctx.lineWidth = s.selected ? 2 : 1.5;
+      ctx.strokeRect(x0, yTop, rw, rh);
+
+      // Linha reforçada da laje de piso / cota de soleira (Z)
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(x0 - 2, yBase);
+      ctx.lineTo(x0 + rw + 2, yBase);
+      ctx.stroke();
+
+      // Etiqueta compacta sobre a cobertura
+      if (rw >= 18) {
+        const label = `${s.name} · +${s.zBase.toFixed(1)}m`;
+        ctx.font = '700 9px "Inter", "Segoe UI", system-ui, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const cx = Math.max(x + tw / 2 + 5, Math.min(x + w - tw / 2 - 5, x0 + rw / 2));
+        const ly = Math.max(y + 10, yTop - 9);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(cx - tw / 2 - 4, ly - 6.5, tw + 8, 13, 3);
+        ctx.fill();
+
+        ctx.fillStyle = s.selected ? '#0f172a' : '#334155';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, ly + 0.5);
+      }
+    }
+
+    ctx.restore();
   }
 
   _drawZoneTag(ctx, cx, cy, text, color, plotX, plotW) {

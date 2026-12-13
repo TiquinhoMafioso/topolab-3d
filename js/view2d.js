@@ -1,5 +1,6 @@
 import { GRID_SIZE, WORLD_SIZE, elevationToRGB } from './terrain.js';
 import { extractContours } from './marchingSquares.js';
+import { getWorldPolygon, pointInPolygon } from './buildings.js';
 
 const TOOL_HEX = {
   escavar: '#d93829',
@@ -25,6 +26,9 @@ export class View2D {
     this.contours = [];
     this.stats = terrain.getStats();
     this.challengeResult = null;
+    this.buildings = [];
+    this.selectedBuildingId = null;
+    this.draggingBuilding = null;
     this.hoverUV = null;
     this.isSculpting = false;
 
@@ -62,6 +66,28 @@ export class View2D {
 
   setChallengeResult(result) {
     this.challengeResult = result;
+  }
+
+  setBuildings(buildings, selectedId = null) {
+    this.buildings = buildings || [];
+    this.selectedBuildingId = selectedId;
+  }
+
+  _hitTestBuilding(u, v) {
+    if (!this.buildings || this.buildings.length === 0) return null;
+    const wx = u * WORLD_SIZE;
+    const wy = v * WORLD_SIZE;
+
+    // Prioriza a edificação já selecionada para facilitar o arrasto
+    if (this.selectedBuildingId) {
+      const sel = this.buildings.find((b) => b.id === this.selectedBuildingId);
+      if (sel && pointInPolygon(wx, wy, getWorldPolygon(sel))) return sel;
+    }
+    for (let i = this.buildings.length - 1; i >= 0; i--) {
+      const b = this.buildings[i];
+      if (pointInPolygon(wx, wy, getWorldPolygon(b))) return b;
+    }
+    return null;
   }
 
   _updateTintTexture() {
@@ -139,6 +165,25 @@ export class View2D {
       if (e.button !== 0) return;
       const uv = this._clientToUV(e.clientX, e.clientY);
       if (!uv) return;
+
+      // Verifica se o clique atingiu uma edificação para selecionar/arrastar
+      const hitBld = this._hitTestBuilding(uv.u, uv.v);
+      if (hitBld) {
+        const wx = uv.u * WORLD_SIZE;
+        const wy = uv.v * WORLD_SIZE;
+        this.draggingBuilding = {
+          id: hitBld.id,
+          offsetX: wx - hitBld.x,
+          offsetY: wy - hitBld.y,
+        };
+        this.canvas.setPointerCapture(e.pointerId);
+        this.canvas.style.cursor = 'grabbing';
+        if (this.callbacks.onBuildingSelect) {
+          this.callbacks.onBuildingSelect(hitBld.id);
+        }
+        return;
+      }
+
       this.isSculpting = true;
       this.hoverUV = uv;
       this.canvas.setPointerCapture(e.pointerId);
@@ -148,16 +193,40 @@ export class View2D {
 
     this.canvas.addEventListener('pointermove', (e) => {
       const uv = this._clientToUV(e.clientX, e.clientY);
+
+      if (this.draggingBuilding) {
+        const rect = this.canvas.getBoundingClientRect();
+        const { x, y, size } = this.mapRect;
+        const rawU = (e.clientX - rect.left - x) / size;
+        const rawV = (e.clientY - rect.top - y) / size;
+        const nx = Math.max(0, Math.min(WORLD_SIZE, rawU * WORLD_SIZE - this.draggingBuilding.offsetX));
+        const ny = Math.max(0, Math.min(WORLD_SIZE, rawV * WORLD_SIZE - this.draggingBuilding.offsetY));
+        if (this.callbacks.onBuildingMove) {
+          this.callbacks.onBuildingMove(this.draggingBuilding.id, nx, ny);
+        }
+        return;
+      }
+
       this.hoverUV = uv;
       this.callbacks.onHover(uv ? uv.u : null, uv ? uv.v : null);
       if (this.isSculpting && uv) {
         this.callbacks.onSculpt(uv.u, uv.v, 0.72);
       } else {
+        const hitBld = uv ? this._hitTestBuilding(uv.u, uv.v) : null;
+        this.canvas.style.cursor = hitBld ? 'grab' : 'crosshair';
         this.render();
       }
     });
 
     const stop = (e) => {
+      if (this.draggingBuilding) {
+        this.draggingBuilding = null;
+        this.canvas.style.cursor = 'crosshair';
+        if (this.canvas.hasPointerCapture(e.pointerId)) {
+          this.canvas.releasePointerCapture(e.pointerId);
+        }
+        return;
+      }
       if (this.isSculpting) {
         this.isSculpting = false;
         this.terrain.endStroke();
@@ -170,8 +239,9 @@ export class View2D {
     this.canvas.addEventListener('pointerup', stop);
     this.canvas.addEventListener('pointercancel', stop);
     this.canvas.addEventListener('pointerleave', () => {
-      if (!this.isSculpting) {
+      if (!this.isSculpting && !this.draggingBuilding) {
         this.hoverUV = null;
+        this.canvas.style.cursor = 'crosshair';
         this.callbacks.onHover(null, null);
         this.render();
       }
@@ -284,8 +354,13 @@ export class View2D {
       this._drawChallengeOverlay(ctx, x, y, size);
     }
 
-    // 6. Cursor de pincel 2D
-    if (this.hoverUV) {
+    // 5b. Projeção das Edificações (com rótulo N.P. e destaque de seleção)
+    if (this.buildings && this.buildings.length > 0) {
+      this._drawBuildings(ctx, x, y, size);
+    }
+
+    // 6. Cursor de pincel 2D (oculto enquanto passa sobre/arrasta edificação)
+    if (this.hoverUV && !this.draggingBuilding && !this._hitTestBuilding(this.hoverUV.u, this.hoverUV.v)) {
       const cx = x + this.hoverUV.u * size;
       const cy = y + this.hoverUV.v * size;
       const radPx = (this.state.brushRadius / WORLD_SIZE) * size;
@@ -327,6 +402,79 @@ export class View2D {
 
     // 10. Legenda técnica limpa no canto inferior direito
     this._drawLegendBox(ctx);
+  }
+
+  _drawBuildings(ctx, x, y, size) {
+    for (const b of this.buildings) {
+      const poly = getWorldPolygon(b);
+      if (poly.length < 3) continue;
+      const isSel = b.id === this.selectedBuildingId;
+
+      ctx.save();
+      ctx.beginPath();
+      poly.forEach((p, idx) => {
+        const px = x + (p.x / WORLD_SIZE) * size;
+        const py = y + (p.y / WORLD_SIZE) * size;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+
+      ctx.fillStyle = `${b.color}${isSel ? '4a' : '30'}`;
+      ctx.fill();
+
+      ctx.strokeStyle = isSel ? '#0f172a' : b.color;
+      ctx.lineWidth = isSel ? 2.1 : 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Vértices sutis quando selecionado
+      if (isSel) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        for (const p of poly) {
+          const px = x + (p.x / WORLD_SIZE) * size;
+          const py = y + (p.y / WORLD_SIZE) * size;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Rótulo central com nome e Nível do Piso (N.P.)
+      const cx = x + (b.x / WORLD_SIZE) * size;
+      const cy = y + (b.y / WORLD_SIZE) * size;
+      const line1 = b.name;
+      const line2 = `N.P. +${b.z.toFixed(1)} m`;
+
+      ctx.font = '700 9.5px "Inter", "Segoe UI", system-ui, sans-serif';
+      const w1 = ctx.measureText(line1).width;
+      ctx.font = '600 8.5px "Inter", "Segoe UI", system-ui, sans-serif';
+      const w2 = ctx.measureText(line2).width;
+      const pillW = Math.max(w1, w2) + 10;
+      const pillH = 24;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.strokeStyle = isSel ? '#0f172a' : '#cbd5e1';
+      ctx.lineWidth = isSel ? 1.2 : 0.9;
+      ctx.beginPath();
+      ctx.roundRect(cx - pillW / 2, cy - pillH / 2, pillW, pillH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 9.5px "Inter", "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(line1, cx, cy - 5);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 8.5px "Inter", "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(line2, cx, cy + 6);
+      ctx.restore();
+    }
   }
 
   _drawChallengeOverlay(ctx, x, y, size) {

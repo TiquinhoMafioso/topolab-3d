@@ -74,6 +74,7 @@ export class View3D {
     this._initSkirt();
     this._initSectionVisuals();
     this._initChallengeVisuals();
+    this._initBuildingVisuals();
     this._initBrushCursor();
     this._bindEvents();
     this.updateTerrainGeometry();
@@ -355,6 +356,110 @@ export class View3D {
       this.rampBadgeP1,
       this.rampBadgeP2
     );
+  }
+
+  _initBuildingVisuals() {
+    this.buildingsGroup = new THREE.Group();
+    this.scene.add(this.buildingsGroup);
+  }
+
+  /**
+   * Renderiza cada edificação como THREE.ExtrudeGeometry na cota Z,
+   * com arestas sutis, linhas de pavimentos e transparência opcional.
+   */
+  syncBuildings(buildings = [], selectedId = null) {
+    // Limpa e libera geometrias/materiais anteriores
+    while (this.buildingsGroup.children.length > 0) {
+      const grp = this.buildingsGroup.children[0];
+      grp.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+      this.buildingsGroup.remove(grp);
+    }
+
+    const half = WORLD_SIZE / 2;
+
+    for (const b of buildings) {
+      if (!b.polygon || b.polygon.length < 3) continue;
+
+      const isSel = b.id === selectedId;
+      const totalH = b.floors * b.floorHeight;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(b.polygon[0].x, -b.polygon[0].y);
+      for (let i = 1; i < b.polygon.length; i++) {
+        shape.lineTo(b.polygon[i].x, -b.polygon[i].y);
+      }
+      shape.closePath();
+
+      const extrudeGeom = new THREE.ExtrudeGeometry(shape, {
+        depth: totalH,
+        bevelEnabled: false,
+      });
+      extrudeGeom.rotateX(-Math.PI / 2);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(b.color),
+        roughness: 0.62,
+        metalness: 0.04,
+        transparent: b.transparent3d,
+        opacity: b.transparent3d ? 0.42 : 0.96,
+        depthWrite: !b.transparent3d,
+        side: THREE.DoubleSide,
+      });
+
+      const bldGroup = new THREE.Group();
+      const mesh = new THREE.Mesh(extrudeGeom, mat);
+      mesh.renderOrder = b.transparent3d ? 14 : 6;
+      bldGroup.add(mesh);
+
+      // Arestas arquitetônicas sutis (realçadas quando selecionada)
+      const edgesGeom = new THREE.EdgesGeometry(extrudeGeom, 18);
+      const edgesMat = new THREE.LineBasicMaterial({
+        color: isSel ? 0x0f172a : 0x334155,
+        transparent: true,
+        opacity: isSel ? 0.92 : 0.45,
+      });
+      const edges = new THREE.LineSegments(edgesGeom, edgesMat);
+      edges.renderOrder = 15;
+      bldGroup.add(edges);
+
+      // Linhas horizontais externas marcando as lajes dos pavimentos
+      if (b.floors > 1) {
+        const ringMat = new THREE.LineBasicMaterial({
+          color: 0x0f172a,
+          transparent: true,
+          opacity: isSel ? 0.48 : 0.28,
+        });
+        for (let f = 1; f < b.floors; f++) {
+          const fy = f * b.floorHeight;
+          const pts = b.polygon.map((p) => new THREE.Vector3(p.x, fy, p.y));
+          const ringGeom = new THREE.BufferGeometry().setFromPoints(pts);
+          const ring = new THREE.LineLoop(ringGeom, ringMat);
+          ring.renderOrder = 15;
+          bldGroup.add(ring);
+        }
+      }
+
+      bldGroup.position.set(b.x - half, b.z, b.y - half);
+      bldGroup.rotation.y = -((b.rotation || 0) * Math.PI) / 180;
+      this.buildingsGroup.add(bldGroup);
+    }
+  }
+
+  focusBuilding(building) {
+    if (!building) return;
+    const half = WORLD_SIZE / 2;
+    const tx = building.x - half;
+    const tz = building.y - half;
+    const ty = building.z + (building.floors * building.floorHeight) * 0.35;
+    this.controls.target.set(tx, ty, tz);
+    this.camera.position.set(tx + 34, ty + 48, tz + 56);
+    this.controls.update();
   }
 
   _initBrushCursor() {

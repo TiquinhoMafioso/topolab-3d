@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="css/buildings.css" />
 
   <!-- Three.js via CDN (ES Modules Import Map) -->
   <script type="importmap">
@@ -276,6 +277,76 @@
             </p>
           </div>
         </section>
+
+        <!-- 5. EDIFICAÇÕES -->
+        <section class="control-group buildings-block">
+          <div class="group-title">
+            <span>5. Edificações</span>
+            <span class="hint-kbd" id="bld-count-badge">0</span>
+          </div>
+
+          <button type="button" class="bld-add-btn" id="btn-new-building">
+            <span>+ Nova Edificação</span>
+          </button>
+
+          <div class="bld-list" id="bld-list">
+            <div class="bld-empty">Nenhuma edificação implantada.</div>
+          </div>
+
+          <!-- Controles de Implantação (volume selecionado) -->
+          <div class="bld-inspector" id="bld-inspector" hidden>
+            <div class="bld-inspector-head">
+              <strong id="bld-sel-name">Bloco A</strong>
+              <span id="bld-sel-info">96 m² · 2 pav</span>
+            </div>
+
+            <div class="bld-xy-grid">
+              <div class="slider-row">
+                <div class="slider-header">
+                  <label for="slider-bld-x">Pos. X</label>
+                  <output id="val-bld-x">60 m</output>
+                </div>
+                <input type="range" id="slider-bld-x" min="0" max="120" step="0.5" value="60" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-header">
+                  <label for="slider-bld-y">Pos. Y</label>
+                  <output id="val-bld-y">60 m</output>
+                </div>
+                <input type="range" id="slider-bld-y" min="0" max="120" step="0.5" value="60" />
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="slider-bld-rot">Rotação</label>
+                <output id="val-bld-rot">0°</output>
+              </div>
+              <input type="range" id="slider-bld-rot" min="0" max="360" step="1" value="0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="slider-bld-z">Cota de Soleira (Z)</label>
+                <output id="val-bld-z">+20.0 m</output>
+              </div>
+              <input type="range" id="slider-bld-z" min="0" max="40" step="0.2" value="20" />
+            </div>
+
+            <div class="bld-preset-row" role="group" aria-label="Atalhos de cota de soleira">
+              <button type="button" class="bld-preset-btn" data-z-preset="avg" title="Equilíbrio de corte e aterro sob o edifício">Cota Média</button>
+              <button type="button" class="bld-preset-btn" data-z-preset="max" title="Apoio no ponto mais alto sob o edifício">Cota Máxima</button>
+              <button type="button" class="bld-preset-btn" data-z-preset="min" title="Encaixe no ponto mais baixo sob o edifício">Cota Mínima</button>
+            </div>
+
+            <label class="switch-row">
+              <input type="checkbox" id="chk-bld-transparent" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Transparência no 3D</span>
+            </label>
+          </div>
+        </section>
       </div>
     </aside>
 
@@ -417,6 +488,81 @@
       </div>
       <footer class="modal-footer">
         <button type="button" class="btn-primary" id="btn-guide-ok">Entendi, começar prática</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL ESTÚDIO DE VOLUMETRIA -->
+  <div class="modal-backdrop" id="building-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bld-modal-title">
+    <div class="modal-card bld-modal-card">
+      <header class="modal-header">
+        <div>
+          <h2 id="bld-modal-title">Estúdio de Volumetria — Nova Edificação</h2>
+          <p>Desenhe a projeção da planta em metros (prancheta 40×40 m, snap 1 m) e defina os pavimentos</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-bld-close" aria-label="Fechar estúdio">&times;</button>
+      </header>
+      <div class="modal-body">
+        <div class="bld-studio-grid">
+          <div class="bld-board-col">
+            <div class="bld-board-toolbar">
+              <button type="button" class="bld-tool-btn" id="btn-bld-rect">Retângulo Rápido (14×10 m)</button>
+              <button type="button" class="bld-tool-btn" id="btn-bld-undo">Desfazer Vértice</button>
+              <button type="button" class="bld-tool-btn" id="btn-bld-clear">Limpar</button>
+            </div>
+            <div class="bld-canvas-wrap">
+              <canvas id="bld-draft-canvas" width="360" height="360"></canvas>
+            </div>
+            <p class="bld-draft-hint" id="bld-draft-hint">Clique na grade para desenhar os vértices do polígono.</p>
+          </div>
+
+          <div class="bld-form-col">
+            <div class="bld-metrics-cards">
+              <div class="bld-metric-card">
+                <span>Área Proj.</span>
+                <strong id="bld-stat-area">0.0 m²</strong>
+              </div>
+              <div class="bld-metric-card">
+                <span>Perímetro</span>
+                <strong id="bld-stat-perim">0.0 m</strong>
+              </div>
+              <div class="bld-metric-card">
+                <span>Altura Total</span>
+                <strong id="bld-stat-height">6.0 m</strong>
+              </div>
+            </div>
+
+            <div class="bld-field">
+              <label for="bld-input-name">Nome do bloco</label>
+              <input type="text" id="bld-input-name" value="Bloco A" maxlength="32" placeholder="Ex.: Bloco A" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="bld-input-floors">Número de Pavimentos</label>
+                <output id="bld-val-floors">2 pav.</output>
+              </div>
+              <input type="range" id="bld-input-floors" min="1" max="6" step="1" value="2" />
+            </div>
+
+            <div class="bld-field">
+              <label for="bld-input-floor-height">Pé-direito por pavimento (m)</label>
+              <input type="number" id="bld-input-floor-height" min="2.2" max="6.0" step="0.1" value="3.0" />
+            </div>
+
+            <div class="bld-field">
+              <label>Cor do volume</label>
+              <div class="bld-color-row">
+                <div class="bld-color-swatches" id="bld-color-swatches"></div>
+                <input type="color" id="bld-input-color" value="#3b82f6" title="Cor personalizada" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="modal-footer modal-footer-split">
+        <button type="button" class="btn-secondary" id="btn-bld-cancel">Cancelar</button>
+        <button type="button" class="btn-primary" id="btn-bld-save" disabled>Salvar e Implantar</button>
       </footer>
     </div>
   </div>

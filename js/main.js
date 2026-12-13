@@ -4,6 +4,8 @@ import { View2D } from './view2d.js';
 import { ViewProfile } from './viewProfile.js';
 import { evaluateChallenge } from './challenges.js';
 import { exportTerrainSTL, exportSheetPNG } from './exporter.js';
+import { BuildingLibrary, getSectionBuildingSlices } from './buildings.js';
+import { BuildingEditor } from './buildingEditor.js';
 
 /**
  * Estado global sincronizado entre Top Bar, Sidebar, Desafios e os 4 painéis.
@@ -20,6 +22,7 @@ const state = {
 };
 
 const terrain = new TerrainModel('colina_vale');
+const buildingLib = new BuildingLibrary();
 
 // Elementos de UI
 const el = {
@@ -88,6 +91,24 @@ const el = {
   btnCloseGuide: document.getElementById('btn-close-guide'),
   btnGuideOk: document.getElementById('btn-guide-ok'),
   toastMsg: document.getElementById('toast-msg'),
+
+  // Sidebar — Bloco 5 (Edificações)
+  bldCountBadge: document.getElementById('bld-count-badge'),
+  btnNewBuilding: document.getElementById('btn-new-building'),
+  bldList: document.getElementById('bld-list'),
+  bldInspector: document.getElementById('bld-inspector'),
+  bldSelName: document.getElementById('bld-sel-name'),
+  bldSelInfo: document.getElementById('bld-sel-info'),
+  sliderBldX: document.getElementById('slider-bld-x'),
+  valBldX: document.getElementById('val-bld-x'),
+  sliderBldY: document.getElementById('slider-bld-y'),
+  valBldY: document.getElementById('val-bld-y'),
+  sliderBldRot: document.getElementById('slider-bld-rot'),
+  valBldRot: document.getElementById('val-bld-rot'),
+  sliderBldZ: document.getElementById('slider-bld-z'),
+  valBldZ: document.getElementById('val-bld-z'),
+  bldPresetBtns: document.querySelectorAll('.bld-preset-btn[data-z-preset]'),
+  chkBldTransparent: document.getElementById('chk-bld-transparent'),
 };
 
 // ===== INICIALIZAÇÃO DOS 4 PAINÉIS =====
@@ -174,6 +195,16 @@ view3d = new View3D(document.getElementById('view3d-mount'), terrain, state, {
 view2d = new View2D(document.getElementById('canvas-2d'), terrain, state, {
   onSculpt: (u, v, dt) => handleSculpt(u, v, dt),
   onHover: (u, v) => handleHover('2d', u, v),
+  onBuildingSelect: (id) => {
+    buildingLib.select(id);
+    syncBuildingsUI();
+    syncBuildingsViews();
+  },
+  onBuildingMove: (id, x, y) => {
+    buildingLib.patch(id, { x, y });
+    syncBuildingInspectorValues();
+    syncBuildingsViews();
+  },
 });
 
 // Escultura contínua ao manter o mouse pressionado na Planta 2D
@@ -193,9 +224,127 @@ requestAnimationFrame(loop2DSculpt);
 function syncProfiles() {
   const profAA = terrain.getProfileAA(state.posAA, 120);
   const profBB = terrain.getProfileBB(state.posBB, 120);
-  viewAA.update(profAA, state.posBB);
+  const slicesAA = getSectionBuildingSlices(
+    buildingLib.items,
+    'AA',
+    state.posAA * WORLD_SIZE,
+    buildingLib.selectedId
+  );
+  const slicesBB = getSectionBuildingSlices(
+    buildingLib.items,
+    'BB',
+    state.posBB * WORLD_SIZE,
+    buildingLib.selectedId
+  );
+  viewAA.update(profAA, state.posBB, slicesAA);
   // B fica no Sul (v=1) e B' no Norte (v=0), então o cruzamento com A-A' fica em 1 - posAA
-  viewBB.update(profBB, 1 - state.posAA);
+  viewBB.update(profBB, 1 - state.posAA, slicesBB);
+}
+
+function syncBuildingsViews() {
+  view3d.syncBuildings(buildingLib.items, buildingLib.selectedId);
+  view2d.setBuildings(buildingLib.items, buildingLib.selectedId);
+  view2d.render();
+  syncProfiles();
+}
+
+function syncBuildingInspectorValues() {
+  const sel = buildingLib.getSelected();
+  if (!sel) {
+    el.bldInspector.hidden = true;
+    return;
+  }
+  el.bldInspector.hidden = false;
+  el.bldSelName.textContent = sel.name;
+  el.bldSelInfo.textContent = `${sel.area.toFixed(0)} m² · ${sel.floors} pav (${(sel.floors * sel.floorHeight).toFixed(1)} m)`;
+
+  el.sliderBldX.value = sel.x.toFixed(1);
+  el.valBldX.textContent = `${sel.x.toFixed(1)} m`;
+  el.sliderBldY.value = sel.y.toFixed(1);
+  el.valBldY.textContent = `${sel.y.toFixed(1)} m`;
+  el.sliderBldRot.value = String(Math.round(sel.rotation));
+  el.valBldRot.textContent = `${Math.round(sel.rotation)}°`;
+  el.sliderBldZ.value = sel.z.toFixed(1);
+  el.valBldZ.textContent = `+${sel.z.toFixed(1)} m`;
+  el.chkBldTransparent.checked = sel.transparent3d;
+}
+
+function syncBuildingsUI() {
+  const list = buildingLib.items;
+  el.bldCountBadge.textContent = String(list.length);
+
+  if (list.length === 0) {
+    el.bldList.innerHTML = '<div class="bld-empty">Nenhuma edificação implantada.</div>';
+    syncBuildingInspectorValues();
+    return;
+  }
+
+  el.bldList.innerHTML = '';
+  for (const b of list) {
+    const row = document.createElement('div');
+    row.className = `bld-item${b.id === buildingLib.selectedId ? ' selected' : ''}`;
+    row.innerHTML = `
+      <div class="bld-item-main">
+        <span class="bld-swatch" style="background:${b.color}"></span>
+        <div class="bld-item-copy">
+          <strong></strong>
+          <small>${b.area.toFixed(0)} m² · ${b.floors} pav · +${b.z.toFixed(1)} m</small>
+        </div>
+      </div>
+      <div class="bld-item-actions">
+        <button type="button" class="bld-icon-btn" data-act="focus" title="Focar no 3D e alinhar cortes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+        <button type="button" class="bld-icon-btn" data-act="edit" title="Editar planta e pavimentos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button type="button" class="bld-icon-btn danger" data-act="delete" title="Apagar edificação">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    `;
+    row.querySelector('.bld-item-copy strong').textContent = b.name;
+
+    row.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) {
+        buildingLib.select(b.id);
+        syncBuildingsUI();
+        syncBuildingsViews();
+        return;
+      }
+      const act = btn.dataset.act;
+      if (act === 'focus') {
+        buildingLib.select(b.id);
+        // Alinha cortes A-A' e B-B' passando pelo centro do bloco + foca câmera 3D
+        state.posAA = Math.max(0, Math.min(1, b.y / WORLD_SIZE));
+        state.posBB = Math.max(0, Math.min(1, b.x / WORLD_SIZE));
+        el.sliderAA.value = (state.posAA * 100).toFixed(1);
+        el.sliderBB.value = (state.posBB * 100).toFixed(1);
+        const yM = Math.round(state.posAA * WORLD_SIZE);
+        const xM = Math.round(state.posBB * WORLD_SIZE);
+        el.valAA.textContent = `Y = ${yM} m`;
+        el.subAA.textContent = `(Oeste-Leste · Y = ${yM} m)`;
+        el.valBB.textContent = `X = ${xM} m`;
+        el.subBB.textContent = `(Sul-Norte · X = ${xM} m)`;
+        view3d.updateSectionLines();
+        view3d.focusBuilding(b);
+        syncBuildingsUI();
+        syncBuildingsViews();
+      } else if (act === 'edit') {
+        buildingEditor.openEdit(b);
+      } else if (act === 'delete') {
+        buildingLib.remove(b.id);
+        syncBuildingsUI();
+        syncBuildingsViews();
+        showToast(`Edificação "${b.name}" removida.`);
+      }
+    });
+
+    el.bldList.appendChild(row);
+  }
+
+  syncBuildingInspectorValues();
 }
 
 function syncTelemetry(stats) {
@@ -483,13 +632,85 @@ el.btnGrid3d.addEventListener('click', () => {
   el.btnGrid3d.classList.toggle('active', next);
 });
 
+// ===== ESTÚDIO DE VOLUMETRIA E CONTROLES DE EDIFICAÇÕES =====
+const buildingEditor = new BuildingEditor({
+  getDefaultName: () => buildingLib.nextDefaultName(),
+  onSave: (payload, editingId) => {
+    if (editingId) {
+      const updated = buildingLib.updateGeometry(editingId, payload);
+      if (updated) showToast(`Edificação "${updated.name}" atualizada.`);
+    } else {
+      const created = buildingLib.add(payload, terrain);
+      showToast(`"${created.name}" implantado no centro (N.P. +${created.z.toFixed(1)} m).`);
+    }
+    syncBuildingsUI();
+    syncBuildingsViews();
+  },
+});
+
+el.btnNewBuilding.addEventListener('click', () => {
+  buildingEditor.openCreate();
+});
+
+el.sliderBldX.addEventListener('input', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  buildingLib.patch(sel.id, { x: Number(e.target.value) });
+  el.valBldX.textContent = `${sel.x.toFixed(1)} m`;
+  syncBuildingsViews();
+});
+
+el.sliderBldY.addEventListener('input', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  buildingLib.patch(sel.id, { y: Number(e.target.value) });
+  el.valBldY.textContent = `${sel.y.toFixed(1)} m`;
+  syncBuildingsViews();
+});
+
+el.sliderBldRot.addEventListener('input', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  buildingLib.patch(sel.id, { rotation: Number(e.target.value) });
+  el.valBldRot.textContent = `${Math.round(sel.rotation)}°`;
+  syncBuildingsViews();
+});
+
+el.sliderBldZ.addEventListener('input', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  buildingLib.patch(sel.id, { z: Number(e.target.value) });
+  el.valBldZ.textContent = `+${sel.z.toFixed(1)} m`;
+  syncBuildingsUI();
+  syncBuildingsViews();
+});
+
+el.bldPresetBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const sel = buildingLib.getSelected();
+    if (!sel) return;
+    buildingLib.applyElevationPreset(sel.id, btn.dataset.zPreset, terrain);
+    syncBuildingsUI();
+    syncBuildingsViews();
+  });
+});
+
+el.chkBldTransparent.addEventListener('change', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  buildingLib.patch(sel.id, { transparent3d: e.target.checked });
+  syncBuildingsViews();
+});
+
 // Atalhos de teclado
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeGuideModal();
     closeExportMenu();
+    if (buildingEditor.isOpen()) buildingEditor.close();
     return;
   }
+  if (buildingEditor.isOpen()) return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === '1') setTool('escavar');
   else if (e.key === '2') setTool('elevar');
@@ -501,4 +722,6 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Render inicial sincronizado
+syncBuildingsUI();
+syncBuildingsViews();
 syncAllViews(true);

@@ -47,6 +47,24 @@
     <!-- BARRA LATERAL DE CONTROLES -->
     <aside class="f1-sidebar" aria-label="Controles do Teodolito">
       <div class="f1-sidebar-scroll">
+        <!-- SELETOR DE CENÁRIO TEMÁTICO -->
+        <section class="control-group biome-group">
+          <div class="biome-head">
+            <span class="group-title">Cenário 2.5D</span>
+            <button type="button" class="biome-roll-btn" id="btn-roll-biome" title="Sortear um novo cenário mantendo D, H e hᵢ">
+              Mudar Cenário 🎲
+            </button>
+          </div>
+          <div class="biome-pills" role="group" aria-label="Escolher cenário temático">
+            <button type="button" class="biome-pill" data-biome="random">Aleatório 🎲</button>
+            <button type="button" class="biome-pill active" data-biome="campus">Campus 🏫</button>
+            <button type="button" class="biome-pill" data-biome="lighthouse">Farol ⚓</button>
+            <button type="button" class="biome-pill" data-biome="canyon">Cânion 🏜️</button>
+            <button type="button" class="biome-pill" data-biome="ruins">Ruínas 🏛️</button>
+          </div>
+          <div class="biome-active-meta" id="biome-active-meta">Campus Costeiro · Observatório de Tijolo</div>
+        </section>
+
         <!-- 1. PARÂMETROS -->
         <section class="control-group">
           <div class="group-title">1. Parâmetros do Levantamento</div>

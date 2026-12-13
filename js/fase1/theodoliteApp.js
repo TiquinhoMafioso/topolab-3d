@@ -1,11 +1,12 @@
 import { recordPhaseVisit } from '../hub.js';
+import { getBiome, pickRandomBiome } from './biomes.js';
 import { Scene25D } from './scene25d.js';
 import { TrigOverlay } from './trigOverlay.js';
 
 /**
  * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito (2.5D HD-2D).
- * Conecta controles da sidebar, Laboratório de Fórmulas exato (Δh + hᵢ = H),
- * cena Three.js 2.5D e overlay técnico 3D→2D.
+ * Conecta o seletor de biomas temáticos, controles da sidebar, Laboratório de Fórmulas
+ * exato (Δh + hᵢ = H), cena Three.js 2.5D e overlay técnico 3D→2D.
  */
 
 recordPhaseVisit('fase1');
@@ -29,9 +30,14 @@ function computeExactLockAngleDeg(D, H, hi) {
 const state = {
   ...DEFAULTS,
   alphaDeg: computeExactLockAngleDeg(DEFAULTS.D, DEFAULTS.H, DEFAULTS.hi),
+  biomeMode: 'campus', // 'random' | 'campus' | 'lighthouse' | 'canyon' | 'ruins'
+  activeBiome: getBiome('campus'),
 };
 
 const el = {
+  biomePills: document.querySelectorAll('.biome-pill[data-biome]'),
+  btnRollBiome: document.getElementById('btn-roll-biome'),
+  biomeActiveMeta: document.getElementById('biome-active-meta'),
   sliderDist: document.getElementById('slider-dist'),
   valDist: document.getElementById('val-dist'),
   sliderHeight: document.getElementById('slider-height'),
@@ -76,24 +82,33 @@ function computeMetrics() {
 
 const overlay = new TrigOverlay(document.getElementById('trig-overlay-canvas'));
 
-const scene25d = new Scene25D(document.getElementById('scene-3d-mount'), {
-  onChangeDist: (d) => {
-    state.D = d;
-    syncAll();
-  },
-  onChangeHeight: (h) => {
-    state.H = h;
-    syncAll();
-  },
-  onChangeAngle: (deg) => {
-    state.lockToRoof = false;
-    state.alphaDeg = deg;
-    syncAll();
-  },
+const scene25d = new Scene25D(document.getElementById('scene-3d-mount'), state.activeBiome, {
+  onChangeDist: (d) => { state.D = d; syncAll(); },
+  onChangeHeight: (h) => { state.H = h; syncAll(); },
+  onChangeAngle: (deg) => { state.lockToRoof = false; state.alphaDeg = deg; syncAll(); },
   onFrame: (scene) => {
     if (latestMetrics) overlay.render(scene, state, latestMetrics);
   },
 });
+
+function syncBiomeUI() {
+  el.biomePills.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.biome === state.biomeMode);
+  });
+  const b = state.activeBiome;
+  el.biomeActiveMeta.textContent = `${b.name} · ${b.subtitle}`;
+}
+
+function applyBiomeSelection(mode) {
+  state.biomeMode = mode;
+  state.activeBiome = mode === 'random'
+    ? pickRandomBiome(state.activeBiome.id)
+    : getBiome(mode);
+  // Atualiza apenas cenário/texturas preservando D, H, hi e α intactos
+  scene25d.setBiome(state.activeBiome);
+  syncBiomeUI();
+  syncAll();
+}
 
 function syncAll() {
   const m = computeMetrics();
@@ -120,7 +135,6 @@ function syncAll() {
   el.zenithPill.hidden = !state.showZenith;
   el.zenithPill.textContent = `Ângulo Zenital: Z = 90° − ${state.alphaDeg.toFixed(1)}° = ${m.zenithDeg.toFixed(1)}°`;
 
-  // Laboratório de Fórmulas com precisão exata
   el.eqTanLive.innerHTML =
     `<span class="c-emerald">Δh</span> = <span class="c-blue">${state.D.toFixed(1)}</span> × tan(<span class="c-amber">${state.alphaDeg.toFixed(2)}°</span>) ` +
     `= ${state.D.toFixed(1)} × ${m.tanA.toFixed(4)} = <strong class="c-emerald">${m.deltaH.toFixed(2)} m</strong>`;
@@ -129,12 +143,13 @@ function syncAll() {
     `H<sub>total</sub> = <span class="c-emerald">${m.deltaH.toFixed(2)} m</span> + ` +
     `<span class="c-rose hi-pill">${state.hi.toFixed(2)} m</span> = <strong class="c-dark">${m.hTotal.toFixed(2)} m</strong>`;
 
+  const tgt = state.activeBiome.targetLabel.toLowerCase();
   if (Math.abs(m.diffRoof) <= 0.12) {
-    el.eqRoofDiff.textContent = `Visada exatamente alinhada ao topo do prédio (H real = ${state.H.toFixed(2)} m).`;
+    el.eqRoofDiff.textContent = `Visada alinhada ao topo (${tgt}: H real = ${state.H.toFixed(2)} m).`;
   } else if (m.diffRoof > 0) {
-    el.eqRoofDiff.textContent = `Mira ${m.diffRoof.toFixed(2)} m acima do topo real do prédio (${state.H.toFixed(1)} m).`;
+    el.eqRoofDiff.textContent = `Mira ${m.diffRoof.toFixed(2)} m acima do topo (${state.H.toFixed(1)} m).`;
   } else {
-    el.eqRoofDiff.textContent = `Mira ${Math.abs(m.diffRoof).toFixed(2)} m abaixo do topo real do prédio (${state.H.toFixed(1)} m).`;
+    el.eqRoofDiff.textContent = `Mira ${Math.abs(m.diffRoof).toFixed(2)} m abaixo do topo (${state.H.toFixed(1)} m).`;
   }
 
   el.eqHypLive.innerHTML =
@@ -148,6 +163,20 @@ function syncAll() {
   scene25d.update(state, m);
 }
 
+// Eventos de bioma
+el.biomePills.forEach((btn) => {
+  btn.addEventListener('click', () => applyBiomeSelection(btn.dataset.biome));
+});
+
+el.btnRollBiome.addEventListener('click', () => {
+  state.activeBiome = pickRandomBiome(state.activeBiome.id);
+  state.biomeMode = 'random';
+  scene25d.setBiome(state.activeBiome);
+  syncBiomeUI();
+  syncAll();
+});
+
+// Eventos dos controles trigonométricos
 el.sliderDist.addEventListener('input', (e) => { state.D = Number(e.target.value); syncAll(); });
 el.sliderHeight.addEventListener('input', (e) => { state.H = Number(e.target.value); syncAll(); });
 el.sliderHi.addEventListener('input', (e) => { state.hi = Number(e.target.value); syncAll(); });
@@ -165,4 +194,5 @@ el.btnReset.addEventListener('click', () => {
   syncAll();
 });
 
+syncBiomeUI();
 syncAll();

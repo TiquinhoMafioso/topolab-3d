@@ -1,34 +1,36 @@
 import * as THREE from 'three';
 import { createPixelTexturePack } from './pixelTextures.js';
-import { buildEnvironmentLayers } from './scene25dProps.js';
+import { buildEnvironmentLayers, buildThemedBuilding, disposeGroup } from './scene25dProps.js';
 
 /**
- * Scene25D — Cena Three.js em estilo 2.5D (HD-2D inspirado em Dave the Diver)
- * com FOV 30°, sombras suaves, névoa atmosférica, auto-enquadramento suave
- * acompanhando D e H, e raycasting no plano Z = 0.
+ * Scene25D — Cena Three.js 2.5D (HD-2D) com suporte a troca instantânea de biomas
+ * (Campus, Farol, Cânion e Ruínas), auto-enquadramento suave e raycasting em Z = 0.
  */
 
 export class Scene25D {
-  constructor(mountEl, callbacks) {
+  constructor(mountEl, initialBiome, callbacks) {
     this.mountEl = mountEl;
+    this.biome = initialBiome;
     this.callbacks = callbacks;
 
     this.state = null;
     this.metrics = null;
     this.dragMode = null;
     this._initializedCam = false;
+    this._lastBuiltH = null;
+    this._lastBuiltBiomeId = null;
 
     this.camCurrent = { x: -8, y: 12, z: 68, tx: -8, ty: 10 };
     this.camTarget = { x: -8, y: 12, z: 68, tx: -8, ty: 10 };
+    this.clockStart = performance.now();
 
-    this.textures = createPixelTexturePack();
     this._initScene();
-    const env = buildEnvironmentLayers(this.scene, this.textures);
-    this.sidewalkMesh = env.sidewalkMesh;
-    this.clouds = env.clouds;
-    this.fg = env.fg;
+    this.envGroup = new THREE.Group();
+    this.buildingGroup = new THREE.Group();
+    this.scene.add(this.envGroup, this.buildingGroup);
 
-    this._initBuilding();
+    this.textures = createPixelTexturePack(this.biome);
+    this._applyBiomeEnvironment();
     this._initTheodoliteAndSurveyor();
     this._bindEvents();
 
@@ -44,8 +46,8 @@ export class Scene25D {
 
   _initScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xcde7ff);
-    this.scene.fog = new THREE.Fog(0xd5ecff, 68, 195);
+    this.scene.background = new THREE.Color(this.biome.skyHex);
+    this.scene.fog = new THREE.Fog(this.biome.fogHex, 68, 195);
 
     const w = this.mountEl.clientWidth || 800;
     const h = this.mountEl.clientHeight || 420;
@@ -63,22 +65,23 @@ export class Scene25D {
     this.renderer.toneMappingExposure = 1.05;
     this.mountEl.appendChild(this.renderer.domElement);
 
-    this.scene.add(new THREE.HemisphereLight(0xbbe1ff, 0x7c6750, 0.96));
+    this.hemiLight = new THREE.HemisphereLight(this.biome.hemiSky, this.biome.hemiGround, 0.96);
+    this.scene.add(this.hemiLight);
 
-    const sun = new THREE.DirectionalLight(0xfff7e2, 1.55);
-    sun.position.set(-48, 72, 52);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 220;
-    sun.shadow.camera.left = -95;
-    sun.shadow.camera.right = 45;
-    sun.shadow.camera.top = 75;
-    sun.shadow.camera.bottom = -15;
-    sun.shadow.bias = -0.0005;
-    this.scene.add(sun);
+    this.sunLight = new THREE.DirectionalLight(this.biome.sunHex, this.biome.sunIntensity);
+    this.sunLight.position.set(-48, 72, 52);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 220;
+    this.sunLight.shadow.camera.left = -95;
+    this.sunLight.shadow.camera.right = 45;
+    this.sunLight.shadow.camera.top = 75;
+    this.sunLight.shadow.camera.bottom = -15;
+    this.sunLight.shadow.bias = -0.0005;
+    this.scene.add(this.sunLight);
 
-    const rim = new THREE.DirectionalLight(0x93c5fd, 0.42);
+    const rim = new THREE.DirectionalLight(0x93c5fd, 0.4);
     rim.position.set(55, 30, -40);
     this.scene.add(rim);
 
@@ -87,33 +90,40 @@ export class Scene25D {
     this.measurePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   }
 
-  _initBuilding() {
-    this.buildingGroup = new THREE.Group();
-    this.scene.add(this.buildingGroup);
+  _applyBiomeEnvironment() {
+    this.scene.background.setHex(this.biome.skyHex);
+    this.scene.fog.color.setHex(this.biome.fogHex);
+    this.hemiLight.color.setHex(this.biome.hemiSky);
+    this.hemiLight.groundColor.setHex(this.biome.hemiGround);
+    this.sunLight.color.setHex(this.biome.sunHex);
+    this.sunLight.intensity = this.biome.sunIntensity;
 
-    this.gfTex = this.textures.groundFloor.clone();
-    this.gfTex.needsUpdate = true;
-    this.upTex = this.textures.facade.clone();
-    this.upTex.needsUpdate = true;
-    const roofTex = this.textures.roof.clone();
-    roofTex.needsUpdate = true;
+    const env = buildEnvironmentLayers(this.envGroup, this.biome, this.textures);
+    this.sidewalkMesh = env.sidewalkMesh;
+    this.clouds = env.clouds;
+    this.critters = env.critters;
+    this.bobbing = env.bobbing;
+    this.fg = env.fg;
+  }
 
-    const unitBox = new THREE.BoxGeometry(1, 1, 1);
-    this.gfMesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ map: this.gfTex, roughness: 0.85 }));
-    this.gfMesh.castShadow = true;
-    this.gfMesh.receiveShadow = true;
+  setBiome(nextBiome) {
+    if (!nextBiome || nextBiome.id === this.biome.id) return;
+    this.biome = nextBiome;
 
-    this.upMesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ map: this.upTex, roughness: 0.82 }));
-    this.upMesh.castShadow = true;
-    this.upMesh.receiveShadow = true;
+    // Libera texturas anteriores antes de gerar o novo pacote do bioma
+    Object.values(this.textures).forEach((tex) => { if (tex && tex.dispose) tex.dispose(); });
+    this.textures = createPixelTexturePack(this.biome);
 
-    this.parapetMesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
-    this.parapetMesh.castShadow = true;
+    this._applyBiomeEnvironment();
+    if (this.surveyorSprite) {
+      this.surveyorSprite.material.map = this.textures.surveyor;
+      this.surveyorSprite.material.needsUpdate = true;
+    }
 
-    this.roofCapMesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.88 }));
-    this.roofCapMesh.receiveShadow = true;
-
-    this.buildingGroup.add(this.gfMesh, this.upMesh, this.parapetMesh, this.roofCapMesh);
+    this._lastBuiltBiomeId = null;
+    if (this.state && this.metrics) {
+      this._updateWorldGeometry(this.state);
+    }
   }
 
   _initTheodoliteAndSurveyor() {
@@ -154,25 +164,13 @@ export class Scene25D {
 
   _updateWorldGeometry(state) {
     const bldW = this.getBuildingWidth(state.H);
-    const bldD = 8.4;
-    const gfH = Math.min(state.H, 3.0);
-    const upH = Math.max(0, state.H - gfH);
 
-    this.gfMesh.scale.set(bldW, gfH, bldD);
-    this.gfMesh.position.set(bldW / 2, gfH / 2, 0);
-    this.gfTex.repeat.set(Math.max(1, Math.round(bldW / 3)), 1);
-
-    this.upMesh.visible = upH > 0.05;
-    if (this.upMesh.visible) {
-      this.upMesh.scale.set(bldW, upH, bldD);
-      this.upMesh.position.set(bldW / 2, gfH + upH / 2, 0);
-      this.upTex.repeat.set(Math.max(1, Math.round(bldW / 3)), upH / 3);
+    // Reconstrói o prédio temático quando H ou o bioma mudam
+    if (this._lastBuiltH !== state.H || this._lastBuiltBiomeId !== this.biome.id) {
+      buildThemedBuilding(this.buildingGroup, this.biome, this.textures, state.H, bldW);
+      this._lastBuiltH = state.H;
+      this._lastBuiltBiomeId = this.biome.id;
     }
-
-    this.parapetMesh.scale.set(bldW + 0.5, 0.45, bldD + 0.5);
-    this.parapetMesh.position.set(bldW / 2, state.H + 0.2, 0);
-    this.roofCapMesh.scale.set(bldW - 0.1, 0.15, bldD - 0.1);
-    this.roofCapMesh.position.set(bldW / 2, state.H + 0.05, 0);
 
     this.sidewalkMesh.scale.set((bldW + 5) / 18, 1, 1);
     this.sidewalkMesh.position.set(bldW / 2, 0.125, 0);
@@ -341,10 +339,19 @@ export class Scene25D {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    const tSec = (performance.now() - this.clockStart) / 1000;
 
     for (const c of this.clouds) {
       c.sp.position.x += c.spd * 0.016;
       if (c.sp.position.x > 85) c.sp.position.x = -95;
+    }
+    for (const b of this.critters) {
+      b.sp.position.x += b.spd * 0.016;
+      b.sp.position.y = b.baseY + Math.sin(tSec * 2.2 + b.phase) * 0.6;
+      if (b.sp.position.x > 60) b.sp.position.x = -75;
+    }
+    for (const item of this.bobbing) {
+      item.sp.position.y = item.baseY + Math.sin(tSec * 1.9 + item.phase) * 0.22;
     }
 
     if (!this.dragMode) {

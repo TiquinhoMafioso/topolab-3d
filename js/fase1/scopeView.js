@@ -1,6 +1,7 @@
 /**
- * ScopeView — Visor Circular da Luneta ("Visão da Luneta") e badge HUD de alto contraste
- * para a camada 2D sobreposta ao cenário 2.5D da Fase 01.
+ * ScopeView — Visor Circular "VISTA DA LUNETA 🔭" temático por bioma
+ * (cúpula do observatório, lanterna do farol, cabine da torre de madeira ou ameias da ruína)
+ * e helper de badges HUD de alto contraste.
  */
 
 export function drawBadge(ctx, w, h, cx, cy, text, fg, bg, border) {
@@ -29,9 +30,159 @@ export function drawBadge(ctx, w, h, cx, cy, text, fg, bg, border) {
   ctx.restore();
 }
 
-export function drawTelescopeScope(ctx, canvasW, canvasH, state, metrics) {
+function drawThemedScopeTarget(ctx, biome, state, cx, cy, r, elevY, zoomPx, aligned) {
+  const style = biome.building.style;
+  const rY = elevY(state.H);
+  const gY = elevY(0);
+  if (rY > cy + r + 10 || gY < cy - r - 10) return;
+
+  const fLeft = cx - 6;
+  const fRight = cx + r + 8;
+  const b = biome.building;
+
+  if (style === 'lighthouse') {
+    // Farol: lanterna amarela + cúpula vermelha + galeria + listras vermelho/branco
+    const lanternH = Math.min(3.4, Math.max(1.5, state.H * 0.14)) * zoomPx;
+    const capH = lanternH * 0.46;
+    const glassH = lanternH * 0.54;
+    const bodyTopY = rY + lanternH;
+
+    // Corpo listrado
+    const stripeH = 2.0 * zoomPx;
+    let curY = bodyTopY;
+    let red = false;
+    while (curY < Math.min(cy + r + 6, gY)) {
+      ctx.fillStyle = red ? b.facadeAlt : b.facadeBase;
+      ctx.fillRect(fLeft + 4, curY, 44, stripeH);
+      curY += stripeH;
+      red = !red;
+    }
+    // Galeria escura
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(fLeft - 2, bodyTopY - 3, 56, 5);
+    // Lanterna luminosa
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(fLeft + 10, rY + capH, 32, glassH);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(fLeft + 10, rY + capH, 32, glassH);
+    // Cúpula cônica vermelha no topo exato rY
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(fLeft + 26, rY);
+    ctx.lineTo(fLeft + 46, rY + capH);
+    ctx.lineTo(fLeft + 6, rY + capH);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (style === 'lookout') {
+    // Torre de vigia em madeira: telhado inclinado + cabine envidraçada + vigas em X
+    const cabinH = Math.min(3.6, Math.max(1.8, state.H * 0.18)) * zoomPx;
+    const roofH = cabinH * 0.44;
+    const bodyTopY = rY + cabinH;
+
+    // Estrutura de madeira abaixo da cabine
+    ctx.fillStyle = '#7d4d28';
+    ctx.fillRect(fLeft + 6, bodyTopY, 40, Math.max(0, Math.min(cy + r + 6, gY) - bodyTopY));
+    ctx.strokeStyle = '#a96c3a';
+    ctx.lineWidth = 2;
+    for (let y = bodyTopY; y < Math.min(cy + r, gY); y += 26) {
+      ctx.beginPath();
+      ctx.moveTo(fLeft + 6, y); ctx.lineTo(fLeft + 46, y + 26);
+      ctx.moveTo(fLeft + 46, y); ctx.lineTo(fLeft + 6, y + 26);
+      ctx.stroke();
+    }
+    // Plataforma + cabine com janelas
+    ctx.fillStyle = '#5c3418';
+    ctx.fillRect(fLeft - 2, bodyTopY - 3, 56, 5);
+    ctx.fillStyle = '#93d5eb';
+    ctx.fillRect(fLeft + 4, rY + roofH, 44, cabinH - roofH);
+    ctx.strokeStyle = '#3b200e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(fLeft + 4, rY + roofH, 44, cabinH - roofH);
+    // Telhado piramidal no topo exato rY
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath();
+    ctx.moveTo(fLeft + 26, rY);
+    ctx.lineTo(fLeft + 52, rY + roofH);
+    ctx.lineTo(fLeft, rY + roofH);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  // === OBSERVATÓRIO (campus) ou RUÍNAS HISTÓRICAS (ruins) ===
+  const crownH = (style === 'observatory'
+    ? Math.min(3.2, Math.max(1.4, state.H * 0.14))
+    : Math.min(1.2, Math.max(0.65, state.H * 0.07))) * zoomPx;
+  const bodyTopY = rY + crownH;
+  const botY = Math.min(cy + r + 6, gY);
+
+  if (botY > bodyTopY) {
+    ctx.fillStyle = b.facadeBase;
+    ctx.fillRect(fLeft, bodyTopY, fRight - fLeft, botY - bodyTopY);
+
+    const fStart = Math.max(1, Math.floor((state.H - 8) / 3));
+    const fEnd = Math.floor((state.H - crownH / zoomPx) / 3);
+    for (let f = Math.max(1, fStart - 4); f <= fEnd; f++) {
+      const fy = elevY(f * 3);
+      if (fy < bodyTopY || fy > cy + r + 10) continue;
+      ctx.fillStyle = b.mortar;
+      ctx.fillRect(fLeft, fy - 1, fRight - fLeft, 2);
+      const wy = fy - 2.3 * zoomPx;
+      if (wy > bodyTopY + 3) {
+        [10, 32].forEach((ox) => {
+          ctx.fillStyle = b.windowFrame;
+          ctx.fillRect(fLeft + ox, wy, style === 'ruins' ? 9 : 15, 18);
+          ctx.fillStyle = b.windowGlass;
+          ctx.fillRect(fLeft + ox + 2, wy + 2, style === 'ruins' ? 5 : 11, 14);
+          if (style !== 'ruins') {
+            ctx.fillStyle = b.windowGlow;
+            ctx.fillRect(fLeft + ox + 3, wy + 10, 9, 5);
+          }
+        });
+      }
+    }
+  }
+
+  if (style === 'observatory') {
+    // Cúpula branca do Observatório + fenda escura atingindo rY
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(fLeft - 2, bodyTopY - 2, fRight - fLeft + 2, 4);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.ellipse(fLeft + 28, bodyTopY, 24, crownH, 0, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(fLeft + 14, rY + 2, 6, crownH - 2);
+  } else {
+    // Ameias de pedra + musgo das ruínas atingindo rY
+    ctx.fillStyle = '#6f7780';
+    for (let ox = 0; ox < 52; ox += 16) {
+      ctx.fillRect(fLeft + ox, rY, 10, crownH + 2);
+      if (ox % 32 === 0) {
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(fLeft + ox, rY, 6, 3);
+        ctx.fillStyle = '#6f7780';
+      }
+    }
+  }
+
+  if (aligned) {
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(fLeft - 2, rY - 1.5, 54, 2.5);
+  }
+}
+
+export function drawTelescopeScope(ctx, canvasW, canvasH, state, metrics, biome) {
   const r = 52;
-  const cx = 72;
+  const cx = 74;
   const cy = 78;
   const aimH = metrics.hTotal;
   const aligned = Math.abs(metrics.diffRoof) <= 0.12;
@@ -41,7 +192,7 @@ export function drawTelescopeScope(ctx, canvasW, canvasH, state, metrics) {
   ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.fillText('VISÃO DA LUNETA', cx, cy - r - 6);
+  ctx.fillText('VISTA DA LUNETA 🔭', cx, cy - r - 6);
 
   ctx.shadowColor = 'rgba(15, 23, 42, 0.34)';
   ctx.shadowBlur = 12;
@@ -57,57 +208,26 @@ export function drawTelescopeScope(ctx, canvasW, canvasH, state, metrics) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
 
-  const zoomPx = 13;
+  const zoomPx = 12;
   const elevY = (m) => cy - (m - aimH) * zoomPx;
 
   const sky = ctx.createLinearGradient(0, cy - r, 0, cy + r);
-  sky.addColorStop(0, '#93c5fd');
-  sky.addColorStop(1, '#e0f2fe');
+  sky.addColorStop(0, biome.skyTop);
+  sky.addColorStop(1, biome.skyBot);
   ctx.fillStyle = sky;
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
   const gY = elevY(0);
   if (gY < cy + r) {
-    ctx.fillStyle = '#65b347';
+    ctx.fillStyle = biome.terrain.topBase;
     ctx.fillRect(cx - r, gY, r * 2, 5);
-    ctx.fillStyle = '#8d5b38';
+    ctx.fillStyle = biome.terrain.layer1;
     ctx.fillRect(cx - r, gY + 5, r * 2, r * 2);
   }
 
-  // Fachada pixel-art ampliada (tijolo creme + janelas iluminadas)
-  const rY = elevY(state.H);
-  const fLeft = cx - 4;
-  if (rY < cy + r && gY > cy - r) {
-    const topY = Math.max(cy - r - 4, rY);
-    const botY = Math.min(cy + r + 4, gY);
-    ctx.fillStyle = '#e7d9c6';
-    ctx.fillRect(fLeft, topY, r + 8, botY - topY);
+  drawThemedScopeTarget(ctx, biome, state, cx, cy, r, elevY, zoomPx, aligned);
 
-    const fStart = Math.max(1, Math.floor((aimH - 5) / 3));
-    const fEnd = Math.min(Math.floor(state.H / 3), Math.ceil((aimH + 5) / 3));
-    for (let f = fStart; f <= fEnd; f++) {
-      const fy = elevY(f * 3);
-      ctx.fillStyle = '#b6a288';
-      ctx.fillRect(fLeft, fy - 1, r + 8, 2);
-      const wy = fy - 2.3 * zoomPx;
-      if (wy > rY + 4) {
-        [10, 32].forEach((ox) => {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(fLeft + ox, wy, 15, 18);
-          ctx.fillStyle = '#64a6bd';
-          ctx.fillRect(fLeft + ox + 2, wy + 2, 11, 14);
-          ctx.fillStyle = '#fde68a';
-          ctx.fillRect(fLeft + ox + 3, wy + 10, 9, 5);
-        });
-      }
-    }
-    if (rY >= cy - r - 8 && rY <= cy + r + 8) {
-      ctx.fillStyle = aligned ? '#10b981' : '#334155';
-      ctx.fillRect(fLeft - 2, rY - 3, r + 10, 6);
-    }
-  }
-
-  // Retículo topográfico + fios estadimétricos
+  // Retículo topográfico (cruzeta + fios estadimétricos)
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
   ctx.lineWidth = 1.05;
   ctx.beginPath();

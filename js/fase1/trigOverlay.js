@@ -57,10 +57,10 @@ export class TrigOverlay {
 
     if (state.showGrid) this._drawProjectedGrid(ctx, p, pxPerM, state, bldW);
     this._drawGroundRuler(ctx, p, pxPerM, state, baseInst, baseFace);
-    this._drawRightTriangle(ctx, state, metrics, pxPerM, {
+    this._drawRightTriangle(ctx, state, metrics, pxPerM, scene25d.biome, {
       inst, corner, target, roofL, roofR, baseRight, hiRight, targetRight,
     });
-    drawTelescopeScope(ctx, this.width, this.height, state, metrics);
+    drawTelescopeScope(ctx, this.width, this.height, state, metrics, scene25d.biome);
   }
 
   _drawProjectedGrid(ctx, p, pxPerM, state, bldW) {
@@ -126,7 +126,7 @@ export class TrigOverlay {
     ctx.restore();
   }
 
-  _drawRightTriangle(ctx, state, metrics, pxPerM, pts) {
+  _drawRightTriangle(ctx, state, metrics, pxPerM, biome, pts) {
     const { inst, corner, target, roofL, roofR, baseRight, hiRight, targetRight } = pts;
     const w = this.width;
     const h = this.height;
@@ -231,11 +231,12 @@ export class TrigOverlay {
     const dhY = Math.min(hiMidY - 24, (hiRight.y + clampedRightTopY) / 2);
     drawBadge(ctx, w, h, rightX + 44, dhY, `Δh = ${metrics.deltaH.toFixed(2)} m`, '#d1fae5', 'rgba(15, 23, 42, 0.84)', '#34d399');
 
-    // Alça do topo do prédio + badge H
+    // Alça do topo do prédio + badge H com nome do alvo do bioma
     const roofMidX = (roofL.x + roofR.x) / 2;
     ctx.fillStyle = '#10b981';
     ctx.beginPath(); ctx.roundRect(roofMidX - 14, roofL.y - 5, 28, 6, 3); ctx.fill();
-    drawBadge(ctx, w, h, roofMidX, Math.max(16, roofL.y - 20), `Prédio H = ${state.H.toFixed(1)} m`, '#f8fafc', 'rgba(15, 23, 42, 0.84)', '#94a3b8');
+    const targetName = biome ? biome.targetLabel : 'Prédio';
+    drawBadge(ctx, w, h, roofMidX, Math.max(16, roofL.y - 20), `${targetName} H = ${state.H.toFixed(1)} m`, '#f8fafc', 'rgba(15, 23, 42, 0.84)', '#94a3b8');
 
     // Alvo arrastável da luneta
     const aligned = Math.abs(metrics.diffRoof) <= 0.12;

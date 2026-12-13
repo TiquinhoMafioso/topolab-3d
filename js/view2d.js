@@ -1,6 +1,7 @@
 import { GRID_SIZE, WORLD_SIZE, elevationToRGB } from './terrain.js';
 import { extractContours } from './marchingSquares.js';
 import { getWorldPolygon, pointInPolygon } from './buildings.js';
+import { getExpandedPolygon } from './implantation.js';
 
 const TOOL_HEX = {
   escavar: '#d93829',
@@ -29,6 +30,7 @@ export class View2D {
     this.buildings = [];
     this.selectedBuildingId = null;
     this.draggingBuilding = null;
+    this.previewPlateauMargin = false;
     this.hoverUV = null;
     this.isSculpting = false;
 
@@ -71,6 +73,11 @@ export class View2D {
   setBuildings(buildings, selectedId = null) {
     this.buildings = buildings || [];
     this.selectedBuildingId = selectedId;
+  }
+
+  setPreviewPlateauMargin(active) {
+    this.previewPlateauMargin = Boolean(active);
+    this.render();
   }
 
   _hitTestBuilding(u, v) {
@@ -411,6 +418,26 @@ export class View2D {
       const isSel = b.id === this.selectedBuildingId;
 
       ctx.save();
+
+      // Perímetro tracejado sutil indicando a folga do platô (quando aplicado ou ao ajustar folga)
+      if (b.hasPlateau || (isSel && this.previewPlateauMargin)) {
+        const margin = b.plateauMargin || 2;
+        const expanded = getExpandedPolygon(poly, margin);
+        ctx.beginPath();
+        expanded.forEach((p, idx) => {
+          const px = x + (p.x / WORLD_SIZE) * size;
+          const py = y + (p.y / WORLD_SIZE) * size;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = isSel && this.previewPlateauMargin ? '#d97706' : 'rgba(71, 85, 105, 0.58)';
+        ctx.lineWidth = isSel && this.previewPlateauMargin ? 1.55 : 1.1;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       ctx.beginPath();
       poly.forEach((p, idx) => {
         const px = x + (p.x / WORLD_SIZE) * size;

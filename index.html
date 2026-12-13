@@ -340,6 +340,47 @@
               <button type="button" class="bld-preset-btn" data-z-preset="min" title="Encaixe no ponto mais baixo sob o edifício">Cota Mínima</button>
             </div>
 
+            <!-- Relação com o Terreno -->
+            <div class="bld-subblock">
+              <span class="bld-sublabel">Relação com o Terreno</span>
+              <div class="bld-seg" role="group" aria-label="Modo de apoio da edificação">
+                <button type="button" class="bld-seg-btn active" data-support="free">Livre</button>
+                <button type="button" class="bld-seg-btn" data-support="plinth">Embasamento</button>
+                <button type="button" class="bld-seg-btn" data-support="pilotis">Pilotis</button>
+              </div>
+            </div>
+
+            <!-- Terraplenagem do Lote -->
+            <div class="bld-subblock bld-grading-box">
+              <span class="bld-sublabel">Terraplenagem do Lote</span>
+
+              <div class="slider-row">
+                <div class="slider-header">
+                  <label for="slider-bld-margin">Folga do Platô</label>
+                  <output id="val-bld-margin">2.0 m</output>
+                </div>
+                <input type="range" id="slider-bld-margin" min="1" max="6" step="0.5" value="2" />
+              </div>
+
+              <div class="bld-slope-row">
+                <span>Talude (V:H)</span>
+                <div class="bld-seg bld-seg-compact" role="group" aria-label="Inclinação do talude">
+                  <button type="button" class="bld-slope-btn" data-slope="1">1:1</button>
+                  <button type="button" class="bld-slope-btn active" data-slope="1.5">1:1.5</button>
+                  <button type="button" class="bld-slope-btn" data-slope="2">1:2</button>
+                </div>
+              </div>
+
+              <div class="bld-plateau-actions">
+                <button type="button" class="bld-plateau-btn" id="btn-apply-plateau">
+                  Gerar Platô sob a Edificação
+                </button>
+                <button type="button" class="bld-undo-btn" id="btn-undo-plateau" title="Desfazer último platô gerado" disabled>
+                  Desfazer
+                </button>
+              </div>
+            </div>
+
             <label class="switch-row">
               <input type="checkbox" id="chk-bld-transparent" />
               <span class="switch-track" aria-hidden="true"></span>

@@ -165,9 +165,14 @@ export function exportTerrainSTL(terrain, filename = 'topolab-3d-terreno.stl') {
  * - Carimbo de Métricas de Terraplenagem (Balanço de Terra)
  */
 export function exportSheetPNG(
-  { terrain, view2d, viewAA, viewBB, state, stats, challengeResult },
+  { terrain, view2d, viewAA, viewBB, state, stats, challengeResult, buildings = [] },
   filename = 'topolab-3d-prancha.png'
 ) {
+  // Garante renderização atualizada (incluindo edificações, apoios e platôs)
+  if (view2d) view2d.render();
+  if (viewAA) viewAA.render();
+  if (viewBB) viewBB.render();
+
   const W = 1920;
   const H = 1200;
   const canvas = document.createElement('canvas');
@@ -326,14 +331,18 @@ export function exportSheetPNG(
     ctx.fillText(m.value, mx, stampY + 46);
   });
 
-  // Nota de modo/desafio no rodapé do carimbo
-  const modeNote =
+  // Nota de modo/desafio + edificações no rodapé do carimbo
+  const baseNote =
     challengeResult && challengeResult.mode !== 'free'
       ? `${challengeResult.title} — ${challengeResult.passed ? 'CONCLUÍDO' : 'EM ANDAMENTO'}: ${challengeResult.summary}`
       : 'Modo Prática Livre — Gerado pelo Laboratório Didático TopoLab 3D';
+  const bldNote =
+    buildings.length > 0
+      ? `  ·  Edificações (${buildings.length}): ${buildings.map((b) => `${b.name} (N.P. +${b.z.toFixed(1)}m)`).join(', ')}`
+      : '';
   ctx.fillStyle = '#475569';
   ctx.font = '500 13px "Inter", "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(modeNote, 80, stampY + 92);
+  ctx.fillText(baseNote + bldNote, 80, stampY + 92);
 
   canvas.toBlob((blob) => {
     if (blob) {

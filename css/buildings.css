@@ -177,6 +177,30 @@
   background: #eff6ff;
 }
 
+/* Apoio e Terraplenagem do Lote */
+.bld-subblock { display: flex; flex-direction: column; gap: 5px; padding-top: 4px; border-top: 1px solid #e2e8f0; }
+.bld-sublabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.bld-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: #e2e8f0; padding: 2px; border-radius: 6px; }
+.bld-seg-btn, .bld-slope-btn {
+  border: none; background: transparent; padding: 4px 3px; border-radius: 4px;
+  font-family: inherit; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+}
+.bld-seg-btn.active, .bld-slope-btn.active { background: #ffffff; color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.bld-slope-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-secondary); }
+.bld-seg-compact { width: 132px; }
+.bld-plateau-actions { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+.bld-plateau-btn {
+  flex: 1; padding: 6.5px 8px; border: none; border-radius: 6px;
+  background: #1e293b; color: #ffffff; font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer;
+}
+.bld-plateau-btn:hover { background: #0f172a; }
+.bld-undo-btn {
+  padding: 6.5px 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+  background: #ffffff; color: var(--text-secondary); font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer;
+}
+.bld-undo-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--text-primary); background: #f1f5f9; }
+.bld-undo-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
 /* ===== MODAL ESTÚDIO DE VOLUMETRIA ===== */
 .bld-modal-card {
   width: min(780px, 100%);

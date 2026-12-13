@@ -6,6 +6,7 @@ import { evaluateChallenge } from './challenges.js';
 import { exportTerrainSTL, exportSheetPNG } from './exporter.js';
 import { BuildingLibrary, getSectionBuildingSlices } from './buildings.js';
 import { BuildingEditor } from './buildingEditor.js';
+import { applyBuildingPlateau } from './implantation.js';
 
 /**
  * Estado global sincronizado entre Top Bar, Sidebar, Desafios e os 4 painéis.
@@ -108,6 +109,12 @@ const el = {
   sliderBldZ: document.getElementById('slider-bld-z'),
   valBldZ: document.getElementById('val-bld-z'),
   bldPresetBtns: document.querySelectorAll('.bld-preset-btn[data-z-preset]'),
+  bldSupportBtns: document.querySelectorAll('.bld-seg-btn[data-support]'),
+  sliderBldMargin: document.getElementById('slider-bld-margin'),
+  valBldMargin: document.getElementById('val-bld-margin'),
+  bldSlopeBtns: document.querySelectorAll('.bld-slope-btn[data-slope]'),
+  btnApplyPlateau: document.getElementById('btn-apply-plateau'),
+  btnUndoPlateau: document.getElementById('btn-undo-plateau'),
   chkBldTransparent: document.getElementById('chk-bld-transparent'),
 };
 
@@ -132,6 +139,7 @@ let view3d;
 let view2d;
 let latestStats = terrain.getStats();
 let latestChallenge = { mode: 'free', passed: false };
+let lastPlateauSnapshot = null;
 
 function handleHover(source, u, v) {
   if (u === null || v === null) {
@@ -267,6 +275,17 @@ function syncBuildingInspectorValues() {
   el.sliderBldZ.value = sel.z.toFixed(1);
   el.valBldZ.textContent = `+${sel.z.toFixed(1)} m`;
   el.chkBldTransparent.checked = sel.transparent3d;
+
+  const mode = sel.supportMode || 'free';
+  el.bldSupportBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.support === mode));
+
+  const margin = typeof sel.plateauMargin === 'number' ? sel.plateauMargin : 2;
+  el.sliderBldMargin.value = margin.toFixed(1);
+  el.valBldMargin.textContent = `${margin.toFixed(1)} m`;
+
+  const slope = typeof sel.slopeRatio === 'number' ? sel.slopeRatio : 1.5;
+  el.bldSlopeBtns.forEach((btn) => btn.classList.toggle('active', Number(btn.dataset.slope) === slope));
+  el.btnUndoPlateau.disabled = !lastPlateauSnapshot;
 }
 
 function syncBuildingsUI() {
@@ -434,6 +453,9 @@ function syncAllViews(terrainChanged = true) {
     latestStats = terrain.getStats();
     view2d.setStats(latestStats);
     view3d.updateTerrainGeometry(contours);
+    if (buildingLib.items.length > 0) {
+      view3d.syncBuildings(buildingLib.items, buildingLib.selectedId);
+    }
     syncTelemetry(latestStats);
     syncChallenge(latestStats);
   } else {
@@ -526,6 +548,7 @@ el.btnExportPng.addEventListener('click', () => {
       state,
       stats: latestStats,
       challengeResult: latestChallenge,
+      buildings: buildingLib.items,
     },
     'topolab-3d-prancha.png'
   );
@@ -534,6 +557,9 @@ el.btnExportPng.addEventListener('click', () => {
 
 el.btnReset.addEventListener('click', () => {
   terrain.reset();
+  lastPlateauSnapshot = null;
+  buildingLib.items.forEach((b) => { b.hasPlateau = false; });
+  el.btnUndoPlateau.disabled = true;
   syncAllViews(true);
   showToast('Terreno restaurado para o relevo natural.');
 });
@@ -587,6 +613,9 @@ el.sliderBB.addEventListener('input', (e) => {
 
 el.selectPreset.addEventListener('change', (e) => {
   terrain.loadPreset(e.target.value);
+  lastPlateauSnapshot = null;
+  buildingLib.items.forEach((b) => { b.hasPlateau = false; });
+  el.btnUndoPlateau.disabled = true;
   syncAllViews(true);
 });
 
@@ -700,6 +729,71 @@ el.chkBldTransparent.addEventListener('change', (e) => {
   if (!sel) return;
   buildingLib.patch(sel.id, { transparent3d: e.target.checked });
   syncBuildingsViews();
+});
+
+el.bldSupportBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const sel = buildingLib.getSelected();
+    if (!sel) return;
+    buildingLib.patch(sel.id, { supportMode: btn.dataset.support });
+    syncBuildingInspectorValues();
+    syncBuildingsViews();
+  });
+});
+
+el.sliderBldMargin.addEventListener('pointerdown', () => view2d.setPreviewPlateauMargin(true));
+el.sliderBldMargin.addEventListener('focus', () => view2d.setPreviewPlateauMargin(true));
+el.sliderBldMargin.addEventListener('input', (e) => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  const val = Number(e.target.value);
+  buildingLib.patch(sel.id, { plateauMargin: val });
+  el.valBldMargin.textContent = `${val.toFixed(1)} m`;
+  view2d.setPreviewPlateauMargin(true);
+});
+const stopMarginPreview = () => view2d.setPreviewPlateauMargin(false);
+el.sliderBldMargin.addEventListener('pointerup', stopMarginPreview);
+el.sliderBldMargin.addEventListener('change', stopMarginPreview);
+el.sliderBldMargin.addEventListener('blur', stopMarginPreview);
+
+el.bldSlopeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const sel = buildingLib.getSelected();
+    if (!sel) return;
+    buildingLib.patch(sel.id, { slopeRatio: Number(btn.dataset.slope) });
+    syncBuildingInspectorValues();
+  });
+});
+
+el.btnApplyPlateau.addEventListener('click', () => {
+  const sel = buildingLib.getSelected();
+  if (!sel) return;
+  const prevHasPlateau = sel.hasPlateau;
+  const res = applyBuildingPlateau(terrain, sel, {
+    margin: sel.plateauMargin,
+    slopeRatio: sel.slopeRatio,
+  });
+  lastPlateauSnapshot = {
+    heights: res.prevHeights,
+    buildingId: sel.id,
+    prevHasPlateau,
+  };
+  el.btnUndoPlateau.disabled = false;
+  syncAllViews(true);
+  showToast(
+    `Platô gerado sob "${sel.name}" em +${sel.z.toFixed(1)} m (folga ${res.margin.toFixed(1)} m, talude 1:${res.slopeRatio}).`
+  );
+});
+
+el.btnUndoPlateau.addEventListener('click', () => {
+  if (!lastPlateauSnapshot) return;
+  terrain.heights.set(lastPlateauSnapshot.heights);
+  const bld = buildingLib.getById(lastPlateauSnapshot.buildingId);
+  if (bld) bld.hasPlateau = Boolean(lastPlateauSnapshot.prevHasPlateau);
+  lastPlateauSnapshot = null;
+  el.btnUndoPlateau.disabled = true;
+  syncAllViews(true);
+  showToast('Último platô desfeito.');
 });
 
 // Atalhos de teclado

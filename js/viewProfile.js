@@ -71,6 +71,12 @@ export class ViewProfile {
       'rgba(30, 102, 208, 0.52)',
       true
     );
+    this._plinthPattern = createDiagonalHatchPattern(
+      this.ctx,
+      'rgba(71, 85, 105, 0.24)',
+      'rgba(51, 65, 85, 0.54)',
+      false
+    );
 
     this._bindEvents();
     this._resizeObserver = new ResizeObserver(() => this.resize());
@@ -380,6 +386,16 @@ export class ViewProfile {
 
   _drawBuildingSlices(ctx, toX, toY) {
     const { x, y, w, h } = this.plotRect;
+    const current = this.profile.current;
+    const n = current.length;
+
+    const sampleCurrentAt = (t) => {
+      const clamped = Math.max(0, Math.min(1, t));
+      const f = clamped * (n - 1);
+      const i0 = Math.floor(f);
+      const i1 = Math.min(n - 1, i0 + 1);
+      return current[i0] + (current[i1] - current[i0]) * (f - i0);
+    };
 
     ctx.save();
     ctx.beginPath();
@@ -393,6 +409,54 @@ export class ViewProfile {
       const yTop = toY(s.zTop);
       const yBase = toY(s.zBase);
       const rh = Math.max(2, yBase - yTop);
+
+      // Apoio estrutural sob a edificação no corte (Embasamento hachurado ou Pilotis)
+      if (s.supportMode === 'plinth') {
+        const steps = Math.max(8, Math.round((s.t1 - s.t0) * 80));
+        let hasGap = false;
+        const pts = [];
+        for (let k = 0; k <= steps; k++) {
+          const t = s.t0 + (s.t1 - s.t0) * (k / steps);
+          const gZ = sampleCurrentAt(t);
+          if (gZ < s.zBase - 0.05) hasGap = true;
+          pts.push({ px: toX(t), py: toY(Math.min(s.zBase, gZ)) });
+        }
+        if (hasGap) {
+          ctx.beginPath();
+          ctx.moveTo(x0, yBase);
+          ctx.lineTo(x1, yBase);
+          for (let k = pts.length - 1; k >= 0; k--) {
+            ctx.lineTo(pts[k].px, pts[k].py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = this._plinthPattern;
+          ctx.fill();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+      } else if (s.supportMode === 'pilotis') {
+        const spanM = (s.t1 - s.t0) * WORLD_SIZE;
+        const insetT = Math.min(0.45, spanM * 0.14) / WORLD_SIZE;
+        const tStart = s.t0 + insetT;
+        const tEnd = s.t1 - insetT;
+        const cols = spanM < 3.5 ? 2 : Math.max(2, Math.round(spanM / 6) + 1);
+
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 0.85;
+        for (let c = 0; c < cols; c++) {
+          const frac = cols === 1 ? 0.5 : c / (cols - 1);
+          const tc = tStart + (tEnd - tStart) * frac;
+          const gZ = sampleCurrentAt(tc);
+          if (s.zBase - gZ > 0.08) {
+            const cx = toX(tc);
+            const gy = toY(gZ);
+            ctx.fillRect(cx - 1.8, yBase, 3.6, Math.max(1, gy - yBase));
+            ctx.strokeRect(cx - 1.8, yBase, 3.6, Math.max(1, gy - yBase));
+          }
+        }
+      }
 
       // Volume em corte (preenchimento translúcido)
       ctx.fillStyle = `${s.color}${s.selected ? '40' : '2c'}`;

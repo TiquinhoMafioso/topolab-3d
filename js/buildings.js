@@ -218,16 +218,11 @@ export function intersectBuildingWithSectionAA(building, ySectionMeters, isSelec
     const x1 = Math.max(0, Math.min(WORLD_SIZE, xs[i + 1]));
     if (x1 - x0 < 0.05) continue;
     slices.push({
-      id: building.id,
-      name: building.name,
-      color: building.color,
-      selected: isSelected,
-      t0: x0 / WORLD_SIZE,
-      t1: x1 / WORLD_SIZE,
-      zBase: building.z,
-      zTop: building.z + totalHeight,
-      floors: building.floors,
-      floorHeight: building.floorHeight,
+      id: building.id, name: building.name, color: building.color, selected: isSelected,
+      supportMode: building.supportMode || 'free',
+      t0: x0 / WORLD_SIZE, t1: x1 / WORLD_SIZE,
+      zBase: building.z, zTop: building.z + totalHeight,
+      floors: building.floors, floorHeight: building.floorHeight,
     });
   }
   return slices;
@@ -261,16 +256,11 @@ export function intersectBuildingWithSectionBB(building, xSectionMeters, isSelec
     const y1 = Math.max(0, Math.min(WORLD_SIZE, ys[i + 1]));
     if (y1 - y0 < 0.05) continue;
     slices.push({
-      id: building.id,
-      name: building.name,
-      color: building.color,
-      selected: isSelected,
-      t0: 1 - y1 / WORLD_SIZE,
-      t1: 1 - y0 / WORLD_SIZE,
-      zBase: building.z,
-      zTop: building.z + totalHeight,
-      floors: building.floors,
-      floorHeight: building.floorHeight,
+      id: building.id, name: building.name, color: building.color, selected: isSelected,
+      supportMode: building.supportMode || 'free',
+      t0: 1 - y1 / WORLD_SIZE, t1: 1 - y0 / WORLD_SIZE,
+      zBase: building.z, zTop: building.z + totalHeight,
+      floors: building.floors, floorHeight: building.floorHeight,
     });
   }
   return slices;
@@ -323,6 +313,10 @@ export class BuildingLibrary {
       rotation: typeof spec.rotation === 'number' ? spec.rotation : 0,
       z: 15,
       transparent3d: Boolean(spec.transparent3d),
+      supportMode: spec.supportMode || 'free',
+      plateauMargin: typeof spec.plateauMargin === 'number' ? spec.plateauMargin : 2,
+      slopeRatio: typeof spec.slopeRatio === 'number' ? spec.slopeRatio : 1.5,
+      hasPlateau: false,
     };
 
     if (terrain) {
@@ -359,6 +353,9 @@ export class BuildingLibrary {
     if (typeof updates.rotation === 'number') bld.rotation = ((updates.rotation % 360) + 360) % 360;
     if (typeof updates.z === 'number') bld.z = Math.max(0, Math.min(42, updates.z));
     if (typeof updates.transparent3d === 'boolean') bld.transparent3d = updates.transparent3d;
+    if (updates.supportMode) bld.supportMode = updates.supportMode;
+    if (typeof updates.plateauMargin === 'number') bld.plateauMargin = updates.plateauMargin;
+    if (typeof updates.slopeRatio === 'number') bld.slopeRatio = updates.slopeRatio;
     return bld;
   }
 

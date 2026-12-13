@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GRID_SIZE, WORLD_SIZE, MAX_ELEVATION, elevationToRGB } from './terrain.js';
+import { computeBuildingSupports } from './implantation.js';
 
 const TOOL_COLORS = {
   escavar: 0xd93829,
@@ -442,6 +443,47 @@ export class View3D {
           const ring = new THREE.LineLoop(ringGeom, ringMat);
           ring.renderOrder = 15;
           bldGroup.add(ring);
+        }
+      }
+
+      // Apoio estrutural no terreno (Embasamento ou Pilotis)
+      const supports = computeBuildingSupports(b, this.terrain);
+      if (supports.supportMode === 'plinth') {
+        const plinthH = b.z - supports.plinthBottomZ;
+        if (plinthH > 0.05) {
+          const plinthGeom = new THREE.ExtrudeGeometry(shape, { depth: plinthH, bevelEnabled: false });
+          plinthGeom.rotateX(-Math.PI / 2);
+          plinthGeom.translate(0, -plinthH, 0);
+          const plinthMat = new THREE.MeshStandardMaterial({
+            color: 0x475569,
+            roughness: 0.92,
+            metalness: 0.03,
+            transparent: b.transparent3d,
+            opacity: b.transparent3d ? 0.48 : 0.98,
+            depthWrite: !b.transparent3d,
+            side: THREE.DoubleSide,
+          });
+          const plinthMesh = new THREE.Mesh(plinthGeom, plinthMat);
+          plinthMesh.renderOrder = b.transparent3d ? 13 : 5;
+          bldGroup.add(plinthMesh);
+
+          const pEdges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(plinthGeom, 18),
+            new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.45 })
+          );
+          bldGroup.add(pEdges);
+        }
+      } else if (supports.supportMode === 'pilotis' && supports.pillars.length > 0) {
+        const pillarMat = new THREE.MeshStandardMaterial({
+          color: 0x475569,
+          roughness: 0.84,
+          metalness: 0.05,
+        });
+        for (const p of supports.pillars) {
+          const pGeom = new THREE.BoxGeometry(0.4, p.height, 0.4);
+          const pMesh = new THREE.Mesh(pGeom, pillarMat);
+          pMesh.position.set(p.localX, -p.height / 2, p.localY);
+          bldGroup.add(pMesh);
         }
       }
 

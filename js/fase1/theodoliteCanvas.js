@@ -1,18 +1,20 @@
 import {
-  drawMetricGrid,
+  drawSkyAndHorizon,
+  drawAdaptiveGrid,
   drawGroundAndRuler,
   drawBuilding,
-  drawTriangleAndAngles,
-  drawTheodolite,
+  drawHumanAndTheodolite,
 } from './theodoliteDraw.js';
+import {
+  drawTriangleAndLabels,
+  drawTelescopeScope,
+} from './theodoliteOverlay.js';
 
 /**
- * TheodoliteCanvas — Viewport 1:1 em escala métrica e manipulação direta
- * (arrastar teodolito no solo, topo do prédio ou alvo/luneta) da Fase 01.
+ * TheodoliteCanvas — Viewport 2D com auto-enquadramento dinâmico suave em escala métrica 1:1.
+ * O conjunto (operador + teodolito + distância D + prédio H) ocupa ~70% da área útil,
+ * congelando o zoom durante arrasto direto para precisão tátil e reenquadrando suavemente ao soltar.
  */
-
-const WORLD_SPAN_X = 96;
-const WORLD_SPAN_Y = 66;
 
 export class TheodoliteCanvas {
   constructor(canvas, callbacks) {
@@ -20,13 +22,19 @@ export class TheodoliteCanvas {
     this.ctx = canvas.getContext('2d');
     this.callbacks = callbacks;
 
-    this.width = 800;
-    this.height = 420;
-    this.scale = 6;
-    this.groundY = 360;
-    this.faceX = 640;
+    this.width = 860;
+    this.height = 440;
 
-    this.dragMode = null;
+    // Câmera animada (escala métrica 1:1 em px/m e posição X da fachada do prédio)
+    this.scale = 10;
+    this.targetScale = 10;
+    this.faceX = 620;
+    this.targetFaceX = 620;
+    this.groundY = 370;
+    this._initializedCam = false;
+    this._rafId = null;
+
+    this.dragMode = null; // 'dist' | 'height' | 'angle' | null
     this.state = null;
     this.metrics = null;
 
@@ -34,6 +42,10 @@ export class TheodoliteCanvas {
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.canvas.parentElement);
     this.resize();
+  }
+
+  getBuildingWidthMeters(H) {
+    return Math.max(7.5, Math.min(13, 6.5 + H * 0.12));
   }
 
   resize() {
@@ -52,19 +64,46 @@ export class TheodoliteCanvas {
 
     this.width = w;
     this.height = h;
+    this.groundY = Math.round(h - 62);
 
-    const padLeft = 56;
-    const padRight = 92;
-    const padTop = 32;
-    const padBottom = 56;
-    const availW = Math.max(200, w - padLeft - padRight);
-    const availH = Math.max(160, h - padTop - padBottom);
-    this.scale = Math.min(availW / WORLD_SPAN_X, availH / WORLD_SPAN_Y);
+    if (this.state && this.metrics) {
+      this._computeAutoFrame(this.state, this.metrics, true);
+      this._drawFrame();
+    }
+  }
 
-    this.faceX = Math.round(w - padRight - 11 * this.scale);
-    this.groundY = Math.round(h - padBottom);
+  _computeAutoFrame(state, metrics, snapImmediately = false) {
+    const bldW = this.getBuildingWidthMeters(state.H);
 
-    if (this.state && this.metrics) this.render(this.state, this.metrics);
+    // Envoltória métrica do conjunto (operador à esquerda de D até o prédio à direita)
+    const leftMarginM = 3.2;
+    const rightMarginM = bldW + 2.2;
+    const subjectW = state.D + leftMarginM + rightMarginM;
+
+    const visibleAimH = Math.min(Math.max(state.H + 8, state.H * 1.25), metrics.hTotal);
+    const subjectH = Math.max(5.5, state.H, visibleAimH) + 2.0;
+
+    // Reserva margem esquerda (visor da luneta), direita (cotas Δh/hᵢ) e base (régua D)
+    const padLeft = Math.min(150, this.width * 0.17);
+    const padRight = 108;
+    const padTop = 34;
+    const usableW = Math.max(220, this.width - padLeft - padRight);
+    const usableH = Math.max(160, this.groundY - padTop);
+
+    // Conjunto ocupa ~70% da largura/altura útil, sempre em proporção 1:1
+    const rawScale = Math.min((usableW * 0.76) / subjectW, (usableH * 0.74) / subjectH);
+    this.targetScale = Math.max(3.6, Math.min(40, rawScale));
+
+    // Centraliza o conjunto dentro da área útil [padLeft .. width - padRight]
+    const usableCenterX = padLeft + usableW * 0.5;
+    const subjectMidRelFace = (rightMarginM - (state.D + leftMarginM)) * 0.5;
+    this.targetFaceX = usableCenterX - subjectMidRelFace * this.targetScale;
+
+    if (snapImmediately || !this._initializedCam) {
+      this.scale = this.targetScale;
+      this.faceX = this.targetFaceX;
+      this._initializedCam = true;
+    }
   }
 
   toScreen(distFromFace, elevMeters) {
@@ -79,12 +118,13 @@ export class TheodoliteCanvas {
     const inst = this.toScreen(this.state.D, this.state.hi);
     const base = this.toScreen(this.state.D, 0);
     const roof = this.toScreen(0, this.state.H);
-    const bldW = 11 * this.scale;
-    const target = this.toScreen(0, Math.min(WORLD_SPAN_Y - 2, this.metrics.hTotal));
+    const bldW = this.getBuildingWidthMeters(this.state.H) * this.scale;
+    const aimY = Math.max(18, this.groundY - this.metrics.hTotal * this.scale);
+    const target = { x: this.faceX, y: aimY };
 
-    if (Math.hypot(px - target.x, py - target.y) <= 16) return 'angle';
-    if (px >= roof.x - 6 && px <= roof.x + bldW + 10 && Math.abs(py - roof.y) <= 13) return 'height';
-    if (Math.abs(px - inst.x) <= 22 && py >= inst.y - 22 && py <= base.y + 18) return 'dist';
+    if (Math.hypot(px - target.x, py - target.y) <= 17) return 'angle';
+    if (px >= roof.x - 6 && px <= roof.x + bldW + 10 && Math.abs(py - roof.y) <= 14) return 'height';
+    if (Math.abs(px - inst.x) <= 24 && py >= inst.y - 24 && py <= base.y + 18) return 'dist';
     return null;
   }
 
@@ -133,24 +173,67 @@ export class TheodoliteCanvas {
       if (this.canvas.hasPointerCapture(e.pointerId)) {
         this.canvas.releasePointerCapture(e.pointerId);
       }
+      // Ao soltar o arrasto, reenquadra suavemente para o novo conjunto
+      if (this.state && this.metrics) {
+        this._computeAutoFrame(this.state, this.metrics, false);
+        this._scheduleAnim();
+      }
     };
     this.canvas.addEventListener('pointerup', stop);
     this.canvas.addEventListener('pointercancel', stop);
   }
 
+  _scheduleAnim() {
+    if (this._rafId !== null) return;
+    const step = () => {
+      this._rafId = null;
+      if (!this.state || !this.metrics) return;
+
+      if (!this.dragMode) {
+        const ds = this.targetScale - this.scale;
+        const dx = this.targetFaceX - this.faceX;
+        if (Math.abs(ds) > 0.015 || Math.abs(dx) > 0.25) {
+          this.scale += ds * 0.16;
+          this.faceX += dx * 0.16;
+          this._drawFrame();
+          this._rafId = requestAnimationFrame(step);
+          return;
+        }
+        this.scale = this.targetScale;
+        this.faceX = this.targetFaceX;
+      }
+      this._drawFrame();
+    };
+    this._rafId = requestAnimationFrame(step);
+  }
+
   render(state, metrics) {
     this.state = state;
     this.metrics = metrics;
+    if (!this.dragMode) {
+      this._computeAutoFrame(state, metrics, !this._initializedCam);
+    }
+    this._drawFrame();
+    if (!this.dragMode && (Math.abs(this.targetScale - this.scale) > 0.015 || Math.abs(this.targetFaceX - this.faceX) > 0.25)) {
+      this._scheduleAnim();
+    }
+  }
+
+  _drawFrame() {
     const ctx = this.ctx;
+    const state = this.state;
+    const metrics = this.metrics;
+    if (!state || !metrics) return;
+
+    const bldW = this.getBuildingWidthMeters(state.H);
 
     ctx.clearRect(0, 0, this.width, this.height);
-    ctx.fillStyle = '#fafbfd';
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    if (state.showGrid) drawMetricGrid(ctx, this);
-    drawGroundAndRuler(ctx, this, state);
-    drawBuilding(ctx, this, state);
-    drawTriangleAndAngles(ctx, this, state, metrics, WORLD_SPAN_Y);
-    drawTheodolite(ctx, this, state);
+    drawSkyAndHorizon(ctx, this);
+    if (state.showGrid) drawAdaptiveGrid(ctx, this);
+    drawGroundAndRuler(ctx, this, state, bldW);
+    drawBuilding(ctx, this, state, bldW);
+    drawTriangleAndLabels(ctx, this, state, metrics, bldW);
+    drawHumanAndTheodolite(ctx, this, state);
+    drawTelescopeScope(ctx, state, metrics);
   }
 }

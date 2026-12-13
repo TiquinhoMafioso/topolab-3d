@@ -3,8 +3,8 @@ import { TheodoliteCanvas } from './theodoliteCanvas.js';
 
 /**
  * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito.
- * Mantém estado sincronizado entre sliders, manipulação direta no Canvas
- * e o painel Laboratório de Fórmulas em tempo real.
+ * Mantém precisão matemática completa quando a mira está travada no topo
+ * (evitando divergências de arredondamento em Δh + hᵢ = H).
  */
 
 recordPhaseVisit('fase1');
@@ -19,15 +19,15 @@ const DEFAULTS = {
   showGrid: true,
 };
 
-function computeLockAngleDeg(D, H, hi) {
+function computeExactLockAngleDeg(D, H, hi) {
   const dh = Math.max(0, H - hi);
   const deg = (Math.atan2(dh, D) * 180) / Math.PI;
-  return Math.max(0, Math.min(82, Math.round(deg * 10) / 10));
+  return Math.max(0, Math.min(82, deg));
 }
 
 const state = {
   ...DEFAULTS,
-  alphaDeg: computeLockAngleDeg(DEFAULTS.D, DEFAULTS.H, DEFAULTS.hi),
+  alphaDeg: computeExactLockAngleDeg(DEFAULTS.D, DEFAULTS.H, DEFAULTS.hi),
 };
 
 const el = {
@@ -54,13 +54,18 @@ const el = {
 };
 
 function computeMetrics() {
+  if (state.lockToRoof) {
+    state.alphaDeg = computeExactLockAngleDeg(state.D, state.H, state.hi);
+  }
   const rad = (state.alphaDeg * Math.PI) / 180;
-  const tanA = Math.tan(rad);
-  const sinA = Math.sin(rad);
-  const cosA = Math.cos(rad);
+  const tanA = state.lockToRoof && state.alphaDeg < 82
+    ? Math.max(0, state.H - state.hi) / state.D
+    : Math.tan(rad);
   const deltaH = state.D * tanA;
   const hTotal = deltaH + state.hi;
   const L = Math.hypot(state.D, deltaH);
+  const sinA = L > 1e-9 ? deltaH / L : 0;
+  const cosA = L > 1e-9 ? state.D / L : 1;
   const zenithDeg = 90 - state.alphaDeg;
   const diffRoof = hTotal - state.H;
   return { rad, tanA, sinA, cosA, deltaH, hTotal, L, zenithDeg, diffRoof };
@@ -69,12 +74,10 @@ function computeMetrics() {
 const scene = new TheodoliteCanvas(document.getElementById('theodolite-canvas'), {
   onChangeDist: (d) => {
     state.D = d;
-    if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
     syncAll();
   },
   onChangeHeight: (h) => {
     state.H = h;
-    if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
     syncAll();
   },
   onChangeAngle: (deg) => {
@@ -87,7 +90,6 @@ const scene = new TheodoliteCanvas(document.getElementById('theodolite-canvas'),
 function syncAll() {
   const m = computeMetrics();
 
-  // Controles da sidebar
   el.sliderDist.value = state.D.toFixed(1);
   el.valDist.textContent = `${state.D.toFixed(1)} m`;
 
@@ -101,27 +103,25 @@ function syncAll() {
   el.valAlpha.textContent = `${state.alphaDeg.toFixed(1)}°`;
   el.chkLockRoof.checked = state.lockToRoof;
 
-  // Status na Top Bar
   el.aimStatusPill.classList.toggle('is-free', !state.lockToRoof);
   el.aimStatusPill.textContent = state.lockToRoof
     ? 'Mira travada no topo'
     : `Mira livre (α = ${state.alphaDeg.toFixed(1)}°)`;
 
-  // Pill de Ângulo Zenital
   el.zenithPill.hidden = !state.showZenith;
   el.zenithPill.textContent = `Ângulo Zenital: Z = 90° − ${state.alphaDeg.toFixed(1)}° = ${m.zenithDeg.toFixed(1)}°`;
 
-  // Laboratório de Fórmulas ao vivo
+  // Laboratório de Fórmulas com consistência exata
   el.eqTanLive.innerHTML =
-    `<span class="c-emerald">Δh</span> = <span class="c-blue">${state.D.toFixed(1)}</span> × tan(<span class="c-amber">${state.alphaDeg.toFixed(1)}°</span>) ` +
-    `= ${state.D.toFixed(1)} × ${m.tanA.toFixed(3)} = <strong class="c-emerald">${m.deltaH.toFixed(2)} m</strong>`;
+    `<span class="c-emerald">Δh</span> = <span class="c-blue">${state.D.toFixed(1)}</span> × tan(<span class="c-amber">${state.alphaDeg.toFixed(2)}°</span>) ` +
+    `= ${state.D.toFixed(1)} × ${m.tanA.toFixed(4)} = <strong class="c-emerald">${m.deltaH.toFixed(2)} m</strong>`;
 
   el.eqHtotalLive.innerHTML =
     `H<sub>total</sub> = <span class="c-emerald">${m.deltaH.toFixed(2)} m</span> + ` +
     `<span class="c-rose hi-pill">${state.hi.toFixed(2)} m</span> = <strong class="c-dark">${m.hTotal.toFixed(2)} m</strong>`;
 
-  if (Math.abs(m.diffRoof) <= 0.15) {
-    el.eqRoofDiff.textContent = `Visada alinhada ao topo do prédio (H real = ${state.H.toFixed(1)} m).`;
+  if (Math.abs(m.diffRoof) <= 0.12) {
+    el.eqRoofDiff.textContent = `Visada exatamente alinhada ao topo do prédio (H real = ${state.H.toFixed(2)} m).`;
   } else if (m.diffRoof > 0) {
     el.eqRoofDiff.textContent = `Mira ${m.diffRoof.toFixed(2)} m acima do topo real do prédio (${state.H.toFixed(1)} m).`;
   } else {
@@ -136,26 +136,21 @@ function syncAll() {
     `<span>sen(α) = <b class="c-emerald">Δh</b>/<b class="c-amber">L</b> = ${m.sinA.toFixed(3)}</span>` +
     `<span>cos(α) = <b class="c-blue">D</b>/<b class="c-amber">L</b> = ${m.cosA.toFixed(3)}</span>`;
 
-  // Renderização da cena 2D
   scene.render(state, m);
 }
 
-// Eventos dos controles
 el.sliderDist.addEventListener('input', (e) => {
   state.D = Number(e.target.value);
-  if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
   syncAll();
 });
 
 el.sliderHeight.addEventListener('input', (e) => {
   state.H = Number(e.target.value);
-  if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
   syncAll();
 });
 
 el.sliderHi.addEventListener('input', (e) => {
   state.hi = Number(e.target.value);
-  if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
   syncAll();
 });
 
@@ -167,7 +162,6 @@ el.sliderAlpha.addEventListener('input', (e) => {
 
 el.chkLockRoof.addEventListener('change', (e) => {
   state.lockToRoof = e.target.checked;
-  if (state.lockToRoof) state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
   syncAll();
 });
 
@@ -188,7 +182,6 @@ el.chkGrid.addEventListener('change', (e) => {
 
 el.btnReset.addEventListener('click', () => {
   Object.assign(state, DEFAULTS);
-  state.alphaDeg = computeLockAngleDeg(state.D, state.H, state.hi);
   el.chkZenith.checked = state.showZenith;
   el.chkTrig.checked = state.showTrig;
   el.chkGrid.checked = state.showGrid;

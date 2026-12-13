@@ -1,10 +1,11 @@
 import { recordPhaseVisit } from '../hub.js';
-import { TheodoliteCanvas } from './theodoliteCanvas.js';
+import { Scene25D } from './scene25d.js';
+import { TrigOverlay } from './trigOverlay.js';
 
 /**
- * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito.
- * Mantém precisão matemática completa quando a mira está travada no topo
- * (evitando divergências de arredondamento em Δh + hᵢ = H).
+ * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito (2.5D HD-2D).
+ * Conecta controles da sidebar, Laboratório de Fórmulas exato (Δh + hᵢ = H),
+ * cena Three.js 2.5D e overlay técnico 3D→2D.
  */
 
 recordPhaseVisit('fase1');
@@ -53,6 +54,8 @@ const el = {
   eqSinCosLive: document.getElementById('eq-sincos-live'),
 };
 
+let latestMetrics = null;
+
 function computeMetrics() {
   if (state.lockToRoof) {
     state.alphaDeg = computeExactLockAngleDeg(state.D, state.H, state.hi);
@@ -71,7 +74,9 @@ function computeMetrics() {
   return { rad, tanA, sinA, cosA, deltaH, hTotal, L, zenithDeg, diffRoof };
 }
 
-const scene = new TheodoliteCanvas(document.getElementById('theodolite-canvas'), {
+const overlay = new TrigOverlay(document.getElementById('trig-overlay-canvas'));
+
+const scene25d = new Scene25D(document.getElementById('scene-3d-mount'), {
   onChangeDist: (d) => {
     state.D = d;
     syncAll();
@@ -85,10 +90,14 @@ const scene = new TheodoliteCanvas(document.getElementById('theodolite-canvas'),
     state.alphaDeg = deg;
     syncAll();
   },
+  onFrame: (scene) => {
+    if (latestMetrics) overlay.render(scene, state, latestMetrics);
+  },
 });
 
 function syncAll() {
   const m = computeMetrics();
+  latestMetrics = m;
 
   el.sliderDist.value = state.D.toFixed(1);
   el.valDist.textContent = `${state.D.toFixed(1)} m`;
@@ -111,7 +120,7 @@ function syncAll() {
   el.zenithPill.hidden = !state.showZenith;
   el.zenithPill.textContent = `Ângulo Zenital: Z = 90° − ${state.alphaDeg.toFixed(1)}° = ${m.zenithDeg.toFixed(1)}°`;
 
-  // Laboratório de Fórmulas com consistência exata
+  // Laboratório de Fórmulas com precisão exata
   el.eqTanLive.innerHTML =
     `<span class="c-emerald">Δh</span> = <span class="c-blue">${state.D.toFixed(1)}</span> × tan(<span class="c-amber">${state.alphaDeg.toFixed(2)}°</span>) ` +
     `= ${state.D.toFixed(1)} × ${m.tanA.toFixed(4)} = <strong class="c-emerald">${m.deltaH.toFixed(2)} m</strong>`;
@@ -136,49 +145,17 @@ function syncAll() {
     `<span>sen(α) = <b class="c-emerald">Δh</b>/<b class="c-amber">L</b> = ${m.sinA.toFixed(3)}</span>` +
     `<span>cos(α) = <b class="c-blue">D</b>/<b class="c-amber">L</b> = ${m.cosA.toFixed(3)}</span>`;
 
-  scene.render(state, m);
+  scene25d.update(state, m);
 }
 
-el.sliderDist.addEventListener('input', (e) => {
-  state.D = Number(e.target.value);
-  syncAll();
-});
-
-el.sliderHeight.addEventListener('input', (e) => {
-  state.H = Number(e.target.value);
-  syncAll();
-});
-
-el.sliderHi.addEventListener('input', (e) => {
-  state.hi = Number(e.target.value);
-  syncAll();
-});
-
-el.sliderAlpha.addEventListener('input', (e) => {
-  state.lockToRoof = false;
-  state.alphaDeg = Number(e.target.value);
-  syncAll();
-});
-
-el.chkLockRoof.addEventListener('change', (e) => {
-  state.lockToRoof = e.target.checked;
-  syncAll();
-});
-
-el.chkZenith.addEventListener('change', (e) => {
-  state.showZenith = e.target.checked;
-  syncAll();
-});
-
-el.chkTrig.addEventListener('change', (e) => {
-  state.showTrig = e.target.checked;
-  syncAll();
-});
-
-el.chkGrid.addEventListener('change', (e) => {
-  state.showGrid = e.target.checked;
-  syncAll();
-});
+el.sliderDist.addEventListener('input', (e) => { state.D = Number(e.target.value); syncAll(); });
+el.sliderHeight.addEventListener('input', (e) => { state.H = Number(e.target.value); syncAll(); });
+el.sliderHi.addEventListener('input', (e) => { state.hi = Number(e.target.value); syncAll(); });
+el.sliderAlpha.addEventListener('input', (e) => { state.lockToRoof = false; state.alphaDeg = Number(e.target.value); syncAll(); });
+el.chkLockRoof.addEventListener('change', (e) => { state.lockToRoof = e.target.checked; syncAll(); });
+el.chkZenith.addEventListener('change', (e) => { state.showZenith = e.target.checked; syncAll(); });
+el.chkTrig.addEventListener('change', (e) => { state.showTrig = e.target.checked; syncAll(); });
+el.chkGrid.addEventListener('change', (e) => { state.showGrid = e.target.checked; syncAll(); });
 
 el.btnReset.addEventListener('click', () => {
   Object.assign(state, DEFAULTS);

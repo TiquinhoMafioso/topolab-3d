@@ -9,6 +9,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/fase1.css" />
+
+  <!-- Three.js via CDN (ES Modules Import Map) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div class="f1-shell">
@@ -122,12 +132,12 @@
 
     <!-- ÁREA PRINCIPAL: CENA CANVAS + LABORATÓRIO DE FÓRMULAS -->
     <main class="f1-workspace">
-      <!-- PAINEL 1: CENA INTERATIVA -->
-      <section class="panel scene-panel" aria-label="Cena interativa do teodolito">
-        <header class="panel-header">
+      <!-- PAINEL 1: CENA 2.5D INTERATIVA (THREE.JS + OVERLAY 2D) -->
+      <section class="panel scene-panel scene-25d-panel" aria-label="Cena interativa 2.5D do teodolito">
+        <header class="panel-header scene-header-dark">
           <div>
-            <h2>1 | CENA DE LEVANTAMENTO COM TEODOLITO</h2>
-            <p class="panel-sub">Auto-enquadramento 1:1 com visão da luneta — arraste o tripé, o topo do prédio ou a mira</p>
+            <h2>1 | CENA 2.5D DE LEVANTAMENTO COM TEODOLITO</h2>
+            <p class="panel-sub">Cenário HD-2D com auto-enquadramento — arraste o tripé, o topo do prédio ou a mira</p>
           </div>
           <div class="scene-legend">
             <span class="leg-item"><i class="sw sw-blue"></i> D (Adjacente)</span>
@@ -137,7 +147,8 @@
           </div>
         </header>
         <div class="panel-body canvas-wrap">
-          <canvas id="theodolite-canvas"></canvas>
+          <div id="scene-3d-mount" class="scene-3d-mount"></div>
+          <canvas id="trig-overlay-canvas" class="trig-overlay-canvas"></canvas>
         </div>
       </section>
 

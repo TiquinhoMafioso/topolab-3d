@@ -1,29 +1,31 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 13/12/2026 (Último commit Git: `ada069d` — Backup antes do redesign visual da Fase 01)
+> Última atualização: 13/12/2026 (Último commit Git: `dae9317` — Backup antes da Fase 01 em 2.5D)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (210 linhas — Hub / Menu de Fases)
-├── fase1-teodolito.html          (210 linhas — Fase 01: Trigonometria & Teodolito)
+├── fase1-teodolito.html          (221 linhas — Fase 01: Trigonometria & Teodolito 2.5D)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
 │   ├── buildings.css             (380 linhas)
-│   ├── fase1.css                 (370 linhas)
+│   ├── fase1.css                 (381 linhas)
 │   ├── fase2.css                 (241 linhas)
 │   └── hub.css                   (364 linhas)
 └── js/
     ├── hub.js                    (92 linhas)
     ├── fase1/
-    │   ├── theodoliteApp.js      (191 linhas)
-    │   ├── theodoliteCanvas.js   (239 linhas)
-    │   ├── theodoliteDraw.js     (392 linhas)
-    │   └── theodoliteOverlay.js  (359 linhas)
+    │   ├── pixelTextures.js      (226 linhas)
+    │   ├── scene25d.js           (365 linhas)
+    │   ├── scene25dProps.js      (106 linhas)
+    │   ├── scopeView.js          (152 linhas)
+    │   ├── theodoliteApp.js      (168 linhas)
+    │   └── trigOverlay.js        (250 linhas)
     ├── fase2/
     │   ├── planimetryApp.js      (274 linhas)
     │   ├── planimetryCanvas.js   (248 linhas)
@@ -44,10 +46,12 @@ Terreno interativo/
 
 ## Módulos em `js/`
 - `js/hub.js`: Persistência de progresso das 3 fases no `localStorage` (`recordPhaseVisit`) e hidratação do Menu Inicial.
-- `js/fase1/theodoliteApp.js`: Controlador da Fase 01 (sliders, trava exata de mira no topo sem erro de arredondamento, switches e Laboratório de Fórmulas).
-- `js/fase1/theodoliteCanvas.js`: Viewport 1:1 com auto-enquadramento dinâmico suave (~70% da cena), grade adaptativa e arrasto direto de `D`, `H` e `α`.
-- `js/fase1/theodoliteDraw.js`: Ambientação arquitetônica da Fase 01 (céu diurno, solo com grama e subsolo hachurado, prédio com térreo/janelas/platibanda, teodolito detalhado e silhueta humana).
-- `js/fase1/theodoliteOverlay.js`: Triângulo retângulo com rótulos externos sem colisão (`L`, `Δh`, `hᵢ`, `D`, `α`, `Z`) e Visor Circular da Luneta ao vivo com fios estadimétricos.
+- `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) para grama, barranco em camadas, fachada 3 m, térreo, telhado, operador topógrafo, árvores, arbustos, pedras e nuvens.
+- `js/fase1/scene25dProps.js`: Construção das camadas de profundidade 2.5D (terreno em bloco `Z = 0`, primeiro plano `Z = +6.8..+7.4` e fundos atmosféricos `Z = -12, -28, -55`).
+- `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves, `THREE.Fog`), prédio 3D com pavimentos de `3 m`, operador + teodolito 3D articulado, auto-enquadramento suave e raycasting em `Z = 0`.
+- `js/fase1/scopeView.js`: Visor circular "Visão da Luneta" com fachada pixel-art ampliada, fios estadimétricos, indicador `ALVO NO TOPO` e helper de badges HUD de alto contraste.
+- `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
+- `js/fase1/theodoliteApp.js`: Controlador da Fase 01 integrando sidebar, Laboratório de Fórmulas exato (`Δh + hᵢ = H`), `Scene25D` e `TrigOverlay`.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
@@ -73,7 +77,7 @@ Terreno interativo/
 
 ## O que já está funcionando
 - **Trilha completa das 3 Fases no Hub (`index.html`)**: todas as 3 fases ativas, barra `Fases exploradas: X/3` e selo `Última visitada` via `localStorage`.
-- **Fase 01 (`fase1-teodolito.html`)**: Teodolito 1:1 com auto-zoom suave, céu diurno, subsolo hachurado, silhueta humana (`1,72 m`), Visão da Luneta ao vivo (retículo estadimétrico + `ALVO NO TOPO`), rótulos sem colisão e Laboratório de Fórmulas com precisão exata (`Δh + hᵢ = H`).
+- **Fase 01 (`fase1-teodolito.html`)**: Cena 2.5D (HD-2D em Three.js com texturas pixel-art `NearestFilter`, sombras suaves, `THREE.Fog`, nuvens e paralaxe em camadas `Z = +7 / 0 / -12 / -28 / -55`), operador pixel-art + teodolito 3D com luneta giratória, raycasting em `Z = 0`, overlay técnico `3D→2D` com Visão da Luneta e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.
 

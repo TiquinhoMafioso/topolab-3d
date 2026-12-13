@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 02 | Planimetria &amp; Marco — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpolygon points='7,20 12,7 22,10 19,21' fill='none' stroke='%2360a5fa' stroke-width='2.1' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase2.css" />
+</head>
+<body>
+  <div class="f2-shell">
+    <!-- TOP BAR -->
+    <header class="f2-topbar">
+      <div class="f2-top-left">
+        <a href="index.html" class="back-link" title="Voltar ao Menu de Fases">← Menu de Fases</a>
+        <div class="f2-title-group">
+          <span class="f2-badge">FASE 02</span>
+          <h1>Fase 02 | Planimetria &amp; Marco</h1>
+        </div>
+      </div>
+
+      <div class="f2-top-actions">
+        <button type="button" class="top-btn top-btn-accent" id="btn-load-example">
+          Carregar Poligonal Exemplo
+        </button>
+        <button type="button" class="top-btn" id="btn-fit-view" title="Centralizar poligonal na tela">
+          Enquadrar
+        </button>
+        <button type="button" class="top-btn" id="btn-clear-points">
+          Limpar Pontos
+        </button>
+      </div>
+    </header>
+
+    <!-- BARRA LATERAL (4 BLOCOS) -->
+    <aside class="f2-sidebar" aria-label="Controles de Planimetria">
+      <div class="f2-sidebar-scroll">
+        <!-- 1. MARCO DE REFERÊNCIA M0 -->
+        <section class="control-group">
+          <div class="group-title">1. Marco de Referência (M₀)</div>
+          <div class="coord-grid">
+            <div class="field-box">
+              <label for="input-e0">Leste E₀ (m)</label>
+              <input type="number" id="input-e0" step="1" value="100.00" />
+            </div>
+            <div class="field-box">
+              <label for="input-n0">Norte N₀ (m)</label>
+              <input type="number" id="input-n0" step="1" value="100.00" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LANÇAR NOVO VÉRTICE -->
+        <section class="control-group">
+          <div class="group-title">2. Lançar Novo Vértice</div>
+          <div class="coord-grid">
+            <div class="field-box">
+              <label for="input-az">Azimute (0°–360°)</label>
+              <input type="number" id="input-az" min="0" max="360" step="0.5" value="45" />
+            </div>
+            <div class="field-box">
+              <label for="input-dist">Distância (m)</label>
+              <input type="number" id="input-dist" min="0.5" max="500" step="0.5" value="25" />
+            </div>
+          </div>
+          <div class="preview-hint" id="preview-next-pt">Próximo ponto: E 117.68 · N 117.68 m</div>
+          <button type="button" class="add-vertex-btn" id="btn-add-vertex">+ Adicionar Vértice</button>
+          <p class="micro-tip">Dica: clique no mapa para lançar pontos, arraste vértices ou use botão direito/scroll para pan e zoom.</p>
+        </section>
+
+        <!-- 3. OPÇÕES VISUAIS -->
+        <section class="control-group">
+          <div class="group-title">3. Visualização Didática</div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <input type="checkbox" id="chk-azimuths" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Mostrar Arcos de Azimute (Norte → Visada)</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="chk-projections" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Mostrar Projeções ΔE e ΔN</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="chk-close" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Fechar Poligonal automaticamente</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="chk-snap" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Snap na Grade (1 m)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. RESUMO PLANIMÉTRICO -->
+        <section class="control-group">
+          <div class="group-title">4. Resumo Planimétrico</div>
+          <div class="summary-grid">
+            <div class="sum-card sum-area">
+              <span>Área Total</span>
+              <strong id="stat-area-m2">0,0 m²</strong>
+              <small id="stat-area-ha">0,0000 ha</small>
+            </div>
+            <div class="sum-card">
+              <span>Perímetro</span>
+              <strong id="stat-perimeter">0,00 m</strong>
+              <small id="stat-vertices">1 vértice (M₀)</small>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="f2-workspace">
+      <!-- PAINEL SUPERIOR: PRANCHETA CARTESIANA 2D -->
+      <section class="panel map-panel" aria-label="Prancheta Cartesiana 2D">
+        <header class="panel-header">
+          <div>
+            <h2>1 | PRANCHETA CARTESIANA 2D — MARCO M₀ E POLIGONAL</h2>
+            <p class="panel-sub">Sistema ortogonal Leste (E) × Norte (N) com transporte trigonométrico de coordenadas</p>
+          </div>
+          <div class="map-legend">
+            <span class="leg-item"><i class="sw sw-blue"></i> Poligonal</span>
+            <span class="leg-item"><i class="sw sw-amber"></i> Azimute</span>
+            <span class="leg-item"><i class="sw sw-emerald"></i> ΔE</span>
+            <span class="leg-item"><i class="sw sw-rose"></i> ΔN</span>
+          </div>
+        </header>
+        <div class="panel-body canvas-wrap">
+          <canvas id="planimetry-canvas"></canvas>
+          <div class="hud-coords" id="hud-coords" hidden></div>
+        </div>
+      </section>
+
+      <!-- PAINEL INFERIOR: CADERNETA & FÓRMULA DE GAUSS -->
+      <section class="panel data-panel" aria-label="Caderneta de Coordenadas e Fórmula de Gauss">
+        <header class="panel-header">
+          <div>
+            <h2>2 | CADERNETA DE COORDENADAS &amp; FÓRMULA DE GAUSS</h2>
+            <p class="panel-sub">Clique em um trecho da tabela para destacar seu transporte (ΔE / ΔN) e azimute no mapa</p>
+          </div>
+        </header>
+
+        <div class="data-split">
+          <!-- Tabela Caderneta -->
+          <div class="table-wrap">
+            <table class="survey-table">
+              <thead>
+                <tr>
+                  <th>Trecho</th>
+                  <th>Azimute (°)</th>
+                  <th>Distância (m)</th>
+                  <th>ΔE (m)</th>
+                  <th>ΔN (m)</th>
+                  <th>E (m)</th>
+                  <th>N (m)</th>
+                  <th aria-label="Remover"></th>
+                </tr>
+              </thead>
+              <tbody id="caderneta-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Box Didático Transporte + Gauss -->
+          <aside class="formula-side">
+            <div class="formula-box">
+              <div class="fb-head">
+                <span class="fb-tag">TRANSPORTE</span>
+                <strong id="formula-leg-title">Selecione um trecho</strong>
+              </div>
+              <div class="fb-eq">
+                <span class="c-emerald">ΔE</span> = D · sen(<span class="c-amber">Az</span>) &nbsp;|&nbsp;
+                <span class="c-rose">ΔN</span> = D · cos(<span class="c-amber">Az</span>)
+              </div>
+              <div class="fb-live" id="formula-transport-live">Lance ou selecione um trecho para ver o cálculo.</div>
+            </div>
+
+            <div class="formula-box fb-gauss">
+              <div class="fb-head">
+                <span class="fb-tag tag-blue">GAUSS (SHOELACE)</span>
+                <strong>Cálculo de Área</strong>
+              </div>
+              <div class="fb-eq">A = ½ · | Σ(Eᵢ·Nᵢ₊₁) − Σ(Nᵢ·Eᵢ₊₁) |</div>
+              <div class="fb-live" id="formula-gauss-live">Feche uma poligonal com ≥ 3 vértices para calcular a área.</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/fase2/planimetryApp.js"></script>
+</body>
+</html>

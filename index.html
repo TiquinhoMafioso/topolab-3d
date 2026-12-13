@@ -115,11 +115,12 @@
         </article>
 
         <!-- FASE 02 -->
-        <article class="phase-card phase-blue is-disabled" data-phase="fase2">
+        <article class="phase-card phase-blue" data-phase="fase2">
           <div class="phase-node" aria-hidden="true">02</div>
           <div class="card-top">
             <span class="phase-code">FASE 02</span>
-            <span class="wip-badge">Em construção</span>
+            <span class="last-badge" data-last-badge="fase2" hidden>Última visitada</span>
+            <span class="visited-dot" data-visited-dot="fase2" hidden title="Fase explorada">✓</span>
           </div>
 
           <div class="phase-icon-box" aria-hidden="true">
@@ -150,9 +151,10 @@
             <span>Área</span>
           </div>
 
-          <button type="button" class="phase-cta" disabled aria-disabled="true">
-            Disponível em breve
-          </button>
+          <a href="fase2-planimetria.html" class="phase-cta" data-enter="fase2">
+            Entrar na Fase 02
+            <span aria-hidden="true">→</span>
+          </a>
         </article>
 
         <!-- FASE 03 -->

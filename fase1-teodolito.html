@@ -7,9 +7,10 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 20 L22 20 L22 8 Z' fill='none' stroke='%23f59e0b' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/fase1.css" />
   <link rel="stylesheet" href="css/fase1Practice.css" />
+  <link rel="stylesheet" href="css/notebook.css" />
 
   <!-- Three.js via CDN (ES Modules Import Map) -->
   <script type="importmap">
@@ -275,6 +276,7 @@
       <div class="pr-tape-badge" id="pr-tape-badge" hidden>
         <span class="pr-tape-badge-lbl" id="pr-tape-badge-label">Trena no Chão</span>
         <strong class="pr-tape-badge-val" id="pr-tape-badge-val">0.00 m</strong>
+        <button type="button" class="pr-jot-btn" id="btn-pr-jot-tape">✏️ Anotar no caderno <kbd>F</kbd></button>
       </div>
 
       <!-- Prompts contextuais e ações rápidas da trena (centro inferior) -->
@@ -383,6 +385,7 @@
             </div>
           </div>
 
+          <button type="button" class="pr-jot-btn" id="btn-pr-jot-ocular">✏️ Anotar no caderno <kbd>F</kbd></button>
           <div class="pr-ocular-zoom">
             <div class="slider-header">
               <label for="pr-slider-zoom">Zoom da Luneta</label>
@@ -394,71 +397,68 @@
         </div>
       </div>
 
-      <!-- CADERNETA RETRÁTIL (DESLIZA DE BAIXO PARA CIMA À DIREITA) -->
+      <!-- CADERNO ESPIRAL PAUTADO MANUSCRITO (DESLIZA À DIREITA) -->
       <aside class="pr-notebook-drawer" id="pr-notebook-drawer" aria-label="Caderneta de Campo" aria-hidden="true">
-        <div class="nb-header">
-          <h2>Caderneta de Campo</h2>
+        <div class="nb-tabs" role="tablist">
+          <button type="button" class="nb-tab" id="nb-tab-guide" role="tab">Orientações</button>
+          <button type="button" class="nb-tab active" id="nb-tab-notes" role="tab">Anotações</button>
           <button type="button" class="nb-close-btn" id="btn-nb-close" title="Fechar (Esc / C)">×</button>
         </div>
 
-        <div class="nb-tabs" role="tablist">
-          <button type="button" class="nb-tab active" id="nb-tab-guide" role="tab">Orientações</button>
-          <button type="button" class="nb-tab" id="nb-tab-notes" role="tab">Anotações &amp; Entrega</button>
-        </div>
-
-        <div class="nb-body">
-          <!-- Aba 1: Orientações -->
-          <div class="nb-pane" id="nb-pane-guide">
-            <div class="nb-mission">
-              <strong>Missão de Campo:</strong><br />
-              Determine a <strong>altura total do edifício alvo</strong> (até o prisma vermelho na cobertura). Escolha um ponto no pátio, monte e nivele o aparelho, meça o que julgar necessário e anote os dados manualmente na aba ao lado.
-            </div>
-            <ul class="nb-keys-list">
-              <li><kbd>WASD</kbd> Caminhar pelo pátio (ou mirar na ocular)</li>
-              <li><kbd>Mouse</kbd> Arrastar para girar câmera ou mirar luneta</li>
-              <li><kbd>E</kbd> Instalar tripé / Nivelar / Usar teodolito</li>
-              <li><kbd>T</kbd> Puxar trena (hᵢ vertical ou D caminhando)</li>
-              <li><kbd>R</kbd> Recolher tripé para mudar de posição</li>
-              <li><kbd>C</kbd> Abrir ou recolher esta caderneta a qualquer momento</li>
-            </ul>
-            <button type="button" class="pr-btn" id="btn-nb-guide-new">Sortear Novo Prédio 🎲</button>
+        <div class="nb-sheet">
+          <div class="nb-spiral" aria-hidden="true"></div>
+          <div class="nb-sheet-head">
+            <h2>Caderneta de Campo</h2>
+            <span class="nb-sheet-sub">Folha 01 · Altimetria</span>
           </div>
 
-          <!-- Aba 2: Anotações 100% Manuais & Entrega -->
-          <div class="nb-pane" id="nb-pane-notes" hidden>
-            <div class="nb-grid-fields">
-              <div class="nb-field">
-                <label for="nb-in-d">Distância D (m)</label>
-                <input type="text" inputmode="decimal" id="nb-in-d" class="nb-input" placeholder="Ex.: 28.40" />
-              </div>
-              <div class="nb-field">
-                <label for="nb-in-hi">Alt. Instrumento hᵢ (m)</label>
-                <input type="text" inputmode="decimal" id="nb-in-hi" class="nb-input" placeholder="Ex.: 1.52" />
-              </div>
-              <div class="nb-field full">
-                <label for="nb-in-z">Ângulo Zenital Z (°)</label>
-                <input type="text" inputmode="decimal" id="nb-in-z" class="nb-input" placeholder="Ex.: 52.35" />
-              </div>
-              <div class="nb-field full">
-                <label for="nb-in-scratch">Rascunho / Cálculos</label>
-                <textarea id="nb-in-scratch" class="nb-textarea" placeholder="Use este espaço para converter ângulos e anotar seus cálculos..."></textarea>
-              </div>
+          <div class="nb-body">
+            <!-- Aba 1: Orientações -->
+            <div class="nb-pane" id="nb-pane-guide" hidden>
+              <p class="nb-mission">
+                <strong>Missão:</strong> determine a altura total do prédio alvo (até o prisma vermelho na cobertura). Monte e nivele o teodolito no pátio, faça suas medições e aperte <strong>[F]</strong> sempre que quiser anotar uma leitura aqui.
+              </p>
+              <ul class="nb-keys-list">
+                <li><kbd>WASD</kbd> Caminhar pelo pátio / Mirar na ocular</li>
+                <li><kbd>Mouse</kbd> Arrastar para girar câmera ou luneta</li>
+                <li><kbd>E</kbd> Instalar tripé / Nivelar / Usar ocular</li>
+                <li><kbd>T</kbd> Puxar trena (hᵢ vertical ou D no chão)</li>
+                <li><kbd>F</kbd> Anotar a leitura atual no caderno</li>
+                <li><kbd>R</kbd> Recolher tripé para mudar de lugar</li>
+                <li><kbd>C</kbd> Abrir ou guardar o caderno</li>
+              </ul>
+              <button type="button" class="nb-paper-btn" id="btn-nb-guide-new" style="align-self:flex-start;margin-top:6px;">
+                Sortear Novo Prédio 🎲
+              </button>
             </div>
 
-            <div class="nb-submit-row">
-              <div class="nb-field">
-                <label for="nb-in-total">Altura Total do Prédio (m)</label>
-                <input type="text" inputmode="decimal" id="nb-in-total" class="nb-input" placeholder="Digite sua resposta final em metros" />
+            <!-- Aba 2: Anotações Manuscritas & Rascunho -->
+            <div class="nb-pane" id="nb-pane-notes">
+              <div class="nb-section-label">Medições anotadas (clique para riscar)</div>
+              <div class="nb-notes-empty" id="nb-notes-empty">Nenhuma medição anotada ainda...</div>
+              <ul class="nb-notes-list" id="nb-notes-list"></ul>
+
+              <div class="nb-section-label">Rascunho / Cálculos</div>
+              <div class="nb-scratch-wrap">
+                <textarea id="nb-in-scratch" class="nb-textarea" rows="3" placeholder="Escreva aqui suas contas e conversões..."></textarea>
               </div>
-              <button type="button" class="pr-btn pr-btn-primary" id="btn-nb-submit">Entregar Relatório</button>
             </div>
+          </div>
+
+          <div class="nb-footer">
+            <div class="nb-answer-line">
+              <label for="nb-in-total">Altura final do prédio:</label>
+              <input type="text" inputmode="decimal" id="nb-in-total" class="nb-underline-input" placeholder="____" />
+              <span>m</span>
+            </div>
+            <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Entregar Relatório</button>
 
             <div class="nb-feedback" id="nb-feedback" hidden>
               <strong id="nb-feedback-msg"></strong>
               <div class="nb-feedback-diag" id="nb-feedback-diag"></div>
               <div class="nb-feedback-actions">
-                <button type="button" class="pr-btn" id="btn-nb-back-field">Voltar ao Terreno</button>
-                <button type="button" class="pr-btn pr-btn-primary" id="btn-nb-new-building">Novo Prédio 🎲</button>
+                <button type="button" class="nb-paper-btn" id="btn-nb-back-field">Voltar ao Terreno</button>
+                <button type="button" class="nb-paper-btn is-accent" id="btn-nb-new-building">Novo Prédio 🎲</button>
               </div>
             </div>
           </div>

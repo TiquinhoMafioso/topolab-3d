@@ -39,44 +39,20 @@ export function initPracticeMode() {
   if (!tabLab || !tabPractice || !practiceShell) return;
 
   const ui = {
-    controlsHint: $('pr-controls-hint'),
-    promptsBar: $('pr-prompts-bar'),
-    tapeMenu: $('pr-tape-menu'),
-    btnTapeHi: $('btn-pr-tape-hi'),
-    btnTapeD: $('btn-pr-tape-d'),
-    btnTapeCancel: $('btn-pr-tape-cancel'),
-    tapeBadge: $('pr-tape-badge'),
-    tapeBadgeLabel: $('pr-tape-badge-label'),
-    tapeBadgeVal: $('pr-tape-badge-val'),
-    toast: $('pr-toast'),
-    // Nivelamento
-    levelOverlay: $('pr-level-overlay'),
-    sliderHi: $('pr-slider-hi'),
-    valHi: $('pr-val-hi'),
-    bubbleCanvas: $('pr-bubble-canvas'),
-    p1: $('pr-p1'), p2: $('pr-p2'), p3: $('pr-p3'),
-    v1: $('pr-v1'), v2: $('pr-v2'), v3: $('pr-v3'),
-    levelStatus: $('pr-level-status'),
-    btnConfirmLevel: $('btn-pr-confirm-level'),
-    btnCancelLevel: $('btn-pr-cancel-level'),
-    // Ocular + LCD
-    ocularOverlay: $('pr-ocular-overlay'),
-    lcdZ: $('pr-lcd-z'),
-    lcdZDms: $('pr-lcd-z-dms'),
-    lcdHz: $('pr-lcd-hz'),
-    lcdZoom: $('pr-lcd-zoom'),
-    sliderZoom: $('pr-slider-zoom'),
-    valZoom: $('pr-val-zoom'),
-    btnExitOcular: $('btn-pr-exit-ocular'),
+    controlsHint: $('pr-controls-hint'), promptsBar: $('pr-prompts-bar'),
+    tapeMenu: $('pr-tape-menu'), btnTapeHi: $('btn-pr-tape-hi'), btnTapeD: $('btn-pr-tape-d'), btnTapeCancel: $('btn-pr-tape-cancel'),
+    tapeBadge: $('pr-tape-badge'), tapeBadgeLabel: $('pr-tape-badge-label'), tapeBadgeVal: $('pr-tape-badge-val'),
+    btnJotTape: $('btn-pr-jot-tape'), btnJotOcular: $('btn-pr-jot-ocular'), toast: $('pr-toast'),
+    levelOverlay: $('pr-level-overlay'), sliderHi: $('pr-slider-hi'), valHi: $('pr-val-hi'), bubbleCanvas: $('pr-bubble-canvas'),
+    p1: $('pr-p1'), p2: $('pr-p2'), p3: $('pr-p3'), v1: $('pr-v1'), v2: $('pr-v2'), v3: $('pr-v3'),
+    levelStatus: $('pr-level-status'), btnConfirmLevel: $('btn-pr-confirm-level'), btnCancelLevel: $('btn-pr-cancel-level'),
+    ocularOverlay: $('pr-ocular-overlay'), lcdZ: $('pr-lcd-z'), lcdZDms: $('pr-lcd-z-dms'), lcdHz: $('pr-lcd-hz'),
+    lcdZoom: $('pr-lcd-zoom'), sliderZoom: $('pr-slider-zoom'), valZoom: $('pr-val-zoom'), btnExitOcular: $('btn-pr-exit-ocular'),
   };
 
   const st = {
-    activeMode: 'lab',
-    targetH: randomBuildingHeight(),
-    leveled: false,
-    nearTripod: false,
-    tapeMenuOpen: false,
-    ocularAimInitialized: false,
+    activeMode: 'lab', targetH: randomBuildingHeight(), leveled: false, nearTripod: false,
+    tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
   };
 
   let scene = null;
@@ -205,6 +181,7 @@ export function initPracticeMode() {
         renderPrompts();
       },
       onTapeReading: (info) => {
+        st.liveTape = info;
         if (!info) { ui.tapeBadge.hidden = true; return; }
         ui.tapeBadge.hidden = false;
         if (info.mode === 'hi') {
@@ -218,6 +195,7 @@ export function initPracticeMode() {
         }
       },
       onOcularChange: (hzDeg, zenithDeg, zoom) => {
+        st.liveOcular = { z: zenithDeg, hz: hzDeg };
         ui.lcdZ.textContent = `${zenithDeg.toFixed(2)}°`;
         ui.lcdZDms.textContent = formatDMS(zenithDeg);
         ui.lcdHz.textContent = `${hzDeg.toFixed(1)}°`;
@@ -233,34 +211,17 @@ export function initPracticeMode() {
     });
 
     notebook = new PracticeNotebook({
-      drawer: $('pr-notebook-drawer'),
-      toggleBtn: $('btn-pr-notebook'),
-      btnClose: $('btn-nb-close'),
-      tabGuide: $('nb-tab-guide'),
-      tabNotes: $('nb-tab-notes'),
-      paneGuide: $('nb-pane-guide'),
-      paneNotes: $('nb-pane-notes'),
-      inD: $('nb-in-d'),
-      inHi: $('nb-in-hi'),
-      inZ: $('nb-in-z'),
-      inScratch: $('nb-in-scratch'),
-      inTotal: $('nb-in-total'),
-      btnSubmit: $('btn-nb-submit'),
-      feedbackBox: $('nb-feedback'),
-      feedbackMsg: $('nb-feedback-msg'),
-      feedbackDiag: $('nb-feedback-diag'),
-      btnBackField: $('btn-nb-back-field'),
-      btnNewBuilding: $('btn-nb-new-building'),
+      drawer: $('pr-notebook-drawer'), toggleBtn: $('btn-pr-notebook'), btnClose: $('btn-nb-close'),
+      tabGuide: $('nb-tab-guide'), tabNotes: $('nb-tab-notes'), paneGuide: $('nb-pane-guide'), paneNotes: $('nb-pane-notes'),
+      notesList: $('nb-notes-list'), notesEmpty: $('nb-notes-empty'), inScratch: $('nb-in-scratch'), inTotal: $('nb-in-total'),
+      btnSubmit: $('btn-nb-submit'), feedbackBox: $('nb-feedback'), feedbackMsg: $('nb-feedback-msg'),
+      feedbackDiag: $('nb-feedback-diag'), btnBackField: $('btn-nb-back-field'), btnNewBuilding: $('btn-nb-new-building'),
       btnGuideNew: $('btn-nb-guide-new'),
     }, {
-      getGroundTruth: () => ({
-        targetH: st.targetH,
-        station: scene.station,
-        hi: scene.hi,
-        D: scene.getStationDistance(),
-      }),
+      getGroundTruth: () => ({ targetH: st.targetH, station: scene.station, hi: scene.hi, D: scene.getStationDistance() }),
       onNewBuilding: () => startNewExercise(),
       onOpenChange: (isOpen) => { if (isOpen && scene) scene.keys.clear(); },
+      onToast: (msg) => showToast(msg),
     });
 
     startNewExercise();
@@ -275,6 +236,8 @@ export function initPracticeMode() {
     tabPractice.setAttribute('aria-selected', String(isPractice));
     labSidebar.hidden = labWorkspace.hidden = labAimPill.hidden = labResetBtn.hidden = isPractice;
     practiceShell.hidden = !isPractice;
+    document.body.classList.toggle('is-practice-mode', isPractice);
+    if (isPractice) practiceShell.scrollTop = 0;
 
     if (isPractice) { ensureInitialized(); scene.setActive(true); }
     else { if (scene) scene.setActive(false); if (leveling) leveling.stop(); }
@@ -327,6 +290,13 @@ export function initPracticeMode() {
     if (scene) scene.setOcularZoom(Number(e.target.value));
   });
   ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));
+  const jotLive = () => {
+    if (!scene || !notebook) return;
+    if (scene.mode === 'ocular') notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
+    else if (st.liveTape) notebook.addTapeNote(st.liveTape);
+  };
+  ui.btnJotTape.addEventListener('click', jotLive);
+  ui.btnJotOcular.addEventListener('click', jotLive);
 
   // Atalhos globais do Modo Prática de Campo
   window.addEventListener('keydown', (e) => {
@@ -348,6 +318,11 @@ export function initPracticeMode() {
     if (k === 'c' || k === 'tab') {
       e.preventDefault();
       notebook?.toggle();
+      return;
+    }
+    if (k === 'f' && (scene.mode === 'ocular' || st.liveTape)) {
+      e.preventDefault();
+      jotLive();
       return;
     }
 

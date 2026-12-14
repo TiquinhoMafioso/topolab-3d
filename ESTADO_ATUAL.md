@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 14/12/2026 (Último commit Git: `0b3f01c` — Backup antes do personagem 2D pixel art HD-2D)
+> Última atualização: 14/12/2026 (Último commit Git: `ae91e36` — Backup antes do caderno espiral manuscrito)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -15,19 +15,21 @@ Terreno interativo/
 ├── css/
 │   ├── buildings.css             (380 linhas)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia unificado)
-│   ├── fase1Practice.css         (270 linhas — tela cheia, HUD minimalista, ocular/LCD e prancheta retrátil)
+│   ├── fase1Practice.css         (196 linhas — tela cheia, HUD minimalista, trena e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   └── hub.css                   (364 linhas)
+│   ├── hub.css                   (364 linhas)
+│   └── notebook.css              (240 linhas — caderno espiral pautado manuscrito e carimbo)
 └── js/
     ├── hub.js                    (92 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (275 linhas)
+    │   ├── paperAudio.js         (149 linhas)
     │   ├── pixelCharacter.js     (278 linhas)
     │   ├── pixelTextures.js      (315 linhas)
-    │   ├── practiceApp.js        (395 linhas)
+    │   ├── practiceApp.js        (368 linhas)
     │   ├── practiceLeveling.js   (216 linhas)
-    │   ├── practiceNotebook.js   (184 linhas)
+    │   ├── practiceNotebook.js   (279 linhas)
     │   ├── practicePlayer.js     (191 linhas)
     │   ├── practiceProps.js      (242 linhas)
     │   ├── practiceScene.js      (400 linhas)
@@ -58,6 +60,7 @@ Terreno interativo/
 - `js/hub.js`: Persistência de progresso das 3 fases no `localStorage` (`recordPhaseVisit`) e hidratação do Menu Inicial.
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
 - `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo (térreo com porta recuada/marquise, frisos de laje a cada `3 m`, janelas 3D com profundidade nas faces `+Z` e `-X`, platibanda, coroamento temático e marco de alvo no topo).
+- `js/fase1/paperAudio.js`: Sintetizador Web Audio API (sem arquivos externos) para sons sutis de escrita no papel (`playWriteSound`), risco de caneta (`playCrossOutSound`) e virar de folha (`playPageFlipSound`).
 - `js/fase1/pixelCharacter.js`: Gerador/carregador de spritesheet pixel art `24×32` (grade 4×3: Frente, Costas, Perfil Direito/espelhado) com `NearestFilter`, `generateMipmaps = false` e suporte opcional a `assets/sprites/topografo.png`.
 - `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) adaptado ao bioma ativo (camadas geológicas, barcos/ruínas/aves e operador de campo com boné, colete, bota e prancheta).
 - `js/fase1/scene25dProps.js`: Céu em gradiente 3D real (`SkyDome`), 5 nuvens em blocos `BoxGeometry`, grama com ressalto sobre o barranco em camadas, árvores 3D em blocos (com sombra) e colinas atmosféricas por bioma.
@@ -66,7 +69,7 @@ Terreno interativo/
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
 - `js/fase1/practiceLeveling.js`: Minigame 2D interativo de nivelamento da bolha esférica com 3 parafusos calantes (`P1`, `P2`, `P3`) e exigência de estabilização de `0,5 s` no alvo central verde.
 - `js/fase1/practicePlayer.js`: Personagem topógrafo 2D em pixel art (`PlaneGeometry(1.35, 1.80)`, `alphaTest: 0.5`, `castShadow: true`) com billboarding cilíndrico no eixo Y, seleção direcional relativa à câmera, bobbing/respiração e colisão no pátio.
-- `js/fase1/practiceNotebook.js`: Caderneta retrátil à direita (`[C]`/`[Tab]`) com abas *Orientações* e *Anotações & Entrega* 100% manuais, validação (`± 0,35 m`) e diagnóstico inteligente de erros sem auto-preenchimento.
+- `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com abas *Orientações* e *Anotações*, registro contextual cronológico via `[F]` (com som de escrita, clique para riscar/desfazer), rascunho pautado e diagnóstico baseado nas últimas medições ativas (`± 0,35 m`).
 - `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, marco na base da fachada, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com câmera orbital suave, billboarding dos sprites orgânicos, instalação/recolhimento livre do tripé, trena física acompanhando o jogador e Visão da Ocular (`Hz`, `Z`, `Zoom 1×–5×`).
 - `js/fase1/practiceApp.js`: Controlador das abas da Fase 01 (`Modo Laboratório` ↔ `Modo Prática de Campo`), prompts contextuais minimalistas, atalhos (`WASD`, `E`, `T`, `R`, `C`, `Esc`), nivelamento, trena, ocular e caderneta manual.
@@ -100,7 +103,7 @@ Terreno interativo/
 - **Trilha completa das 3 Fases no Hub (`index.html`)**: todas as 3 fases ativas, barra `Fases exploradas: X/3` e selo `Última visitada` via `localStorage`.
 - **Fase 01 (`fase1-teodolito.html`)**:
   - **Modo Laboratório**: Cena 2.5D HD-2D com céu em gradiente 3D, nuvens e árvores em blocos projetando sombra, prédio 3D modular em relevo, 4 biomas aleatórios/temáticos, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real (FOV 10°)** sob retículo SVG, tema escuro ardósia unificado e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
-  - **Modo Prática de Campo (HD-2D em 3ª Pessoa)**: Personagem topógrafo em **sprite 2D pixel art (`24×32`, spritesheet 4×3 com billboarding cilíndrico)** andando sobre pátio pixelado com árvores e arbustos em sprites HD-2D (`NearestFilter`), instalação (`[E]`) e recolhimento (`[R]`) livres do tripé, nivelamento com 3 parafusos calantes, trena física interativa (`[T]`), Visão da Ocular com retículo + LCD (`Z` decimal/DMS e `Hz`) e **Caderneta retrátil manual** (`[C]`/`[Tab]`) com entrega de relatório (`± 0,35 m`) e diagnóstico inteligente de erros.
+  - **Modo Prática de Campo (HD-2D em 3ª Pessoa)**: Personagem topógrafo em **sprite 2D pixel art (`24×32`, spritesheet 4×3 com billboarding cilíndrico)** andando sobre pátio pixelado com árvores e arbustos em sprites HD-2D (`NearestFilter`), instalação (`[E]`) e recolhimento (`[R]`) livres do tripé, nivelamento com 3 parafusos calantes, trena física interativa (`[T]`), Visão da Ocular com retículo + LCD (`Z` decimal/DMS e `Hz`) e **Caderno Espiral Manuscrito** (`[C]`/`[Tab]`, papel creme pautado, fonte `Patrick Hand`, sons sintéticos Web Audio API, anotações contextuais via `[F]`, clique para riscar medições antigas e entrega com diagnóstico inteligente `± 0,35 m`).
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.
 

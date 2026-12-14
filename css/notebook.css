@@ -1,0 +1,241 @@
+/* ===== CADERNO ESPIRAL PAUTADO MANUSCRITO (FASE 01 — PRÁTICA DE CAMPO) ===== */
+
+:root {
+  --nb-paper: #faf6ee;
+  --nb-ink: #1e293b;
+  --nb-ink-muted: #64748b;
+  --nb-rule: rgba(59, 130, 246, 0.22);
+  --nb-margin: rgba(220, 38, 38, 0.34);
+  --nb-line-h: 28px;
+  --nb-font: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+}
+
+/* Botão contextual "Anotar no caderno [F]" junto às leituras */
+.pr-jot-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 5px 11px; border-radius: 99px; pointer-events: auto;
+  border: 1px solid rgba(250, 246, 238, 0.55);
+  background: rgba(250, 246, 238, 0.94); color: #1e293b;
+  font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.pr-jot-btn:hover { background: #fef08a; transform: translateY(-1px); }
+.pr-jot-btn kbd {
+  padding: 1px 5px; border-radius: 4px; font-family: inherit; font-size: 10px; font-weight: 800;
+  background: #1e293b; color: #fef08a;
+}
+
+/* Tremor / destaque no botão [C] Caderneta ao anotar */
+@keyframes nbBtnPulse {
+  0% { transform: scale(1) rotate(0deg); }
+  20% { transform: scale(1.08) rotate(-4deg); background: #fef08a; color: #0f172a; }
+  45% { transform: scale(1.06) rotate(4deg); }
+  70% { transform: scale(1.03) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.pr-notebook-toggle.is-jotted { animation: nbBtnPulse 0.48s ease; }
+
+/* ===== CONTAINER DO CADERNO FÍSICO ===== */
+.pr-notebook-drawer {
+  position: fixed; right: 18px; bottom: 58px; z-index: 30;
+  width: min(392px, calc(100vw - 32px)); max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px);
+  display: flex; flex-direction: column; overflow: visible;
+  transform-origin: bottom right;
+  transform: translateY(calc(100% + 90px)) rotate(-1.5deg);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0s linear 0.28s;
+}
+.pr-notebook-drawer.is-open {
+  transform: translateY(0) rotate(-0.6deg);
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0s linear 0s;
+}
+
+/* Abas estilo post-it / etiqueta de papel no topo */
+.nb-tabs {
+  display: flex; align-items: flex-end; gap: 6px;
+  padding-left: 44px; padding-right: 12px; margin-bottom: -1px; z-index: 2;
+}
+.nb-tab {
+  padding: 5px 14px 4px; border: 1px solid rgba(100, 116, 139, 0.35); border-bottom: none;
+  border-radius: 7px 7px 0 0; cursor: pointer;
+  font-family: var(--nb-font); font-size: 15px; font-weight: 700; color: #475569;
+  background: #e9e2d2; transition: all 0.14s ease;
+  box-shadow: 0 -2px 5px rgba(15, 23, 42, 0.12);
+}
+.nb-tab:first-child.active { background: #fef3c7; color: #78350f; transform: translateY(-2px); }
+.nb-tab:last-child.active { background: #dbeafe; color: #1e3a8a; transform: translateY(-2px); }
+.nb-tab:hover:not(.active) { background: #f3ede0; color: var(--nb-ink); }
+
+.nb-close-btn {
+  margin-left: auto; margin-bottom: 4px; width: 24px; height: 24px;
+  border: 1px solid rgba(100, 116, 139, 0.45); border-radius: 50%;
+  background: #faf6ee; color: #334155; font-size: 15px; line-height: 1;
+  cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+.nb-close-btn:hover { background: #fee2e2; color: #991b1b; }
+
+/* Folha física creme + espiral metálica à esquerda */
+.nb-sheet {
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background-color: var(--nb-paper); color: var(--nb-ink);
+  border-radius: 4px 12px 12px 4px;
+  border: 1px solid #d6cbb8;
+  box-shadow:
+    -3px 4px 0 #e7decb,
+    -5px 7px 0 #d5cab4,
+    0 18px 42px rgba(2, 6, 23, 0.56);
+  overflow: hidden;
+}
+
+/* Espiral metálica + furos na margem esquerda */
+.nb-spiral {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 32px; z-index: 4; pointer-events: none;
+  background-color: #efe8d8;
+  border-right: 1px solid rgba(148, 163, 184, 0.4);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' viewBox='0 0 32 28'%3E%3Ccircle cx='21' cy='14' r='4.2' fill='%23334155'/%3E%3Ccircle cx='21' cy='14' r='2.8' fill='%231e293b'/%3E%3Cpath d='M2 10 C8 4, 21 5, 22 12' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M2 10 C8 4, 21 5, 22 12' fill='none' stroke='%23e2e8f0' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M3 19 C9 23, 18 22, 21 16' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+}
+
+/* Cabeçalho manuscrito da folha */
+.nb-sheet-head {
+  padding: 9px 14px 6px 50px;
+  border-bottom: 1.5px solid var(--nb-margin);
+  background: rgba(250, 246, 238, 0.96);
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+}
+.nb-sheet-head h2 {
+  font-family: var(--nb-font); font-size: 19px; font-weight: 700; color: #0f172a; line-height: 1.1;
+}
+.nb-sheet-sub {
+  font-family: var(--nb-font); font-size: 12.5px; color: #64748b;
+}
+
+/* Área pautada rolável com margem vermelha vertical */
+.nb-body {
+  position: relative; flex: 1; min-height: 0; overflow-y: auto;
+  padding: 0 14px 12px 50px;
+  font-family: var(--nb-font); font-size: 16px; line-height: var(--nb-line-h);
+  color: var(--nb-ink);
+  background-image:
+    linear-gradient(to right, transparent 0, transparent 41px, var(--nb-margin) 41px, var(--nb-margin) 42.5px, transparent 42.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--nb-rule) 27px, var(--nb-rule) 28px);
+  background-attachment: local;
+}
+.nb-body::-webkit-scrollbar { width: 6px; }
+.nb-body::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 99px; }
+
+.nb-pane { display: flex; flex-direction: column; }
+.nb-pane[hidden] { display: none; }
+
+/* Aba 1: Orientações manuscritas */
+.nb-mission {
+  padding-top: 2px; font-size: 16px; line-height: var(--nb-line-h); color: var(--nb-ink);
+}
+.nb-keys-list {
+  list-style: none; margin-top: 0; display: flex; flex-direction: column;
+}
+.nb-keys-list li {
+  height: var(--nb-line-h); display: flex; align-items: center; gap: 7px;
+  font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nb-keys-list kbd {
+  display: inline-block; min-width: 34px; padding: 0 5px; line-height: 19px;
+  border-radius: 4px; text-align: center;
+  background: rgba(30, 41, 59, 0.08); border: 1px solid rgba(30, 41, 59, 0.28);
+  font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 800; color: #0f172a;
+}
+
+/* Aba 2: Lista cronológica de anotações manuscritas */
+.nb-section-label {
+  font-size: 13.5px; font-weight: 700; color: #475569; letter-spacing: 0.03em;
+  text-transform: uppercase; line-height: var(--nb-line-h);
+}
+.nb-notes-empty {
+  font-size: 15.5px; font-style: italic; color: #94a3b8; line-height: var(--nb-line-h);
+}
+.nb-notes-list { list-style: none; display: flex; flex-direction: column; }
+
+@keyframes nbWriteIn {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.35; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+.nb-note-item {
+  position: relative; min-height: var(--nb-line-h); line-height: var(--nb-line-h);
+  font-size: 16.5px; color: #1d3557; cursor: pointer; user-select: none;
+  padding-right: 18px; transition: color 0.14s ease, opacity 0.14s ease;
+}
+.nb-note-item.is-fresh { animation: nbWriteIn 0.34s ease-out; }
+.nb-note-item:hover { color: #0f172a; }
+.nb-note-item::after {
+  content: '✕'; position: absolute; right: 2px; top: 0;
+  font-family: 'Inter', sans-serif; font-size: 10px; color: rgba(185, 28, 28, 0.0);
+  transition: color 0.12s ease;
+}
+.nb-note-item:hover::after { color: rgba(185, 28, 28, 0.55); }
+.nb-note-item.is-crossed {
+  text-decoration: line-through; text-decoration-thickness: 2px;
+  text-decoration-color: rgba(185, 28, 28, 0.72);
+  color: #94a3b8; opacity: 0.76;
+}
+
+/* Área pautada livre de rascunho */
+.nb-scratch-wrap { margin-top: 0; }
+.nb-textarea {
+  width: 100%; min-height: 84px; border: none; outline: none; resize: vertical;
+  background: transparent; color: #1e293b;
+  font-family: var(--nb-font); font-size: 16px; line-height: var(--nb-line-h);
+  padding: 0; display: block;
+}
+.nb-textarea::placeholder { color: #94a3b8; font-style: italic; }
+
+/* Rodapé manuscrito de entrega + carimbo */
+.nb-footer {
+  padding: 8px 14px 11px 50px;
+  background: #f5efe2; border-top: 1.5px dashed rgba(100, 116, 139, 0.42);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.nb-answer-line {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+  font-family: var(--nb-font); font-size: 17px; font-weight: 700; color: #0f172a;
+}
+.nb-underline-input {
+  width: 88px; border: none; border-bottom: 2px solid #1e293b; background: transparent;
+  text-align: center; font-family: var(--nb-font); font-size: 18px; font-weight: 700;
+  color: #1d3557; outline: none; padding: 0 4px;
+}
+.nb-underline-input:focus { border-bottom-color: #b45309; background: rgba(254, 240, 138, 0.35); }
+
+.nb-stamp-btn {
+  align-self: flex-start; padding: 5px 14px; border-radius: 5px;
+  border: 2px solid #b91c1c; outline: 1px dashed rgba(185, 28, 28, 0.55); outline-offset: -4px;
+  background: rgba(220, 38, 38, 0.08); color: #991b1b;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  transform: rotate(-1deg); transition: all 0.14s ease;
+}
+.nb-stamp-btn:hover { background: #b91c1c; color: #faf6ee; transform: rotate(0deg) scale(1.02); }
+
+.nb-paper-btn {
+  padding: 5px 10px; border-radius: 6px; border: 1px solid #94a3b8;
+  background: #faf6ee; color: #1e293b; font-family: 'Inter', sans-serif;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.nb-paper-btn:hover { background: #e2e8f0; }
+.nb-paper-btn.is-accent { background: #1e293b; border-color: #1e293b; color: #fef08a; }
+.nb-paper-btn.is-accent:hover { background: #0f172a; }
+
+/* Feedback / Diagnóstico no rodapé da folha */
+.nb-feedback {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;
+  border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 11.5px; line-height: 1.45;
+  border: 1.5px solid transparent;
+}
+.nb-feedback.is-ok { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+.nb-feedback.is-err { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+.nb-feedback-diag {
+  font-size: 11px; color: #78350f; background: #fffbeb;
+  border: 1px solid #fcd34d; border-radius: 5px; padding: 6px 8px;
+}
+.nb-feedback-actions { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/hub.css" />
+  <link rel="stylesheet" href="css/company.css" />
 </head>
 <body>
   <!-- Fundo vetorial com curvas de nível sutis -->
@@ -47,13 +48,15 @@
         </div>
       </div>
 
-      <div class="hub-progress-card" aria-label="Progresso de exploração">
-        <div class="progress-meta">
-          <span id="hub-progress-label">Fases exploradas: 0/3</span>
-          <button type="button" class="progress-reset" id="btn-reset-progress" title="Zerar histórico local">Limpar</button>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="hub-progress-fill" style="width: 0%"></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;" id="hub-header-right">
+        <div class="hub-progress-card" aria-label="Progresso de exploração">
+          <div class="progress-meta">
+            <span id="hub-progress-label">Fases exploradas: 0/3</span>
+            <button type="button" class="progress-reset" id="btn-reset-progress" title="Zerar histórico local">Limpar</button>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hub-progress-fill" style="width: 0%"></div>
+          </div>
         </div>
       </div>
     </header>

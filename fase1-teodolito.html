@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/fase1.css" />
   <link rel="stylesheet" href="css/fase1Practice.css" />
   <link rel="stylesheet" href="css/notebook.css" />
+  <link rel="stylesheet" href="css/company.css" />
 
   <!-- Three.js via CDN (ES Modules Import Map) -->
   <script type="importmap">
@@ -401,6 +402,7 @@
           <div class="nb-body">
             <!-- Aba 1: Orientações -->
             <div class="nb-pane" id="nb-pane-guide" hidden>
+              <div class="nb-contract-card" id="nb-contract-card"></div>
               <p class="nb-mission">
                 <strong>Missão:</strong> determine a altura total do edifício alvo (do solo até o topo da platibanda/cobertura). Monte e nivele o teodolito no pátio, meça nas bordas ou quinas do prédio e aperte <strong>[F]</strong> sempre que quiser anotar uma leitura aqui.
               </p>
@@ -420,7 +422,11 @@
 
             <!-- Aba 2: Anotações Manuscritas & Rascunho -->
             <div class="nb-pane" id="nb-pane-notes">
-              <div class="nb-section-label">Medições anotadas (clique para riscar)</div>
+              <div class="nb-notes-head">
+                <span class="nb-section-label">Medições anotadas (clique p/ riscar)</span>
+                <button type="button" class="nb-calc-toggle" id="nb-calc-toggle" hidden>🧮 Calc</button>
+              </div>
+              <div class="nb-calc-box" id="nb-calc-box" hidden></div>
               <div class="nb-notes-empty" id="nb-notes-empty">Nenhuma medição anotada ainda...</div>
               <ul class="nb-notes-list" id="nb-notes-list"></ul>
 
@@ -439,6 +445,7 @@
             </div>
             <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Entregar Relatório</button>
 
+            <div class="nb-receipt" id="nb-receipt" hidden></div>
             <div class="nb-feedback" id="nb-feedback" hidden>
               <strong id="nb-feedback-msg"></strong>
               <div class="nb-feedback-diag" id="nb-feedback-diag"></div>

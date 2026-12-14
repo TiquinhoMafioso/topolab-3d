@@ -1,10 +1,11 @@
-import { playWriteSound, playCrossOutSound, playPageFlipSound } from './paperAudio.js';
+import { playWriteSound, playCrossOutSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
+import { completeContract, hasItem } from '../company.js';
+import { mountPocketCalculator } from './pocketCalc.js';
 
 /**
  * PracticeNotebook — Caderno espiral pautado manuscrito (Fase 01 — Prática de Campo).
- * Substitui inputs fixos por anotações contextuais em ordem cronológica [F],
- * com som de escrita no papel, opção de riscar medições antigas, rascunho pautado
- * e diagnóstico inteligente baseado nas últimas anotações ativas (não riscadas).
+ * Exibe contrato ativo, anotações contextuais [F] com som de escrita, risco de medições,
+ * mini calculadora (item calc_pocket), rascunho pautado e recibo de recompensa (anti-farm).
  */
 
 function parseNum(inputEl) {
@@ -19,7 +20,7 @@ const fmtBR = (n, dec = 2) => n.toFixed(dec).replace('.', ',');
 export class PracticeNotebook {
   constructor(els, callbacks) {
     this.els = els;
-    this.callbacks = callbacks; // { getGroundTruth, onNewBuilding, onOpenChange, onToast }
+    this.callbacks = callbacks;
     this.openState = false;
     this.activeTab = 'notes';
     this.entries = [];
@@ -27,14 +28,18 @@ export class PracticeNotebook {
     this._pulseTimer = null;
     this.scrollBody = this.els.drawer.querySelector('.nb-body');
 
+    this.contract = null;
+    this.attempts = 0;
+    this.contractCompleted = false;
+    this.calcMounted = false;
+
     this._bindEvents();
+    this._syncCalcUnlock();
     this.setTab('notes', true);
     this._renderEntries();
   }
 
-  isOpen() {
-    return this.openState;
-  }
+  isOpen() { return this.openState; }
 
   open(tab = null) {
     if (tab) this.setTab(tab, true);
@@ -59,10 +64,7 @@ export class PracticeNotebook {
     if (this.callbacks.onOpenChange) this.callbacks.onOpenChange(false);
   }
 
-  toggle() {
-    if (this.openState) this.close();
-    else this.open();
-  }
+  toggle() { if (this.openState) this.close(); else this.open(); }
 
   setTab(tab, silent = false) {
     if (!silent && tab !== this.activeTab) playPageFlipSound();
@@ -74,20 +76,33 @@ export class PracticeNotebook {
     this.els.paneNotes.hidden = isGuide;
   }
 
+  setContract(contract) {
+    this.contract = contract;
+    this.attempts = 0;
+    this.contractCompleted = false;
+    this.els.btnSubmit.disabled = false;
+    this.els.btnSubmit.textContent = 'Entregar Relatório';
+    if (this.els.receipt) this.els.receipt.hidden = true;
+    if (!contract || !this.els.contractCard) return;
+
+    this.els.contractCard.className = `nb-contract-card ${contract.isVip ? 'is-vip' : ''}`;
+    this.els.contractCard.innerHTML = `
+      <div class="nb-contract-top">
+        <span>${contract.title}</span>
+        ${contract.isVip ? '<span class="nb-contract-vip">VIP 1,6×</span>' : ''}
+      </div>
+      <div><strong>Cliente:</strong> ${contract.client}</div>
+      <div>${contract.desc}</div>
+      <div class="nb-contract-meta">Recompensa est.: R$ ${contract.basePay} · +${contract.baseRep} Rep (até 130% no Rank S)</div>
+    `;
+  }
+
   addTapeNote(info) {
     if (!info) return;
     if (info.mode === 'hi') {
-      this._addEntry({
-        kind: 'hi',
-        value: info.value,
-        text: `Alt. do instrumento (hᵢ) = ${fmtBR(info.value, 2)} m`,
-      });
+      this._addEntry({ kind: 'hi', value: info.value, text: `Alt. do instrumento (hᵢ) = ${fmtBR(info.value, 2)} m` });
     } else {
-      this._addEntry({
-        kind: 'D',
-        value: info.value,
-        text: `Distância até a fachada = ${fmtBR(info.value, 2)} m`,
-      });
+      this._addEntry({ kind: 'D', value: info.value, text: `Distância até a fachada = ${fmtBR(info.value, 2)} m` });
     }
   }
 
@@ -133,34 +148,42 @@ export class PracticeNotebook {
       li.textContent = `• ${item.text}`;
       list.appendChild(li);
     }
-
-    if (freshId !== null && this.openState) {
-      this._scrollNotesInternal();
-    }
+    if (freshId !== null && this.openState) this._scrollNotesInternal();
   }
 
   _scrollNotesInternal() {
-    if (!this.scrollBody) return;
-    this.scrollBody.scrollTop = this.scrollBody.scrollHeight;
+    if (this.scrollBody) this.scrollBody.scrollTop = this.scrollBody.scrollHeight;
   }
 
   _getLatestActive(kind) {
     for (let i = this.entries.length - 1; i >= 0; i--) {
-      if (this.entries[i].kind === kind && !this.entries[i].crossed) {
-        return this.entries[i].value;
-      }
+      if (this.entries[i].kind === kind && !this.entries[i].crossed) return this.entries[i].value;
     }
     return null;
   }
 
+  _syncCalcUnlock() {
+    if (!this.els.calcToggle || !this.els.calcBox) return;
+    const unlocked = hasItem('calc_pocket');
+    this.els.calcToggle.hidden = !unlocked;
+    if (!unlocked) this.els.calcBox.hidden = true;
+    else if (!this.calcMounted) {
+      mountPocketCalculator(this.els.calcBox);
+      this.calcMounted = true;
+    }
+  }
+
   resetForNewBuilding() {
     this.entries = [];
+    this.attempts = 0;
+    this.contractCompleted = false;
     this.els.inScratch.value = '';
     this.els.inTotal.value = '';
+    this.els.btnSubmit.disabled = false;
+    this.els.btnSubmit.textContent = 'Entregar Relatório';
     this.els.feedbackBox.hidden = true;
     this.els.feedbackBox.className = 'nb-feedback';
-    this.els.feedbackMsg.textContent = '';
-    this.els.feedbackDiag.textContent = '';
+    if (this.els.receipt) this.els.receipt.hidden = true;
     this._renderEntries();
   }
 
@@ -169,6 +192,13 @@ export class PracticeNotebook {
     this.els.btnClose.addEventListener('click', () => this.close());
     this.els.tabGuide.addEventListener('click', () => this.setTab('guide'));
     this.els.tabNotes.addEventListener('click', () => this.setTab('notes'));
+
+    if (this.els.calcToggle) {
+      this.els.calcToggle.addEventListener('click', () => {
+        this.els.calcBox.hidden = !this.els.calcBox.hidden;
+      });
+    }
+    window.addEventListener('topolab:company-change', () => this._syncCalcUnlock());
 
     this.els.notesList.addEventListener('click', (e) => {
       const li = e.target.closest('.nb-note-item[data-id]');
@@ -181,23 +211,49 @@ export class PracticeNotebook {
     });
 
     this.els.btnSubmit.addEventListener('click', () => this._evaluateReport());
-    this.els.inTotal.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') this._evaluateReport();
-    });
+    this.els.inTotal.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._evaluateReport(); });
     this.els.btnBackField.addEventListener('click', () => this.close());
-    this.els.btnNewBuilding.addEventListener('click', () => {
+
+    const startNext = () => {
       this.resetForNewBuilding();
       this.close();
       this.callbacks.onNewBuilding();
-    });
-    this.els.btnGuideNew.addEventListener('click', () => {
-      this.resetForNewBuilding();
-      this.close();
-      this.callbacks.onNewBuilding();
-    });
+    };
+    this.els.btnNewBuilding.addEventListener('click', startNext);
+    this.els.btnGuideNew.addEventListener('click', startNext);
+  }
+
+  _renderReceipt(res, Hreal) {
+    const rec = this.els.receipt;
+    if (!rec) return;
+    const stars = '⭐'.repeat(res.stars);
+    const nextLbl = res.rankInfo.next
+      ? `${res.rankInfo.current.title} → ${res.rankInfo.next.title} (${res.company.reputation}/${res.rankInfo.next.minRep} Rep)`
+      : `${res.rankInfo.current.title} (Patente Máxima!)`;
+    const promoHtml = res.promoted
+      ? `<div class="nb-rec-promo">🎉 PROMOÇÃO DE PATENTE: ${res.promotedTo}!</div>`
+      : '';
+
+    rec.innerHTML = `
+      <div class="nb-rec-head">
+        <span class="nb-rec-rank"><span class="nb-rec-rank-badge">RANK ${res.rank}</span> ${stars}</span>
+        <span class="nb-rec-err">H real: ${fmtBR(Hreal)} m · Erro: ${res.errorCm} cm</span>
+      </div>
+      <div class="nb-rec-stats">
+        <span class="nb-rec-money">+ R$ ${res.earnedMoney}</span>
+        <span class="nb-rec-rep">+ ${res.earnedRep} Reputação</span>
+      </div>
+      <div class="nb-rec-bar-wrap">
+        <span>${nextLbl}</span>
+        <div class="nb-rec-bar"><div class="nb-rec-fill" style="width:${res.rankInfo.progressPct.toFixed(1)}%"></div></div>
+      </div>
+      ${promoHtml}
+    `;
+    rec.hidden = false;
   }
 
   _evaluateReport() {
+    if (this.contractCompleted) return;
     const ans = parseNum(this.els.inTotal);
     const fb = this.els.feedbackBox;
     if (ans === null || ans <= 0) {
@@ -209,9 +265,11 @@ export class PracticeNotebook {
       return;
     }
 
+    this.attempts += 1;
     const truth = this.callbacks.getGroundTruth();
     const Hreal = truth.targetH;
-    const isOk = Math.abs(ans - Hreal) <= 0.35;
+    const absErr = Math.abs(ans - Hreal);
+    const isOk = absErr <= 0.35;
 
     const noteD = this._getLatestActive('D');
     const noteHi = this._getLatestActive('hi');
@@ -221,14 +279,22 @@ export class PracticeNotebook {
     fb.className = `nb-feedback ${isOk ? 'is-ok' : 'is-err'}`;
 
     if (isOk) {
-      this.els.feedbackMsg.textContent =
-        `Relatório aprovado! Sua resposta (${fmtBR(ans)} m) está dentro da tolerância (±0,35 m) da altura real (${fmtBR(Hreal)} m).`;
-      this.els.feedbackDiag.textContent =
-        'Excelente levantamento de campo: medições anotadas na caderneta, conversão angular e cálculo final validados!';
+      this.contractCompleted = true;
+      this.els.btnSubmit.disabled = true;
+      this.els.btnSubmit.textContent = 'Relatório Aprovado ✓';
+      this.els.feedbackMsg.textContent = 'Serviço aprovado e pago ao seu escritório!';
+      this.els.feedbackDiag.hidden = true;
       this.els.btnBackField.hidden = true;
+
+      const contract = this.contract || { id: 'OS-000', client: 'Cliente', title: 'Levantamento', basePay: 220, baseRep: 60, isVip: false };
+      const reward = completeContract({ contract, errorMeters: absErr, attempts: this.attempts });
+      playRewardSound();
+      this._renderReceipt(reward, Hreal);
       return;
     }
 
+    this.els.feedbackDiag.hidden = false;
+    if (this.els.receipt) this.els.receipt.hidden = true;
     this.els.feedbackMsg.textContent =
       `Altura informada (${fmtBR(ans)} m) fora da tolerância (±0,35 m). Volte ao terreno ou revise suas contas.`;
     this.els.feedbackDiag.textContent = this._diagnoseError(ans, truth, noteD, noteHi, noteZ);
@@ -244,7 +310,6 @@ export class PracticeNotebook {
 
     const refHi = noteHi ?? truth.hi ?? 1.5;
     const refD = noteD ?? truth.D;
-
     const dhFromNotes = (noteD && noteZ !== null && noteZ > 0 && noteZ < 90)
       ? noteD * Math.tan(((90 - noteZ) * Math.PI) / 180)
       : null;
@@ -252,30 +317,24 @@ export class PracticeNotebook {
     if (Math.abs(ans - (Hreal - refHi)) <= 0.5 || (dhFromNotes !== null && Math.abs(ans - dhFromNotes) <= 0.45 && Math.abs(dhFromNotes + refHi - Hreal) <= 0.55)) {
       return 'Diagnóstico: Você esqueceu de somar a altura do instrumento (hᵢ)! A tangente calcula apenas o desnível acima do eixo da luneta.';
     }
-
     if (refD && noteZ !== null && noteZ > 1 && noteZ < 89) {
       const zRad = (noteZ * Math.PI) / 180;
       if (Math.abs(ans - (refD * Math.tan(zRad) + refHi)) <= 1.0 || Math.abs(ans - refD * Math.tan(zRad)) <= 1.0) {
         return 'Diagnóstico: Você usou o ângulo zenital (Z) direto na tangente! Converta primeiro para o ângulo de elevação α = 90° − Z.';
       }
     }
-
     if (missing.length > 0) {
       return `Diagnóstico: Faltou anotar no caderno (ou você riscou): ${missing.join(', ')}. Use [F] durante as medições para registrar os dados essenciais.`;
     }
-
     if (truth.station && Math.abs(noteHi - truth.hi) > 0.12) {
       return 'Diagnóstico: A última altura hᵢ anotada diverge do tripé atual. Meça hᵢ novamente com a trena vertical e anote com [F].';
     }
-
     if (dhFromNotes !== null) {
-      const impliedH = dhFromNotes + noteHi;
-      if (Math.abs(impliedH - Hreal) > 0.45) {
+      if (Math.abs(dhFromNotes + noteHi - Hreal) > 0.45) {
         return 'Diagnóstico: As medições anotadas (D e Z) não fecham com a altura do prédio — confira se mirou exatamente na borda superior da platibanda acima do ponto onde encostou a trena.';
       }
       return 'Diagnóstico: Suas medições ativas no caderno fecham com o prédio, mas houve diferença no cálculo final. Revise suas contas (α = 90° − Z, Δh = D × tan(α), H = Δh + hᵢ).';
     }
-
     return 'Diagnóstico: Revise se todas as medições ativas no caderno correspondem à mesma estação e ao mesmo alinhamento vertical na fachada.';
   }
 }

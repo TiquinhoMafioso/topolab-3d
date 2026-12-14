@@ -9,6 +9,7 @@ import {
   buildPracticeMarkersAndTapes,
 } from './practiceProps.js';
 import { PracticePlayer } from './practicePlayer.js';
+import { hasItem } from '../company.js';
 
 /**
  * PracticeScene — Cena 3D em 3ª pessoa para o Modo Prática de Campo (Fase 01).
@@ -36,6 +37,7 @@ export class PracticeScene {
     this.hzDeg = 90;
     this.zenithDeg = 88;
     this.zoom = 1.5;
+    this.maxZoom = hasItem('ocular_8x') ? 8 : 5;
     this.keys = new Set();
     this.shiftDown = false;
     this.lastTime = performance.now();
@@ -68,9 +70,9 @@ export class PracticeScene {
     Object.assign(this, buildPracticeMarkersAndTapes(this.scene));
     this.player = new PracticePlayer(this.scene);
     this._bindPointerEvents();
-
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.mountEl);
+    window.addEventListener('topolab:company-change', () => { this.maxZoom = hasItem('ocular_8x') ? 8 : 5; });
     this.resize();
     this._animate();
   }
@@ -98,8 +100,7 @@ export class PracticeScene {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { near: 10, far: 200, left: -75, right: 35, top: 65, bottom: -30 });
-    this.scene.add(sun);
-    this.scene.add(buildSkyDome(this.biome));
+    this.scene.add(sun, buildSkyDome(this.biome));
   }
 
   setupExercise(targetH) {
@@ -267,7 +268,7 @@ export class PracticeScene {
   }
 
   setOcularZoom(zoom) {
-    this.zoom = Math.max(1, Math.min(5, zoom));
+    this.zoom = Math.max(1, Math.min(this.maxZoom, zoom));
     if (this.mode === 'ocular') this._applyOcularCamera();
     this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
   }
@@ -289,14 +290,9 @@ export class PracticeScene {
 
   _bindPointerEvents() {
     const dom = this.renderer.domElement;
-
     dom.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !this.active || this.mode === 'level') return;
-      this.dragState = {
-        x: e.clientX, y: e.clientY,
-        yaw: this.camYaw, pitch: this.camPitch,
-        hz: this.hzDeg, z: this.zenithDeg,
-      };
+      this.dragState = { x: e.clientX, y: e.clientY, yaw: this.camYaw, pitch: this.camPitch, hz: this.hzDeg, z: this.zenithDeg };
       dom.setPointerCapture(e.pointerId);
       dom.style.cursor = 'grabbing';
     });

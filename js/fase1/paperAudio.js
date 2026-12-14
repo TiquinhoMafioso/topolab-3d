@@ -222,3 +222,45 @@ export function playEndStopSound() {
     // Silencioso
   }
 }
+
+/**
+ * Som curto de carimbo + acorde agradável de recompensa ao aprovar um contrato.
+ */
+export function playRewardSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Batida suave de carimbo no papel
+    const thud = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(160, now);
+    thud.frequency.exponentialRampToValueAtTime(65, now + 0.07);
+    tGain.gain.setValueAtTime(0.0001, now);
+    tGain.gain.linearRampToValueAtTime(0.16, now + 0.008);
+    tGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    thud.connect(tGain);
+    tGain.connect(ctx.destination);
+    thud.start(now);
+    thud.stop(now + 0.09);
+
+    // Arpejo curto de recompensa (C5 -> E5 -> G5)
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const t0 = now + 0.07 + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.09, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.26);
+    });
+  } catch {
+    // Silencioso
+  }
+}

@@ -1,6 +1,8 @@
 import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
+import { generatePhase1Contract } from './contracts.js';
+import { hasItem } from '../company.js';
 
 /**
  * PracticeApp — Controlador do Modo Prática de Campo em 3ª Pessoa (Fase 01).
@@ -24,8 +26,6 @@ function isTypingInField() {
   const tag = document.activeElement?.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA';
 }
-
-const randomBuildingHeight = () => 12 + Math.floor(Math.random() * 67) * 0.5;
 
 export function initPracticeMode() {
   const $ = (id) => document.getElementById(id);
@@ -52,7 +52,7 @@ export function initPracticeMode() {
   };
 
   const st = {
-    activeMode: 'lab', targetH: randomBuildingHeight(), leveled: false, nearTripod: false,
+    activeMode: 'lab', targetH: 22, contract: null, leveled: false, nearTripod: false,
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
   };
 
@@ -158,7 +158,8 @@ export function initPracticeMode() {
   }
 
   function startNewExercise() {
-    st.targetH = randomBuildingHeight();
+    st.contract = generatePhase1Contract();
+    st.targetH = st.contract.targetH;
     st.leveled = false;
     st.tapeMenuOpen = false;
     st.ocularAimInitialized = false;
@@ -167,8 +168,10 @@ export function initPracticeMode() {
     ui.tapeBadge.hidden = true;
     if (leveling) leveling.stop();
     scene.setupExercise(st.targetH);
+    notebook?.setContract(st.contract);
     renderPrompts();
-    showToast('Novo prédio sorteado! Caminhe pelo pátio e monte o tripé com [E].');
+    const tag = st.contract.isVip ? '⭐ Contrato VIP' : 'Nova Ordem de Serviço';
+    showToast(`${tag}: ${st.contract.title} (abra [C] para detalhes).`);
   }
 
   function ensureInitialized() {
@@ -213,8 +216,9 @@ export function initPracticeMode() {
     notebook = new PracticeNotebook({
       drawer: $('pr-notebook-drawer'), toggleBtn: $('btn-pr-notebook'), btnClose: $('btn-nb-close'),
       tabGuide: $('nb-tab-guide'), tabNotes: $('nb-tab-notes'), paneGuide: $('nb-pane-guide'), paneNotes: $('nb-pane-notes'),
-      notesList: $('nb-notes-list'), notesEmpty: $('nb-notes-empty'), inScratch: $('nb-in-scratch'), inTotal: $('nb-in-total'),
-      btnSubmit: $('btn-nb-submit'), feedbackBox: $('nb-feedback'), feedbackMsg: $('nb-feedback-msg'),
+      contractCard: $('nb-contract-card'), notesList: $('nb-notes-list'), notesEmpty: $('nb-notes-empty'),
+      calcToggle: $('nb-calc-toggle'), calcBox: $('nb-calc-box'), inScratch: $('nb-in-scratch'), inTotal: $('nb-in-total'),
+      btnSubmit: $('btn-nb-submit'), receipt: $('nb-receipt'), feedbackBox: $('nb-feedback'), feedbackMsg: $('nb-feedback-msg'),
       feedbackDiag: $('nb-feedback-diag'), btnBackField: $('btn-nb-back-field'), btnNewBuilding: $('btn-nb-new-building'),
       btnGuideNew: $('btn-nb-guide-new'),
     }, {
@@ -224,6 +228,9 @@ export function initPracticeMode() {
       onToast: (msg) => showToast(msg),
     });
 
+    const syncZoomCap = () => { ui.sliderZoom.max = hasItem('ocular_8x') ? '8' : '5'; };
+    syncZoomCap();
+    window.addEventListener('topolab:company-change', syncZoomCap);
     startNewExercise();
   }
 

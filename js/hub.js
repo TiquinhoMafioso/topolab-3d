@@ -1,3 +1,5 @@
+import { mountCompanyUi } from './companyUi.js';
+
 /**
  * TopoLab 3D — Hub de Fases & Persistência de Progresso (localStorage)
  * Exporta recordPhaseVisit(phaseId) para uso pelas páginas de cada fase
@@ -73,6 +75,7 @@ function initHubPage() {
   if (!root) return;
 
   renderHubState();
+  mountCompanyUi(document.getElementById('hub-header-right'), 'prepend');
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => {

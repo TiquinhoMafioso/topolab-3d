@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createSurveyorSpritesheet } from './pixelCharacter.js';
+import { getCompany } from '../company.js';
 
 /**
  * PracticePlayer — Personagem topógrafo 2D em pixel art (HD-2D / Dave the Diver)
@@ -48,8 +49,12 @@ export class PracticePlayer {
     this.idleTime = 0;
     this.spriteBaseY = 0.9; // metade da altura 1.80 m
 
-    this.sheet = createSurveyorSpritesheet();
+    this.sheet = createSurveyorSpritesheet('assets/sprites/topografo.png', getCompany().equippedSkin);
     this._buildSprite();
+    window.addEventListener('topolab:company-change', (e) => {
+      const skin = e.detail?.company?.equippedSkin || getCompany().equippedSkin;
+      this.sheet.setSkin(skin);
+    });
 
     this.group.position.set(this.x, 0, this.z);
     scene.add(this.group);

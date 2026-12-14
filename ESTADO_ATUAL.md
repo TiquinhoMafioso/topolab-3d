@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 14/12/2026 (Último commit Git: `57b2c7d` — Backup antes de remover marcadores vermelhos do Modo Prática)
+> Última atualização: 14/12/2026 (Último commit Git: `bef964e` — Backup antes da gamificação - Escritório e Recompensas)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -14,29 +14,34 @@ Terreno interativo/
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
 │   ├── buildings.css             (380 linhas)
+│   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia unificado)
 │   ├── fase1Practice.css         (233 linhas — tela cheia, HUD minimalista, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (364 linhas)
-│   └── notebook.css              (240 linhas — caderno espiral pautado manuscrito e carimbo)
+│   └── notebook.css              (308 linhas — caderno espiral pautado, recibo e mini calculadora)
 └── js/
-    ├── hub.js                    (92 linhas)
+    ├── company.js                (273 linhas)
+    ├── companyUi.js              (284 linhas)
+    ├── hub.js                    (95 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
-    │   ├── paperAudio.js         (224 linhas)
-    │   ├── pixelCharacter.js     (278 linhas)
+    │   ├── contracts.js          (92 linhas)
+    │   ├── paperAudio.js         (266 linhas)
+    │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
-    │   ├── practiceApp.js        (365 linhas)
+    │   ├── pocketCalc.js         (72 linhas)
+    │   ├── practiceApp.js        (372 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (281 linhas)
-    │   ├── practicePlayer.js     (191 linhas)
+    │   ├── practiceNotebook.js   (340 linhas)
+    │   ├── practicePlayer.js     (196 linhas)
     │   ├── practiceProps.js      (230 linhas)
-    │   ├── practiceScene.js      (400 linhas)
+    │   ├── practiceScene.js      (396 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── scopeView.js          (40 linhas)
-    │   ├── theodoliteApp.js      (209 linhas)
+    │   ├── theodoliteApp.js      (211 linhas)
     │   ├── tribrach3d.js         (350 linhas)
     │   └── trigOverlay.js        (250 linhas)
     ├── fase2/
@@ -58,12 +63,16 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
-- `js/hub.js`: Persistência de progresso das 3 fases no `localStorage` (`recordPhaseVisit`) e hidratação do Menu Inicial.
+- `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), 5 patentes por reputação, catálogo de 5 itens (`calc_pocket`, `ocular_8x`, `vip_license`, `skin_eng`, `skin_neon`), cálculo de recompensa (Ranks S/A/B + penalidade por tentativas), ranking regional e resumo copiável.
+- `js/companyUi.js`: Badge compacto da empresa na Top Bar (`index.html` e `fase1-teodolito.html`) e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
+- `js/hub.js`: Persistência de progresso das 3 fases no `localStorage` (`recordPhaseVisit`), hidratação do Menu Inicial e montagem do badge do escritório.
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
-- `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo (térreo com porta recuada/marquise, frisos de laje a cada `3 m`, janelas 3D com profundidade nas faces `+Z` e `-X`, platibanda, coroamento temático e marco de alvo no topo).
-- `js/fase1/paperAudio.js`: Sintetizador Web Audio API (sem arquivos externos) para sons de escrita no papel (`playWriteSound`), risco (`playCrossOutSound`), folha (`playPageFlipSound`), trava de perna (`playLatchSound`) e clique da rosca (`playScrewTickSound`).
-- `js/fase1/pixelCharacter.js`: Gerador/carregador de spritesheet pixel art `24×32` (grade 4×3: Frente, Costas, Perfil Direito/espelhado) com `NearestFilter`, `generateMipmaps = false` e suporte opcional a `assets/sprites/topografo.png`.
-- `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) adaptado ao bioma ativo (camadas geológicas, barcos/ruínas/aves e operador de campo com boné, colete, bota e prancheta).
+- `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo com suporte a `showRoofMarker: false` (platibanda flush exatamente em `y = targetH` para o Modo Prática).
+- `js/fase1/contracts.js`: Gerador de ordens de serviço da Fase 01 (cliente, título, descrição, pagamento base `R$ 180..360`, reputação `50..90` e contratos VIP `1,6×` quando `vip_license` comprado).
+- `js/fase1/paperAudio.js`: Sintetizador Web Audio API para sons de escrita, risco, folha, trava de perna, clique da rosca, batente e carimbo/recompensa (`playRewardSound`).
+- `js/fase1/pixelCharacter.js`: Gerador/carregador de spritesheet pixel art `24×32` (4×3) com `NearestFilter` e troca ao vivo de skins (`default`, `skin_eng`, `skin_neon`).
+- `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) adaptado ao bioma ativo.
+- `js/fase1/pocketCalc.js`: Mini calculadora científica em graus (`+ − × ÷`, `sin`, `cos`, `tan`) desbloqueada na aba Anotações do caderno via `calc_pocket`.
 - `js/fase1/scene25dProps.js`: Céu em gradiente 3D real (`SkyDome`), 5 nuvens em blocos `BoxGeometry`, grama com ressalto sobre o barranco em camadas, árvores 3D em blocos (com sombra) e colinas atmosféricas por bioma.
 - `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves `PCFSoftShadowMap`, `THREE.Fog` calibrado no horizonte), segunda `PerspectiveCamera` (`FOV 10°`) renderizando a visão real da luneta em `#scope-canvas`, auto-enquadramento e raycasting em `Z = 0`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
@@ -94,6 +103,7 @@ Terreno interativo/
 
 ## Estruturas de Dados Compartilhadas
 - **Progresso do Hub (`localStorage['topolab_progress_v1']`)**: `{ visited: string[], lastVisited: 'fase1'|'fase2'|'fase3'|null }`.
+- **Escritório do Aluno (`localStorage['topolab_company_v1']`)**: `{ name, money, reputation, completedContracts, totalErrorSum, ownedItems: string[], equippedSkin ('default'|'skin_eng'|'skin_neon'), history: [] }`, sincronizado ao vivo via evento `topolab:company-change`.
 - **Fase 01 (`state` em `js/fase1/theodoliteApp.js` + `st` em `js/fase1/practiceApp.js`)**:
   - Laboratório: `{ D (5..80 m), H (4..60 m), hi (1.0..2.0 m), alphaDeg (0..82°), lockToRoof, showZenith, showTrig, showGrid, biomeMode, activeBiome }`.
   - Prática de Campo (3ª pessoa): `{ activeMode ('lab'|'practice'), targetH (12..45 m), leveled, nearTripod, tapeMenuOpen, ocularAimInitialized }` + cena `{ mode ('walk'|'level'|'ocular'), station { x, z }, hi (1.30..1.75 m), tapeMode ('none'|'hi'|'D'), player { x, z, facingYaw } }`.
@@ -103,6 +113,7 @@ Terreno interativo/
 
 ## O que já está funcionando
 - **Trilha completa das 3 Fases no Hub (`index.html`)**: todas as 3 fases ativas, barra `Fases exploradas: X/3` e selo `Última visitada` via `localStorage`.
+- **Gamificação — Escritório de Topografia (`index.html` e `fase1-teodolito.html`)**: Badge na Top Bar com Patente, ⭐ Reputação e `R$` Saldo; modal *Meu Escritório* (Perfil editável + histórico, Loja com 5 itens funcionais e Ranking Regional de 7 escritórios + botão *Copiar Resumo da Empresa*); ordens de serviço (incluindo VIP `1,6×`), recibo estilo carimbo no caderno com trava anti-farm, calculadora científica `🧮 Calc`, ocular `8×` e skins pixel art equipáveis ao vivo.
 - **Fase 01 (`fase1-teodolito.html`)**:
   - **Modo Laboratório**: Cena 2.5D HD-2D com céu em gradiente 3D, nuvens e árvores em blocos projetando sombra, prédio 3D modular em relevo, 4 biomas aleatórios/temáticos, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real (FOV 10°)** sob retículo SVG, tema escuro ardósia unificado e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
   - **Modo Prática de Campo (HD-2D em 3ª Pessoa)**: Personagem topógrafo em **sprite 2D pixel art (`24×32`, spritesheet 4×3 com billboarding cilíndrico)** andando sobre pátio pixelado com árvores e arbustos HD-2D (`NearestFilter`), instalação (`[E]`) e recolhimento (`[R]`) livres do tripé com `hᵢ` aleatório oculto (`1.35..1.62 m`), **Nivelamento 3D em 2 etapas** (*Pernas do Tripé com travas → Parafusos Calantes com zoom e câmera de inspeção `[Espaço]`*), trena física interativa (`[T]`), Visão da Ocular com retículo + LCD (`Z` decimal/DMS e `Hz`) e **Caderno Espiral Manuscrito** (`[C]`/`[Tab]`, `[F]` para anotar com som de escrita, risco de medições antigas e entrega com diagnóstico `± 0,35 m`).

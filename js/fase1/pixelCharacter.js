@@ -16,7 +16,7 @@ const FRAME_H = 32;
 const COLS = 4;
 const ROWS = 3;
 
-const PAL = {
+const BASE_PAL = {
   outline: '#1a2234',
   hatHi: '#fef08a',
   hat: '#facc15',
@@ -39,6 +39,22 @@ const PAL = {
   paper: '#f8fafc',
   paperLine: '#94a3b8',
 };
+
+const SKIN_OVERRIDES = {
+  default: {},
+  skin_eng: {
+    hatHi: '#ffffff', hat: '#f1f5f9', hatShade: '#cbd5e1',
+    vestHi: '#60a5fa', vest: '#2563eb', vestShade: '#1d4ed8',
+    stripe: '#e0f2fe', shirt: '#1e293b',
+  },
+  skin_neon: {
+    hatHi: '#ecfccb', hat: '#bef264', hatShade: '#84cc16',
+    vestHi: '#4ade80', vest: '#16a34a', vestShade: '#15803d',
+    stripe: '#fef08a', shirt: '#0f172a',
+  },
+};
+
+let PAL = { ...BASE_PAL };
 
 function rect(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
@@ -200,7 +216,8 @@ function drawRightProfileFrame(ctx, col) {
   rect(ctx, armX + 1, 20 + bob, 2, 2, PAL.skin);
 }
 
-function buildProceduralSheet() {
+function buildProceduralSheet(skinId = 'default') {
+  PAL = { ...BASE_PAL, ...(SKIN_OVERRIDES[skinId] || {}) };
   const sheet = document.createElement('canvas');
   sheet.width = FRAME_W * COLS;
   sheet.height = FRAME_H * ROWS;
@@ -229,8 +246,10 @@ function buildProceduralSheet() {
  * Cria o controlador de textura spritesheet 4×3 com NearestFilter obrigatório
  * e tentativa silenciosa de carregar `assets/sprites/topografo.png`.
  */
-export function createSurveyorSpritesheet(externalPath = 'assets/sprites/topografo.png') {
-  const canvas = buildProceduralSheet();
+export function createSurveyorSpritesheet(externalPath = 'assets/sprites/topografo.png', initialSkin = 'default') {
+  let activeSkin = initialSkin;
+  let usingExternal = false;
+  const canvas = buildProceduralSheet(activeSkin);
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
@@ -255,14 +274,23 @@ export function createSurveyorSpritesheet(externalPath = 'assets/sprites/topogra
     texture.offset.set(flipX ? (col + 1) * uStep : col * uStep, (ROWS - 1 - row) * vStep);
   }
 
+  function setSkin(skinId = 'default') {
+    if (skinId === activeSkin && !usingExternal) return;
+    activeSkin = skinId;
+    usingExternal = false;
+    texture.image = buildProceduralSheet(activeSkin);
+    texture.needsUpdate = true;
+  }
+
   // Quadro inicial: Frente parado
   setFrame(0, 0, false);
 
-  // Suporte opcional a spritesheet externo (4×3) sem gerar erros caso 404
-  if (externalPath) {
+  // Suporte opcional a spritesheet externo apenas quando no uniforme padrão
+  if (externalPath && activeSkin === 'default') {
     const img = new Image();
     img.onload = () => {
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0 && activeSkin === 'default') {
+        usingExternal = true;
         texture.image = img;
         texture.magFilter = THREE.NearestFilter;
         texture.minFilter = THREE.NearestFilter;
@@ -274,5 +302,5 @@ export function createSurveyorSpritesheet(externalPath = 'assets/sprites/topogra
     img.src = externalPath;
   }
 
-  return { texture, setFrame };
+  return { texture, setFrame, setSkin };
 }

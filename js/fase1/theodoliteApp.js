@@ -4,6 +4,7 @@ import { Scene25D } from './scene25d.js';
 import { TrigOverlay } from './trigOverlay.js';
 import { updateScopeHud } from './scopeView.js';
 import { initPracticeMode } from './practiceApp.js';
+import { mountCompanyUi } from '../companyUi.js';
 
 /**
  * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito (2.5D HD-2D).
@@ -206,4 +207,5 @@ el.btnReset.addEventListener('click', () => {
 
 syncBiomeUI();
 syncAll();
+mountCompanyUi(document.querySelector('.f1-top-actions'), 'prepend');
 initPracticeMode();

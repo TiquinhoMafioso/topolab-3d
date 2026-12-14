@@ -167,6 +167,22 @@
         <div class="panel-body canvas-wrap">
           <div id="scene-3d-mount" class="scene-3d-mount"></div>
           <canvas id="trig-overlay-canvas" class="trig-overlay-canvas"></canvas>
+
+          <!-- Visor Circular da Luneta (Câmera 3D Real FOV 10°) -->
+          <div class="scope-hud is-aligned" id="scope-hud" aria-label="Vista da Luneta">
+            <span class="scope-caption">VISTA DA LUNETA 🔭</span>
+            <div class="scope-lens">
+              <canvas id="scope-canvas" width="220" height="220"></canvas>
+              <svg class="scope-reticle" viewBox="0 0 100 100" aria-hidden="true">
+                <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(15,23,42,0.85)" stroke-width="1"/>
+                <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(15,23,42,0.85)" stroke-width="1"/>
+                <line x1="40" y1="35" x2="60" y2="35" stroke="rgba(15,23,42,0.85)" stroke-width="1"/>
+                <line x1="40" y1="65" x2="60" y2="65" stroke="rgba(15,23,42,0.85)" stroke-width="1"/>
+                <circle class="reticle-lock" cx="50" cy="50" r="8" fill="none" stroke-width="1.6"/>
+              </svg>
+            </div>
+            <span class="scope-status-pill" id="scope-status-pill">ALVO NO TOPO</span>
+          </div>
         </div>
       </section>
 

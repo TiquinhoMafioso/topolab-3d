@@ -1,15 +1,19 @@
 import * as THREE from 'three';
 import { createPixelTexturePack } from './pixelTextures.js';
-import { buildEnvironmentLayers, buildThemedBuilding, disposeGroup } from './scene25dProps.js';
+import { buildEnvironmentLayers } from './scene25dProps.js';
+import { buildThemedBuilding } from './buildingBuilder3d.js';
 
 /**
- * Scene25D — Cena Three.js 2.5D (HD-2D) com suporte a troca instantânea de biomas
- * (Campus, Farol, Cânion e Ruínas), auto-enquadramento suave e raycasting em Z = 0.
+ * Scene25D — Cena Three.js 2.5D (HD-2D) com céu em gradiente 3D, nuvens em blocos,
+ * prédio modular 3D em relevo, sombras suaves e segunda PerspectiveCamera (FOV 10°)
+ * renderizando a visão real da luneta em um canvas circular.
  */
 
 export class Scene25D {
-  constructor(mountEl, initialBiome, callbacks) {
+  constructor(mountEl, scopeCanvasEl, initialBiome, callbacks) {
     this.mountEl = mountEl;
+    this.scopeCanvas = scopeCanvasEl;
+    this.scopeCtx = scopeCanvasEl ? scopeCanvasEl.getContext('2d') : null;
     this.biome = initialBiome;
     this.callbacks = callbacks;
 
@@ -46,15 +50,17 @@ export class Scene25D {
 
   _initScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(this.biome.skyHex);
-    this.scene.fog = new THREE.Fog(this.biome.fogHex, 68, 195);
+    this.scene.background = new THREE.Color(this.biome.fogHex);
+    this.scene.fog = new THREE.Fog(this.biome.fogHex, 64, 190);
 
     const w = this.mountEl.clientWidth || 800;
     const h = this.mountEl.clientHeight || 420;
     this.width = w;
     this.height = h;
 
+    // Câmera principal (FOV 30° HD-2D) e câmera real da luneta (FOV estreito 10°)
     this.camera = new THREE.PerspectiveCamera(30, w / h, 1, 320);
+    this.scopeCamera = new THREE.PerspectiveCamera(10, 1, 0.4, 280);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -62,27 +68,22 @@ export class Scene25D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.04;
     this.mountEl.appendChild(this.renderer.domElement);
 
-    this.hemiLight = new THREE.HemisphereLight(this.biome.hemiSky, this.biome.hemiGround, 0.96);
+    this.hemiLight = new THREE.HemisphereLight(this.biome.hemiSky, this.biome.hemiGround, 0.98);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(this.biome.sunHex, this.biome.sunIntensity);
-    this.sunLight.position.set(-48, 72, 52);
+    this.sunLight = new THREE.DirectionalLight(0xfff5e0, this.biome.sunIntensity);
+    this.sunLight.position.set(-46, 70, 50);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
-    this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 220;
-    this.sunLight.shadow.camera.left = -95;
-    this.sunLight.shadow.camera.right = 45;
-    this.sunLight.shadow.camera.top = 75;
-    this.sunLight.shadow.camera.bottom = -15;
+    Object.assign(this.sunLight.shadow.camera, { near: 10, far: 220, left: -95, right: 45, top: 75, bottom: -15 });
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    const rim = new THREE.DirectionalLight(0x93c5fd, 0.4);
-    rim.position.set(55, 30, -40);
+    const rim = new THREE.DirectionalLight(0x93c5fd, 0.38);
+    rim.position.set(55, 28, -42);
     this.scene.add(rim);
 
     this.raycaster = new THREE.Raycaster();
@@ -91,7 +92,7 @@ export class Scene25D {
   }
 
   _applyBiomeEnvironment() {
-    this.scene.background.setHex(this.biome.skyHex);
+    this.scene.background.setHex(this.biome.fogHex);
     this.scene.fog.color.setHex(this.biome.fogHex);
     this.hemiLight.color.setHex(this.biome.hemiSky);
     this.hemiLight.groundColor.setHex(this.biome.hemiGround);
@@ -110,7 +111,6 @@ export class Scene25D {
     if (!nextBiome || nextBiome.id === this.biome.id) return;
     this.biome = nextBiome;
 
-    // Libera texturas anteriores antes de gerar o novo pacote do bioma
     Object.values(this.textures).forEach((tex) => { if (tex && tex.dispose) tex.dispose(); });
     this.textures = createPixelTexturePack(this.biome);
 
@@ -121,9 +121,7 @@ export class Scene25D {
     }
 
     this._lastBuiltBiomeId = null;
-    if (this.state && this.metrics) {
-      this._updateWorldGeometry(this.state);
-    }
+    if (this.state && this.metrics) this._updateWorldGeometry(this.state);
   }
 
   _initTheodoliteAndSurveyor() {
@@ -148,12 +146,15 @@ export class Scene25D {
     }
 
     this.tribrach = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.56), darkMat);
+    this.tribrach.castShadow = true;
     this.alidade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.36), brassMat);
+    this.alidade.castShadow = true;
     this.theodoliteGroup.add(this.tribrach, this.alidade);
 
     this.telescopePivot = new THREE.Group();
     const barrel = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 0.22), brassMat);
     barrel.position.set(0.14, 0, 0);
+    barrel.castShadow = true;
     const lens = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     lens.position.set(0.68, 0, 0);
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.15), darkMat);
@@ -165,7 +166,6 @@ export class Scene25D {
   _updateWorldGeometry(state) {
     const bldW = this.getBuildingWidth(state.H);
 
-    // Reconstrói o prédio temático quando H ou o bioma mudam
     if (this._lastBuiltH !== state.H || this._lastBuiltBiomeId !== this.biome.id) {
       buildThemedBuilding(this.buildingGroup, this.biome, this.textures, state.H, bldW);
       this._lastBuiltH = state.H;
@@ -173,7 +173,7 @@ export class Scene25D {
     }
 
     this.sidewalkMesh.scale.set((bldW + 5) / 18, 1, 1);
-    this.sidewalkMesh.position.set(bldW / 2, 0.125, 0);
+    this.sidewalkMesh.position.set(bldW / 2, 0.1, 0);
 
     const tx = -state.D;
     const hi = state.hi;
@@ -239,12 +239,44 @@ export class Scene25D {
     this.camera.updateMatrixWorld();
   }
 
+  /**
+   * Renderiza a segunda câmera 3D (FOV 10° posicionada na luneta em (-D, hi, 0) mirando α)
+   * usando setViewport/setScissor e copia para o canvas circular do visor.
+   */
+  _renderScopeCamera() {
+    if (!this.scopeCtx || !this.state || !this.metrics) return;
+    const cssSize = Math.min(116, Math.floor(Math.min(this.width, this.height)));
+    if (cssSize < 32) return;
+
+    this.scopeCamera.position.set(-this.state.D, this.state.hi, 0);
+    this.scopeCamera.lookAt(0, this.metrics.hTotal, 0);
+    this.scopeCamera.updateMatrixWorld();
+
+    // Oculta o próprio teodolito/operador para não obstruir a lente interna
+    this.theodoliteGroup.visible = false;
+    this.surveyorSprite.visible = false;
+
+    this.renderer.setScissorTest(true);
+    this.renderer.setViewport(0, 0, cssSize, cssSize);
+    this.renderer.setScissor(0, 0, cssSize, cssSize);
+    this.renderer.render(this.scene, this.scopeCamera);
+
+    const dpr = this.renderer.getPixelRatio();
+    const phys = Math.min(Math.round(cssSize * dpr), this.renderer.domElement.width, this.renderer.domElement.height);
+    const srcY = Math.max(0, this.renderer.domElement.height - phys);
+
+    this.scopeCtx.clearRect(0, 0, this.scopeCanvas.width, this.scopeCanvas.height);
+    this.scopeCtx.drawImage(this.renderer.domElement, 0, srcY, phys, phys, 0, 0, this.scopeCanvas.width, this.scopeCanvas.height);
+
+    this.theodoliteGroup.visible = true;
+    this.surveyorSprite.visible = true;
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, this.width, this.height);
+  }
+
   project(wx, wy, wz = 0) {
     const v = new THREE.Vector3(wx, wy, wz).project(this.camera);
-    return {
-      x: (v.x * 0.5 + 0.5) * this.width,
-      y: (-v.y * 0.5 + 0.5) * this.height,
-    };
+    return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height };
   }
 
   _raycastZ0(clientX, clientY) {
@@ -277,7 +309,6 @@ export class Scene25D {
 
   _bindEvents() {
     const dom = this.renderer.domElement;
-
     dom.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       const hit = this._hitTestHandle(e.clientX, e.clientY);
@@ -341,32 +372,22 @@ export class Scene25D {
     requestAnimationFrame(() => this._animate());
     const tSec = (performance.now() - this.clockStart) / 1000;
 
-    for (const c of this.clouds) {
-      c.sp.position.x += c.spd * 0.016;
-      if (c.sp.position.x > 85) c.sp.position.x = -95;
-    }
+    for (const c of this.clouds) { c.sp.position.x += c.spd * 0.016; if (c.sp.position.x > 85) c.sp.position.x = -95; }
     for (const b of this.critters) {
       b.sp.position.x += b.spd * 0.016;
       b.sp.position.y = b.baseY + Math.sin(tSec * 2.2 + b.phase) * 0.6;
       if (b.sp.position.x > 60) b.sp.position.x = -75;
     }
-    for (const item of this.bobbing) {
-      item.sp.position.y = item.baseY + Math.sin(tSec * 1.9 + item.phase) * 0.22;
-    }
+    for (const item of this.bobbing) item.sp.position.y = item.baseY + Math.sin(tSec * 1.9 + item.phase) * 0.22;
 
     if (!this.dragMode) {
       const k = 0.12;
-      this.camCurrent.x += (this.camTarget.x - this.camCurrent.x) * k;
-      this.camCurrent.y += (this.camTarget.y - this.camCurrent.y) * k;
-      this.camCurrent.z += (this.camTarget.z - this.camCurrent.z) * k;
-      this.camCurrent.tx += (this.camTarget.tx - this.camCurrent.tx) * k;
-      this.camCurrent.ty += (this.camTarget.ty - this.camCurrent.ty) * k;
+      for (const key of ['x', 'y', 'z', 'tx', 'ty']) this.camCurrent[key] += (this.camTarget[key] - this.camCurrent[key]) * k;
       this._applyCamera();
     }
 
+    this._renderScopeCamera();
     this.renderer.render(this.scene, this.camera);
-    if (this.callbacks.onFrame && this.state && this.metrics) {
-      this.callbacks.onFrame(this);
-    }
+    if (this.callbacks.onFrame && this.state && this.metrics) this.callbacks.onFrame(this);
   }
 }

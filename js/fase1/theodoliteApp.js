@@ -2,6 +2,7 @@ import { recordPhaseVisit } from '../hub.js';
 import { getBiome, pickRandomBiome } from './biomes.js';
 import { Scene25D } from './scene25d.js';
 import { TrigOverlay } from './trigOverlay.js';
+import { updateScopeHud } from './scopeView.js';
 
 /**
  * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito (2.5D HD-2D).
@@ -53,6 +54,8 @@ const el = {
   btnReset: document.getElementById('btn-f1-reset'),
   aimStatusPill: document.getElementById('aim-status-pill'),
   zenithPill: document.getElementById('formula-zenith-pill'),
+  scopeHud: document.getElementById('scope-hud'),
+  scopeStatusPill: document.getElementById('scope-status-pill'),
   eqTanLive: document.getElementById('eq-tan-live'),
   eqHtotalLive: document.getElementById('eq-htotal-live'),
   eqRoofDiff: document.getElementById('eq-roof-diff'),
@@ -82,14 +85,19 @@ function computeMetrics() {
 
 const overlay = new TrigOverlay(document.getElementById('trig-overlay-canvas'));
 
-const scene25d = new Scene25D(document.getElementById('scene-3d-mount'), state.activeBiome, {
-  onChangeDist: (d) => { state.D = d; syncAll(); },
-  onChangeHeight: (h) => { state.H = h; syncAll(); },
-  onChangeAngle: (deg) => { state.lockToRoof = false; state.alphaDeg = deg; syncAll(); },
-  onFrame: (scene) => {
-    if (latestMetrics) overlay.render(scene, state, latestMetrics);
-  },
-});
+const scene25d = new Scene25D(
+  document.getElementById('scene-3d-mount'),
+  document.getElementById('scope-canvas'),
+  state.activeBiome,
+  {
+    onChangeDist: (d) => { state.D = d; syncAll(); },
+    onChangeHeight: (h) => { state.H = h; syncAll(); },
+    onChangeAngle: (deg) => { state.lockToRoof = false; state.alphaDeg = deg; syncAll(); },
+    onFrame: (scene) => {
+      if (latestMetrics) overlay.render(scene, state, latestMetrics);
+    },
+  }
+);
 
 function syncBiomeUI() {
   el.biomePills.forEach((btn) => {
@@ -160,6 +168,7 @@ function syncAll() {
     `<span>sen(α) = <b class="c-emerald">Δh</b>/<b class="c-amber">L</b> = ${m.sinA.toFixed(3)}</span>` +
     `<span>cos(α) = <b class="c-blue">D</b>/<b class="c-amber">L</b> = ${m.cosA.toFixed(3)}</span>`;
 
+  updateScopeHud(el.scopeHud, el.scopeStatusPill, state, m);
   scene25d.update(state, m);
 }
 

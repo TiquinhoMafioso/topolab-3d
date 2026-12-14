@@ -1,30 +1,114 @@
 import * as THREE from 'three';
+import { disposeGroup } from './buildingBuilder3d.js';
 
 /**
- * Scene25DProps — Constrói as camadas de ambiente temáticas (solo geológico,
- * paralaxe, props e vida aérea) e a edificação 3D específica de cada bioma.
+ * Scene25DProps — Céu em gradiente 3D real, 5 nuvens em blocos (BoxGeometry),
+ * solo em camadas com borda de grama em ressalto, árvores 3D em blocos (com sombra)
+ * e camadas de fundo atmosféricas por bioma.
  */
 
-export function disposeGroup(group) {
-  while (group.children.length > 0) {
-    const child = group.children[0];
-    child.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-        else obj.material.dispose();
-      }
-    });
-    group.remove(child);
+export function buildSkyDome(biome) {
+  const geom = new THREE.SphereGeometry(240, 20, 14);
+  const pos = geom.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+
+  const cTop = new THREE.Color(biome.skyTop);
+  const cMid = new THREE.Color(biome.skyBot);
+  const cHor = new THREE.Color(biome.fogHex);
+
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const t = Math.max(0, Math.min(1, y / 190));
+    if (t < 0.28) {
+      tmp.copy(cHor).lerp(cMid, t / 0.28);
+    } else {
+      tmp.copy(cMid).lerp(cTop, Math.pow((t - 0.28) / 0.72, 0.85));
+    }
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
   }
+  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.renderOrder = -10;
+  return mesh;
+}
+
+function createBlockCloud(scale = 1) {
+  const grp = new THREE.Group();
+  const mainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, fog: true });
+  const underMat = new THREE.MeshStandardMaterial({ color: 0xe2eef8, roughness: 0.98, fog: true });
+
+  const parts = [
+    [7.2, 2.2, 3.0, 0, 0, 0, mainMat],
+    [4.4, 2.1, 2.6, -1.6, 1.3, 0.1, mainMat],
+    [3.8, 1.8, 2.4, 1.9, 1.1, -0.1, mainMat],
+    [6.6, 0.7, 2.7, 0, -1.0, 0, underMat],
+  ];
+  parts.forEach(([w, h, d, x, y, z, mat]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w * scale, h * scale, d * scale), mat);
+    m.position.set(x * scale, y * scale, z * scale);
+    grp.add(m);
+  });
+  return grp;
+}
+
+function createBlockTree(biomeId, scale = 1) {
+  const grp = new THREE.Group();
+  if (biomeId === 'canyon') {
+    // Cacto 3D em blocos projetando sombra
+    const cMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.88 });
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.65 * scale, 3.4 * scale, 0.65 * scale), cMat);
+    stem.position.y = 1.7 * scale;
+    stem.castShadow = true;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1 * scale, 0.45 * scale, 0.48 * scale), cMat);
+    arm.position.set(-0.65 * scale, 2.0 * scale, 0);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.45 * scale, 1.1 * scale, 0.48 * scale), cMat);
+    tip.position.set(-1.05 * scale, 2.55 * scale, 0);
+    arm.castShadow = tip.castShadow = true;
+    grp.add(stem, arm, tip);
+    return grp;
+  }
+
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3f20, roughness: 0.92 });
+  const leafDark = new THREE.MeshStandardMaterial({ color: biomeId === 'ruins' ? 0x22543d : 0x2f855a, roughness: 0.86 });
+  const leafLight = new THREE.MeshStandardMaterial({ color: biomeId === 'ruins' ? 0x2f855a : 0x48bb78, roughness: 0.84 });
+
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.65 * scale, 2.1 * scale, 0.65 * scale), trunkMat);
+  trunk.position.y = 1.05 * scale;
+  trunk.castShadow = true;
+
+  // Copa em 2 níveis blocados
+  const tier1 = new THREE.Mesh(new THREE.BoxGeometry(2.8 * scale, 1.7 * scale, 2.6 * scale), leafDark);
+  tier1.position.y = 2.65 * scale;
+  tier1.castShadow = tier1.receiveShadow = true;
+
+  const tier2 = new THREE.Mesh(new THREE.BoxGeometry(1.9 * scale, 1.45 * scale, 1.8 * scale), leafLight);
+  tier2.position.y = 4.05 * scale;
+  tier2.castShadow = true;
+
+  grp.add(trunk, tier1, tier2);
+  return grp;
 }
 
 export function buildEnvironmentLayers(envGroup, biome, textures) {
   disposeGroup(envGroup);
 
+  // 1. Esfera de céu com gradiente vertical real
+  envGroup.add(buildSkyDome(biome));
+
+  // 2. Terreno Z = 0: bloco de solo em camadas + borda de grama com leve ressalto frontal
   const groundW = 220;
-  const groundH = 16;
-  const groundD = 13;
+  const groundH = 15.5;
+  const groundD = 12.6;
 
   const topTex = textures.grassTop.clone();
   topTex.needsUpdate = true;
@@ -34,31 +118,41 @@ export function buildEnvironmentLayers(envGroup, biome, textures) {
   cliffTex.needsUpdate = true;
   cliffTex.repeat.set(groundW / 4, 1);
 
-  const sideMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.92 });
-  const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.88 });
+  const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.94 });
   const botMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 1 });
-
-  const groundMesh = new THREE.Mesh(
+  const subBlock = new THREE.Mesh(
     new THREE.BoxGeometry(groundW, groundH, groundD),
-    [sideMat, sideMat, topMat, botMat, sideMat, sideMat]
+    [cliffMat, cliffMat, cliffMat, botMat, cliffMat, cliffMat]
   );
-  groundMesh.position.set(-34, -groundH / 2, 0);
-  groundMesh.receiveShadow = true;
-  envGroup.add(groundMesh);
+  subBlock.position.set(-34, -groundH / 2 - 0.45, 0);
+  subBlock.receiveShadow = true;
+  envGroup.add(subBlock);
 
-  // Calçada/base sob o edifício
-  const sidewalkMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(18, 0.25, 11.5),
-    new THREE.MeshStandardMaterial({ color: biome.sidewalkHex, roughness: 0.88 })
+  // Ressalto frontal da grama/piso no nível 0,00 m (projetado +0,35 m sobre o barranco)
+  const grassLipMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.86 });
+  const grassEdgeMat = new THREE.MeshStandardMaterial({ color: biome.terrain.lip, roughness: 0.9 });
+  const grassSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(groundW + 0.4, 0.52, groundD + 0.65),
+    [grassEdgeMat, grassEdgeMat, grassLipMat, grassEdgeMat, grassEdgeMat, grassEdgeMat]
   );
-  sidewalkMesh.position.set(6, 0.125, 0);
+  grassSlab.position.set(-34, -0.26, 0.15);
+  grassSlab.castShadow = true;
+  grassSlab.receiveShadow = true;
+  envGroup.add(grassSlab);
+
+  // Calçada de pedra sob o edifício
+  const sidewalkMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(18, 0.2, 11.4),
+    new THREE.MeshStandardMaterial({ color: biome.sidewalkHex, roughness: 0.86 })
+  );
+  sidewalkMesh.position.set(6, 0.1, 0);
   sidewalkMesh.receiveShadow = true;
   envGroup.add(sidewalkMesh);
 
   const addHill = (x, y, z, w, h, d, color) => {
     const m = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.94 })
+      new THREE.MeshStandardMaterial({ color, roughness: 0.95 })
     );
     m.position.set(x, y, z);
     envGroup.add(m);
@@ -73,46 +167,43 @@ export function buildEnvironmentLayers(envGroup, biome, textures) {
     return sp;
   };
 
-  // === CAMADAS DE FUNDO (Z = -12, -28, -55) ===
+  // 3. Árvores 3D em blocos na margem traseira da grama (projetando sombras reais!)
+  const treeCoords = biome.id === 'ruins'
+    ? [[-68, -4.6, 1.1], [-50, -4.8, 1.25], [-36, -4.5, 0.95], [-19, -4.9, 1.15], [19, -4.4, 1.2], [29, -4.8, 1.05]]
+    : [[-64, -4.7, 1.05], [-44, -4.6, 1.2], [-22, -4.8, 0.95], [19, -4.6, 1.15], [29, -4.7, 1.0]];
+  treeCoords.forEach(([tx, tz, sc]) => {
+    const tree = createBlockTree(biome.id, sc);
+    tree.position.set(tx, 0, tz);
+    envGroup.add(tree);
+  });
+
+  // 4. Camadas de colinas de fundo com gradação tonal atmosférica (Z = -13, -28, -56)
   const hn = biome.hills.near;
   const hm = biome.hills.mid;
   const hf = biome.hills.far;
 
-  addHill(-58, 3.5, -13, 52, 9, 8, hn[0]);
-  addHill(-12, 2.2, -14, 48, 6.5, 8, hn[1]);
-  addHill(36, 4.5, -13, 46, 11, 8, hn[2]);
+  addHill(-60, 3.8, -14, 56, 9.5, 9, hn[0]);
+  addHill(-12, 2.4, -15, 50, 7, 9, hn[1]);
+  addHill(38, 4.8, -14, 48, 11.5, 9, hn[2]);
 
-  // Vegetação / cactos em Z = -10..-11.5
-  const treePositions = biome.id === 'ruins'
-    ? [[-76, -10, 0], [-62, -11, 1], [-48, -10.5, 0], [-36, -11, 1], [-22, -10.5, 0], [-10, -11.5, 1], [22, -10.5, 0], [34, -11, 1]]
-    : [[-72, -10, 0], [-52, -11, 1], [-34, -10.5, 0], [-18, -11.5, 1], [22, -10.5, 0], [34, -11, 1]];
-  treePositions.forEach(([tx, tz, v]) => {
-    const w = biome.id === 'canyon' ? 3.2 : 4.4;
-    const h = biome.id === 'canyon' ? 4.4 : 5.8;
-    addSprite(v ? textures.treeB : textures.treeA, tx, 0.2, tz, w, h);
-  });
+  addHill(-76, 8.5, -30, 74, 21, 13, hm[0]);
+  addHill(-12, 6.2, -31, 66, 16, 13, hm[1]);
+  addHill(46, 10, -30, 68, 23, 13, hm[2]);
 
-  // Colinas médias Z = -28
-  addHill(-75, 8, -28, 70, 20, 12, hm[0]);
-  addHill(-14, 6, -29, 64, 15, 12, hm[1]);
-  addHill(45, 9.5, -28, 66, 22, 12, hm[2]);
-
-  // Montanhas distantes Z = -55 + plano de mar ou vale árido
-  addHill(-60, 18, -55, 130, 42, 16, hf[0]);
-  addHill(42, 22, -58, 120, 50, 16, hf[1]);
+  addHill(-62, 19, -58, 135, 44, 18, hf[0]);
+  addHill(44, 23, -62, 125, 52, 18, hf[1]);
 
   const horizonFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(340, 54),
+    new THREE.PlaneGeometry(340, 58),
     new THREE.MeshBasicMaterial({ color: biome.seaHex })
   );
   horizonFloor.rotation.x = -Math.PI / 2;
-  horizonFloor.position.set(-20, -1.2, -36);
+  horizonFloor.position.set(-20, -1.2, -38);
   envGroup.add(horizonFloor);
 
-  // === PROPS TEMÁTICOS NO SEGUNDO PLANO ===
+  // 5. Props temáticos de segundo plano
   const bobbing = [];
   if (biome.id === 'lighthouse') {
-    // Píer de madeira + estacas + barco + boia vermelha
     addHill(-26, 0.3, -15, 2.2, 0.5, 16, 0x784421);
     [-10, -15, -20].forEach((pz) => addHill(-26, -1.2, pz, 0.45, 3, 0.45, 0x451a03));
     bobbing.push({ sp: addSprite(textures.midProp, -38, -1.1, -19, 6.2, 5.2), baseY: 1.5, phase: 0 });
@@ -126,23 +217,26 @@ export function buildEnvironmentLayers(envGroup, biome, textures) {
   } else if (biome.id === 'campus') {
     bobbing.push({ sp: addSprite(textures.midProp, -42, -1.0, -22, 6.0, 5.2), baseY: 1.6, phase: 0 });
     bobbing.push({ sp: addSprite(textures.midProp, 26, -1.0, -26, 5.2, 4.4), baseY: 1.2, phase: 2.1 });
-  } else if (biome.id === 'ruins') {
-    addSprite(textures.midProp, -44, 0.1, -9.5, 6.8, 5.6);
-    addSprite(textures.midProp, 25, 0.1, -10.5, 6.0, 5.0);
-  } else if (biome.id === 'canyon') {
-    addSprite(textures.midProp, -45, 0.1, -11, 7.2, 6.0);
-    addSprite(textures.midProp, 24, 0.1, -12, 6.5, 5.5);
+  } else if (biome.id === 'ruins' || biome.id === 'canyon') {
+    addSprite(textures.midProp, -45, 0.1, -10.5, 7.0, 5.8);
+    addSprite(textures.midProp, 24, 0.1, -11.5, 6.2, 5.2);
   }
 
-  // Nuvens pixel-art
+  // 6. 5 Nuvens estilizadas em grupos de BoxGeometry brancas flutuando devagar
   const clouds = [
-    [-65, 36, -24, 15, 6.2, 0.35],
-    [-22, 44, -34, 19, 7.6, 0.25],
-    [26, 38, -28, 16, 6.6, 0.3],
-    [-45, 56, -46, 22, 9.0, 0.18],
-  ].map(([x, y, z, w, h, spd]) => ({ sp: addSprite(textures.cloud, x, y, z, w, h), spd }));
+    [-68, 34, -24, 1.15, 0.42],
+    [-26, 44, -34, 1.35, 0.3],
+    [18, 38, -28, 1.1, 0.36],
+    [-46, 55, -46, 1.5, 0.22],
+    [52, 48, -40, 1.25, 0.26],
+  ].map(([x, y, z, sc, spd]) => {
+    const grp = createBlockCloud(sc);
+    grp.position.set(x, y, z);
+    envGroup.add(grp);
+    return { sp: grp, spd };
+  });
 
-  // Vida aérea temática (gaivotas no farol, águia no cânion)
+  // 7. Aves temáticas (gaivotas / águia)
   const critters = [];
   if (textures.critter) {
     const specs = biome.id === 'lighthouse'
@@ -153,175 +247,13 @@ export function buildEnvironmentLayers(envGroup, biome, textures) {
     });
   }
 
-  // === PRIMEIRO PLANO (Z = +6.8..+7.4): paralaxe sem obstruir o triângulo ===
+  // 8. Primeiro plano discreto nas bordas inferiores para paralaxe
   const fg = {
-    leftBush: addSprite(textures.bush, -46, -0.3, 6.8, 2.6, 2.0),
-    leftRock: addSprite(textures.rock, -50, -0.3, 7.4, 2.2, 1.6),
-    rightBush: addSprite(textures.bush, 19, -0.3, 6.8, 2.8, 2.1),
-    rightRock: addSprite(textures.rock, 23, -0.3, 7.4, 2.3, 1.7),
+    leftBush: addSprite(textures.bush, -46, -0.2, 6.9, 2.5, 1.9),
+    leftRock: addSprite(textures.rock, -50, -0.2, 7.4, 2.1, 1.5),
+    rightBush: addSprite(textures.bush, 19, -0.2, 6.9, 2.7, 2.0),
+    rightRock: addSprite(textures.rock, 23, -0.2, 7.4, 2.2, 1.6),
   };
 
   return { sidewalkMesh, clouds, critters, bobbing, fg };
-}
-
-/**
- * Constrói o prédio temático 3D do bioma alcançando exatamente y = H no ponto mais alto.
- */
-export function buildThemedBuilding(group, biome, textures, H, bldW) {
-  disposeGroup(group);
-
-  const bldD = 8.2;
-  const cx = bldW / 2;
-  const style = biome.building.style;
-
-  const gfTex = textures.groundFloor.clone();
-  gfTex.needsUpdate = true;
-  const upTex = textures.facade.clone();
-  upTex.needsUpdate = true;
-  const roofTex = textures.roof.clone();
-  roofTex.needsUpdate = true;
-
-  const gfMat = new THREE.MeshStandardMaterial({ map: gfTex, roughness: 0.86 });
-  const upMat = new THREE.MeshStandardMaterial({ map: upTex, roughness: 0.82 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: biome.building.parapetHex, roughness: 0.78 });
-
-  if (style === 'lighthouse') {
-    const lanternH = Math.min(3.4, Math.max(1.5, H * 0.14));
-    const bodyH = Math.max(2.0, H - lanternH);
-    const baseH = Math.min(2.4, bodyH * 0.35);
-    const shaftH = Math.max(0.6, bodyH - baseH);
-
-    // Base em pedra marítima
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(bldW * 0.42, bldW * 0.48, baseH, 8), gfMat);
-    base.position.set(cx, baseH / 2, 0);
-    base.castShadow = base.receiveShadow = true;
-    group.add(base);
-
-    // Torre cônica listrada vermelho/branco
-    upTex.repeat.set(2, Math.max(1, shaftH / 4.2));
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(bldW * 0.28, bldW * 0.41, shaftH, 8), upMat);
-    shaft.position.set(cx, baseH + shaftH / 2, 0);
-    shaft.castShadow = shaft.receiveShadow = true;
-    group.add(shaft);
-
-    // Mirante / galeria circular
-    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(bldW * 0.38, bldW * 0.33, 0.45, 8), darkMat);
-    gallery.position.set(cx, bodyH + 0.1, 0);
-    group.add(gallery);
-
-    // Lanterna luminosa + cúpula vermelha atingindo exatamente y = H
-    const glassH = lanternH * 0.52;
-    const capH = lanternH * 0.48;
-    const lantern = new THREE.Mesh(
-      new THREE.CylinderGeometry(bldW * 0.21, bldW * 0.21, glassH, 8),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
-    );
-    lantern.position.set(cx, bodyH + glassH / 2, 0);
-    group.add(lantern);
-
-    const cap = new THREE.Mesh(
-      new THREE.ConeGeometry(bldW * 0.26, capH, 8),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 })
-    );
-    cap.position.set(cx, bodyH + glassH + capH / 2, 0);
-    cap.castShadow = true;
-    group.add(cap);
-    return;
-  }
-
-  if (style === 'lookout') {
-    const cabinH = Math.min(3.6, Math.max(1.8, H * 0.18));
-    const towerH = Math.max(1.8, H - cabinH);
-    const tW = bldW * 0.72;
-    upTex.repeat.set(Math.max(1, Math.round(tW / 3)), Math.max(1, towerH / 3));
-
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(tW, towerH, tW), upMat);
-    frame.position.set(cx, towerH / 2, 0);
-    frame.castShadow = frame.receiveShadow = true;
-    group.add(frame);
-
-    // Plataforma mirante de madeira
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(bldW * 0.96, 0.42, bldW * 0.96), darkMat);
-    deck.position.set(cx, towerH + 0.1, 0);
-    deck.castShadow = true;
-    group.add(deck);
-
-    // Cabine envidraçada + telhado piramidal de madeira atingindo y = H
-    const cabBodyH = cabinH * 0.56;
-    const roofH = cabinH * 0.44;
-    const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(bldW * 0.78, cabBodyH, bldW * 0.78),
-      new THREE.MeshStandardMaterial({ color: 0x93d5eb, roughness: 0.4 })
-    );
-    cabin.position.set(cx, towerH + cabBodyH / 2, 0);
-    group.add(cabin);
-
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(bldW * 0.74, roofH, 4),
-      new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 })
-    );
-    roof.rotation.y = Math.PI / 4;
-    roof.position.set(cx, towerH + cabBodyH + roofH / 2, 0);
-    roof.castShadow = true;
-    group.add(roof);
-    return;
-  }
-
-  // === OBSERVATÓRIO (campus) ou TORRE DE PEDRA HISTÓRICA (ruins) ===
-  const crownH = style === 'observatory'
-    ? Math.min(3.2, Math.max(1.4, H * 0.14))
-    : Math.min(1.2, Math.max(0.65, H * 0.07));
-  const bodyH = Math.max(2.0, H - crownH);
-  const gfH = Math.min(bodyH, 3.0);
-  const upH = Math.max(0, bodyH - gfH);
-
-  gfTex.repeat.set(Math.max(1, Math.round(bldW / 3)), 1);
-  const gf = new THREE.Mesh(new THREE.BoxGeometry(bldW, gfH, bldD), gfMat);
-  gf.position.set(cx, gfH / 2, 0);
-  gf.castShadow = gf.receiveShadow = true;
-  group.add(gf);
-
-  if (upH > 0.05) {
-    upTex.repeat.set(Math.max(1, Math.round(bldW / 3)), upH / 3);
-    const up = new THREE.Mesh(new THREE.BoxGeometry(bldW, upH, bldD), upMat);
-    up.position.set(cx, gfH + upH / 2, 0);
-    up.castShadow = up.receiveShadow = true;
-    group.add(up);
-  }
-
-  const parapet = new THREE.Mesh(new THREE.BoxGeometry(bldW + 0.45, 0.35, bldD + 0.45), darkMat);
-  parapet.position.set(cx, bodyH + 0.05, 0);
-  group.add(parapet);
-
-  if (style === 'observatory') {
-    // Cúpula metálica do Observatório atingindo exatamente y = H
-    const domeR = Math.min(bldW * 0.4, bldD * 0.42);
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(domeR, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45, metalness: 0.18 })
-    );
-    dome.scale.set(1, crownH / domeR, 1);
-    dome.position.set(cx, bodyH, 0);
-    dome.castShadow = true;
-    group.add(dome);
-
-    // Fenda escura da cúpula
-    const slit = new THREE.Mesh(new THREE.BoxGeometry(domeR * 1.15, crownH * 0.85, 0.65), darkMat);
-    slit.position.set(cx - domeR * 0.35, bodyH + crownH * 0.42, 0);
-    group.add(slit);
-  } else {
-    // Ameias de pedra (ruínas históricas) atingindo exatamente y = H
-    const merlonMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.92 });
-    const count = Math.max(3, Math.round(bldW / 2.2));
-    const stepX = bldW / count;
-    for (let i = 0; i < count; i++) {
-      const mx = stepX * (i + 0.5);
-      [-bldD / 2 + 0.5, bldD / 2 - 0.5].forEach((mz) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(stepX * 0.56, crownH, 0.95), merlonMat);
-        m.position.set(mx, bodyH + crownH / 2, mz);
-        m.castShadow = true;
-        group.add(m);
-      });
-    }
-  }
 }

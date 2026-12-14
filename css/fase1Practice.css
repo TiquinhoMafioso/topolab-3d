@@ -123,35 +123,71 @@ body.is-practice-mode { overflow: hidden; height: 100vh; height: 100dvh; }
 .pr-notebook-toggle:hover kbd,
 .pr-notebook-toggle.is-open kbd { background: rgba(15, 23, 42, 0.16); border-color: rgba(15, 23, 42, 0.35); color: #0f172a; }
 
-/* ===== OVERLAY DE NIVELAMENTO ===== */
+/* ===== OVERLAY 3D DE NIVELAMENTO EM 2 PASSOS ===== */
 .pr-overlay-center {
   position: absolute; inset: 0; z-index: 22;
-  background: rgba(11, 17, 32, 0.68); backdrop-filter: blur(4px);
-  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(9, 14, 26, 0.72); backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
 }
 .pr-level-card {
-  width: min(540px, 100%); background: var(--bg-surface); border: 1px solid var(--border-strong);
-  border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 11px;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+  width: min(780px, 100%); background: rgba(15, 23, 42, 0.94); border: 1px solid var(--border-strong);
+  border-radius: 13px; padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
 }
-.pr-level-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pr-level-head h3 { font-size: 14px; font-weight: 700; }
+.pr-level-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pr-level-title-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.pr-level-head h3 { font-size: 13.5px; font-weight: 700; }
+.pr-level-step-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 99px;
+  background: rgba(56, 189, 248, 0.16); color: var(--c-blue); border: 1px solid rgba(56, 189, 248, 0.42);
+}
 .pr-level-status {
   font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
   background: rgba(251, 191, 36, 0.16); color: var(--c-amber); border: 1px solid rgba(251, 191, 36, 0.4);
 }
 .pr-level-status.is-ok { background: rgba(16, 185, 129, 0.2); color: var(--c-emerald); border-color: #10b981; }
-.pr-level-grid { display: grid; grid-template-columns: 184px 1fr; gap: 14px; align-items: center; }
-#pr-bubble-canvas { display: block; width: 180px; height: 180px; border-radius: 50%; background: #0b1120; border: 2px solid #334155; }
-.pr-screws { display: flex; flex-direction: column; gap: 9px; }
-.pr-screw-row { display: flex; flex-direction: column; gap: 3px; }
-.pr-screw-row label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+
+.pr-level-stage {
+  position: relative; width: 100%; height: min(52vh, 410px); min-height: 290px;
+  border-radius: 10px; overflow: hidden; border: 1px solid #2a3950;
+  background: radial-gradient(circle at 50% 35%, rgba(30, 41, 59, 0.85), rgba(10, 15, 28, 0.94));
+}
+#pr-level-3d-mount { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pr-level-3d-mount canvas { display: block; width: 100%; height: 100%; }
+.pr-level-orbit-hint {
+  position: absolute; top: 8px; left: 10px; pointer-events: none;
+  padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 500;
+  background: rgba(15, 23, 42, 0.65); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.pr-level-warn {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  max-width: 90%; padding: 6px 12px; border-radius: 99px; pointer-events: none;
+  background: rgba(127, 29, 29, 0.92); border: 1px solid #f87171; color: #fee2e2;
+  font-size: 11.5px; font-weight: 600; text-align: center;
+}
+.pr-level-warn[hidden] { display: none; }
+
 .pr-level-tip {
-  font-size: 11px; line-height: 1.45; color: #fde68a;
+  font-size: 11.5px; line-height: 1.45; color: #fde68a;
   background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.28);
   border-radius: 8px; padding: 8px 10px;
 }
+.pr-level-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pr-level-views { display: inline-flex; gap: 6px; }
+.pr-view-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid var(--border-strong); background: #1e293b; color: var(--text-secondary);
+  font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.pr-view-btn:hover { background: #263449; color: #fff; }
+.pr-view-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--c-blue); color: #e0f2fe; }
+.pr-view-btn kbd {
+  padding: 0 5px; border-radius: 4px; font-family: inherit; font-size: 10px; font-weight: 800;
+  background: rgba(15, 23, 42, 0.65); color: var(--c-amber); border: 1px solid rgba(251, 191, 36, 0.4);
+}
 .pr-level-actions { display: flex; gap: 8px; }
+.pr-level-actions .pr-btn { width: auto; padding: 7px 14px; }
 
 /* ===== OVERLAY VISÃO DA OCULAR & LCD DIGITAL (CANTO SUPERIOR ESQUERDO) ===== */
 .pr-ocular-overlay { position: absolute; inset: 0; z-index: 12; pointer-events: none; }

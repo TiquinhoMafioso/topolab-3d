@@ -147,3 +147,78 @@ export function playPageFlipSound() {
     // Silencioso
   }
 }
+
+/**
+ * Clique mecânico curto da trava/alavanca das pernas do tripé (Passo 1).
+ */
+export function playLatchSound(unlocked = true) {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(unlocked ? 540 : 340, now);
+    osc.frequency.exponentialRampToValueAtTime(unlocked ? 220 : 620, now + 0.065);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } catch {
+    // Silencioso
+  }
+}
+
+/**
+ * Clique tátil bem discreto da rosca ao girar os parafusos calantes (Passo 2).
+ */
+export function playScrewTickSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(920 + Math.random() * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(360, now + 0.028);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.036);
+  } catch {
+    // Silencioso
+  }
+}
+
+/**
+ * Batente mecânico discreto quando o parafuso calante atinge o fim de curso da rosca.
+ */
+export function playEndStopSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(175, now);
+    osc.frequency.exponentialRampToValueAtTime(85, now + 0.045);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  } catch {
+    // Silencioso
+  }
+}

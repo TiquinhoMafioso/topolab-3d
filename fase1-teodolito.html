@@ -300,49 +300,35 @@
         <kbd>C</kbd> <span>Caderneta</span>
       </button>
 
-      <!-- OVERLAY DE NIVELAMENTO DA BOLHA -->
+      <!-- OVERLAY 3D DE NIVELAMENTO UNIFICADO (PERNAS + PARAFUSOS CALANTES) -->
       <div class="pr-overlay-center" id="pr-level-overlay" hidden>
         <div class="pr-level-card">
           <div class="pr-level-head">
-            <h3>Nivelamento da Base do Teodolito</h3>
-            <span class="pr-level-status" id="pr-level-status">Ajuste os parafusos</span>
+            <h3>Nivelamento do Teodolito</h3>
+            <span class="pr-level-status" id="pr-level-status">Centralize a bolha no anel</span>
           </div>
 
-          <div class="slider-row">
-            <div class="slider-header">
-              <label for="pr-slider-hi" class="lbl-rose">Altura das Pernas do Tripé</label>
-              <output id="pr-val-hi">1.50 m</output>
-            </div>
-            <input type="range" id="pr-slider-hi" class="rng-rose" min="1.30" max="1.75" step="0.01" value="1.50" />
-          </div>
-
-          <div class="pr-level-grid">
-            <canvas id="pr-bubble-canvas" width="180" height="180" aria-label="Nível de bolha"></canvas>
-            <div class="pr-screws">
-              <div class="pr-screw-row">
-                <label for="pr-p1"><span>Parafuso Calante P1 (esq.)</span><output id="pr-v1">+0</output></label>
-                <input type="range" id="pr-p1" class="rng-amber" min="-1" max="1" step="0.01" value="0" />
-              </div>
-              <div class="pr-screw-row">
-                <label for="pr-p2"><span>Parafuso Calante P2 (dir.)</span><output id="pr-v2">+0</output></label>
-                <input type="range" id="pr-p2" class="rng-amber" min="-1" max="1" step="0.01" value="0" />
-              </div>
-              <div class="pr-screw-row">
-                <label for="pr-p3"><span>Parafuso Calante P3 (topo)</span><output id="pr-v3">+0</output></label>
-                <input type="range" id="pr-p3" class="rng-emerald" min="-1" max="1" step="0.01" value="0" />
-              </div>
-            </div>
+          <div class="pr-level-stage">
+            <div id="pr-level-3d-mount"></div>
+            <div class="pr-level-orbit-hint">Arraste o fundo: Orbitar | Scroll: Zoom | Arraste pernas (↕) e parafusos (↔) | Espaço: Topo / Lateral</div>
+            <div class="pr-level-warn" id="pr-level-warn" hidden></div>
           </div>
 
           <div class="pr-level-tip">
-            <strong>Dica real de campo:</strong> gire <b>P1</b> e <b>P2</b> em sentidos opostos para centralizar a bolha no eixo horizontal; depois ajuste <b>P3</b> para trazê-la ao círculo verde central e estabilize por 0,5 s.
+            <strong>Dica de campo:</strong> <span id="pr-level-tip-text"></span>
           </div>
 
-          <div class="pr-level-actions">
-            <button type="button" class="pr-btn" id="btn-pr-cancel-level">Cancelar</button>
-            <button type="button" class="pr-btn pr-btn-emerald" id="btn-pr-confirm-level" disabled>
-              Confirmar Nivelamento
-            </button>
+          <div class="pr-level-footer">
+            <div class="pr-level-views" role="group" aria-label="Câmera de inspeção">
+              <button type="button" class="pr-view-btn active" id="btn-lvl-adjust"><kbd>1</kbd> Ajustar Aparelho</button>
+              <button type="button" class="pr-view-btn" id="btn-lvl-inspect"><kbd>2</kbd> Observar Nível</button>
+            </div>
+            <div class="pr-level-actions">
+              <button type="button" class="pr-btn" id="btn-pr-cancel-level">Cancelar</button>
+              <button type="button" class="pr-btn pr-btn-emerald" id="btn-pr-confirm-level" disabled>
+                Confirmar Nivelamento
+              </button>
+            </div>
           </div>
         </div>
       </div>

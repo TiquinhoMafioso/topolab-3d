@@ -1,106 +1,345 @@
+import { Tribrach3D, LEG_DIRS } from './tribrach3d.js';
+import { playLatchSound, playScrewTickSound, playEndStopSound } from './paperAudio.js';
+
 /**
- * PracticeLeveling — Minigame 2D interativo de nivelamento do teodolito (Etapa 2).
- * Simula um nível de bolha esférico/tubular acionado por 3 parafusos calantes (P1, P2, P3):
- * - Girar P1 e P2 em sentidos opostos desloca a bolha no eixo horizontal (X);
- * - Girar P3 corrige o eixo perpendicular (Y).
- * Exige manter a bolha dentro do círculo central verde por 0,5 s para liberar confirmação.
+ * PracticeLeveling — Controlador unificado do nivelamento 3D (Fase 01):
+ * - Pernas telescópicas (ajuste grosseiro, atualiza hᵢ oculto) e 3 parafusos calantes
+ *   (ajuste fino com curso limitado) disponíveis simultaneamente desde o início.
+ * - Scroll = APENAS zoom da câmera; arraste travado na peça (activeDrag) até pointerup.
+ * - Conclusão: bolha centralizada por 0,6 s E todas as 3 pernas travadas.
  */
 
-export class PracticeLeveling {
-  constructor(canvas, els, onStatusChange) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.els = els; // { p1, p2, p3, v1, v2, v3, statusBadge, btnConfirm }
-    this.onStatusChange = onStatusChange;
+const FIELD_TIP =
+  'Use as pernas do tripé para aproximar a bolha e os parafusos calantes para centralizar. Lembre-se de travar todas as pernas.';
 
-    this.offsetX = 0.45;
-    this.offsetY = -0.35;
-    this.p1 = 0;
-    this.p2 = 0;
-    this.p3 = 0;
+const LEG_GAIN = 0.72;
+const SCREW_GAIN = 0.24;
+const FINE_TOL = 0.105;
+const HOLD_REQUIRED_MS = 600;
+
+export class PracticeLeveling {
+  constructor(mountEl, els, callbacks) {
+    this.els = els;
+    this.callbacks = callbacks || {}; // { onHiChange }
+    this.tribrach = new Tribrach3D(mountEl);
+
+    this.viewMode = 'adjust';
+    this.active = false;
+    this.baseHi = 1.5;
+    this.initTilt = { x: 0.72, z: -0.45 };
+    this.legHeights = [0, 0, 0];
+    this.legUnlocked = [false, false, false];
+    this.screwHeights = [0, 0, 0];
+    this.screwTickAccum = [0, 0, 0];
+    this.screwAtLimit = [false, false, false];
 
     this.holdMs = 0;
-    this.requiredHoldMs = 500;
     this.isLeveled = false;
-    this.active = false;
+    this.activeDrag = null;
+    this.warnTimer = null;
     this.lastTime = performance.now();
     this._raf = null;
 
-    this._bindControls();
+    this._bindEvents();
   }
 
-  resetRandom() {
-    // Gera um desalinhamento aleatório garantidamente solucionável dentro dos sliders [-1..1]
-    const ang = Math.random() * Math.PI * 2;
-    const rad = 0.36 + Math.random() * 0.32;
-    this.offsetX = Math.cos(ang) * rad;
-    this.offsetY = Math.sin(ang) * rad;
-    this.p1 = 0;
-    this.p2 = 0;
-    this.p3 = 0;
+  /**
+   * Sorteia um estado inicial completo por estação (orientação 0..2π, pernas desiguais,
+   * parafusos ±35% e desnível garantindo desafio real impossível só nos parafusos e 100% solucionável).
+   */
+  randomizeInitialState(baseHi = 1.5) {
+    this.baseHi = baseHi;
+    const rand = (min, max) => min + Math.random() * (max - min);
+
+    let accepted = false;
+    for (let tries = 0; tries < 90; tries++) {
+      const gAng = rand(0, Math.PI * 2);
+      const gMag = rand(0.32, 0.72); // sempre dentro da folga segura das pernas (inraio ~1,06)
+      const gx = Math.cos(gAng) * gMag;
+      const gz = Math.sin(gAng) * gMag;
+      const legs = [rand(-0.55, 0.55), rand(-0.55, 0.55), rand(-0.55, 0.55)];
+      const screws = [rand(-0.35, 0.35), rand(-0.35, 0.35), rand(-0.35, 0.35)];
+
+      // Exige diferença visível entre as pernas e garante que só os parafusos (alcance máx 0,48) não bastem
+      const legSpread = Math.max(...legs) - Math.min(...legs);
+      if (legSpread < 0.28) continue;
+
+      let lx = gx;
+      let lz = gz;
+      let sx = 0;
+      let sz = 0;
+      for (let i = 0; i < 3; i++) {
+        lx += LEG_DIRS[i].x * legs[i] * LEG_GAIN;
+        lz += LEG_DIRS[i].z * legs[i] * LEG_GAIN;
+        sx += LEG_DIRS[i].x * screws[i] * SCREW_GAIN;
+        sz += LEG_DIRS[i].z * screws[i] * SCREW_GAIN;
+      }
+      const legTiltMag = Math.hypot(lx, lz);
+      const bubbleMag = Math.hypot(lx + sx, lz + sz);
+
+      if (legTiltMag >= 0.68 && legTiltMag <= 1.12 && bubbleMag >= 0.66 && bubbleMag <= 1.18) {
+        this.initTilt = { x: gx, z: gz };
+        this.legHeights = legs;
+        this.screwHeights = screws;
+        accepted = true;
+        break;
+      }
+    }
+
+    if (!accepted) {
+      const ang = rand(0, Math.PI * 2);
+      this.initTilt = { x: Math.cos(ang) * 0.62, z: Math.sin(ang) * 0.62 };
+      this.legHeights = [-0.32, 0.26, -0.14];
+      this.screwHeights = [rand(-0.3, 0.3), rand(-0.3, 0.3), rand(-0.3, 0.3)];
+    }
+
+    this.legUnlocked = [false, false, false];
+    this.screwTickAccum = [0, 0, 0];
+    this.screwAtLimit = [false, false, false];
     this.holdMs = 0;
     this.isLeveled = false;
 
-    this.els.p1.value = '0';
-    this.els.p2.value = '0';
-    this.els.p3.value = '0';
-    this._updateLabels();
-    this._notify(false);
-    this.render();
+    // Rotação inicial aleatória (0..2π) para nunca repetir a orientação visual do tripé
+    this.tribrach.setInitialYaw(rand(0, Math.PI * 2));
+    this.els.tipText.textContent = FIELD_TIP;
+    this.setViewMode('adjust', true, true);
+    this._hideWarn();
+    this._updateHiddenHi();
+    this._applyPhysics();
+    this._syncUI();
   }
 
   start() {
     this.active = true;
+    this.tribrach.resize();
     this.lastTime = performance.now();
     if (!this._raf) this._loop();
   }
 
   stop() {
     this.active = false;
+    this.activeDrag = null;
     if (this._raf) {
       cancelAnimationFrame(this._raf);
       this._raf = null;
     }
   }
 
-  _bindControls() {
-    const sync = () => {
-      this.p1 = Number(this.els.p1.value);
-      this.p2 = Number(this.els.p2.value);
-      this.p3 = Number(this.els.p3.value);
-      this._updateLabels();
-      this.render();
-    };
-    this.els.p1.addEventListener('input', sync);
-    this.els.p2.addEventListener('input', sync);
-    this.els.p3.addEventListener('input', sync);
+  setViewMode(mode, resetYaw = false, immediate = false) {
+    this.viewMode = mode;
+    this.tribrach.animateToPreset(mode, resetYaw, immediate);
+    this.els.btnViewAdjust.classList.toggle('active', mode === 'adjust');
+    this.els.btnViewInspect.classList.toggle('active', mode === 'inspect');
   }
 
-  _updateLabels() {
-    const fmt = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}`;
-    this.els.v1.textContent = fmt(this.p1);
-    this.els.v2.textContent = fmt(this.p2);
-    this.els.v3.textContent = fmt(this.p3);
+  toggleViewMode() {
+    this.setViewMode(this.viewMode === 'adjust' ? 'inspect' : 'adjust');
   }
 
-  /**
-   * Calcula posição normalizada (bx, by) da bolha a partir dos 3 parafusos calantes a 120°.
-   */
-  getBubblePos() {
-    const bx = this.offsetX + (this.p2 - this.p1) * 0.65;
-    const by = this.offsetY + this.p3 * 0.72 - (this.p1 + this.p2) * 0.25;
-    const r = Math.hypot(bx, by);
-    if (r > 0.92) {
-      return { bx: (bx / r) * 0.92, by: (by / r) * 0.92, dist: r };
+  _showWarn(msg) {
+    this.els.warnText.textContent = msg;
+    this.els.warnText.hidden = false;
+    clearTimeout(this.warnTimer);
+    this.warnTimer = setTimeout(() => this._hideWarn(), 3000);
+  }
+
+  _hideWarn() {
+    this.els.warnText.hidden = true;
+  }
+
+  _computeTilt() {
+    let lx = this.initTilt.x;
+    let lz = this.initTilt.z;
+    let sx = 0;
+    let sz = 0;
+    for (let i = 0; i < 3; i++) {
+      lx += LEG_DIRS[i].x * this.legHeights[i] * LEG_GAIN;
+      lz += LEG_DIRS[i].z * this.legHeights[i] * LEG_GAIN;
+      sx += LEG_DIRS[i].x * this.screwHeights[i] * SCREW_GAIN;
+      sz += LEG_DIRS[i].z * this.screwHeights[i] * SCREW_GAIN;
     }
-    return { bx, by, dist: r };
+    const bx = lx + sx;
+    const bz = lz + sz;
+    return {
+      legTilt: { x: lx, z: lz },
+      screwTilt: { x: sx, z: sz },
+      bubble: { x: bx, z: bz },
+      dist: Math.hypot(bx, bz),
+    };
   }
 
-  _notify(ok) {
-    this.els.btnConfirm.disabled = !ok;
-    this.els.statusBadge.classList.toggle('is-ok', ok);
-    this.els.statusBadge.textContent = ok ? 'Bolha Nivelada ✓' : 'Ajuste os parafusos';
-    if (this.onStatusChange) this.onStatusChange(ok);
+  _updateHiddenHi() {
+    const meanLeg = (this.legHeights[0] + this.legHeights[1] + this.legHeights[2]) / 3;
+    const raw = Math.max(1.28, Math.min(1.72, this.baseHi + meanLeg * 0.14));
+    if (this.callbacks.onHiChange) this.callbacks.onHiChange(Math.round(raw * 100) / 100);
+  }
+
+  _applyPhysics() {
+    const t = this._computeTilt();
+    const anyOpen = this.legUnlocked.some(Boolean);
+    const lockedOk = !anyOpen && (this.isLeveled || t.dist <= FINE_TOL);
+    this.tribrach.applyState({
+      legHeights: this.legHeights,
+      legUnlocked: this.legUnlocked,
+      screwHeights: this.screwHeights,
+      legTilt: t.legTilt,
+      screwTilt: t.screwTilt,
+      bubble: t.bubble,
+      lockedOk,
+    });
+    return t;
+  }
+
+  _syncUI() {
+    const t = this._computeTilt();
+    const anyOpen = this.legUnlocked.some(Boolean);
+    const centered = t.dist <= FINE_TOL;
+
+    this.els.btnConfirm.disabled = !(this.isLeveled && !anyOpen);
+    this.els.statusBadge.classList.toggle('is-ok', this.isLeveled && !anyOpen);
+
+    if (this.isLeveled && !anyOpen) {
+      this.els.statusBadge.textContent = 'Bolha Nivelada ✓';
+    } else if (centered && anyOpen) {
+      this.els.statusBadge.textContent = 'Trave as pernas do tripé';
+    } else if (this.holdMs > 0) {
+      this.els.statusBadge.textContent = `Estabilizando... ${Math.round((this.holdMs / HOLD_REQUIRED_MS) * 100)}%`;
+    } else if (anyOpen) {
+      this.els.statusBadge.textContent = 'Perna destravada (arraste ↕)';
+    } else {
+      this.els.statusBadge.textContent = 'Centralize a bolha no anel';
+    }
+  }
+
+  _adjustLeg(idx, delta) {
+    this.legHeights[idx] = Math.max(-1, Math.min(1, this.legHeights[idx] + delta));
+    this._updateHiddenHi();
+    this._applyPhysics();
+    this._syncUI();
+  }
+
+  _adjustScrew(idx, delta) {
+    const prev = this.screwHeights[idx];
+    const next = Math.max(-1, Math.min(1, prev + delta));
+    if (next === prev) {
+      if (!this.screwAtLimit[idx]) {
+        this.screwAtLimit[idx] = true;
+        playEndStopSound();
+        this._showWarn('Fim de curso da rosca! Ajuste as pernas do tripé ou os outros parafusos.');
+      }
+      return;
+    }
+    this.screwAtLimit[idx] = false;
+    this.screwHeights[idx] = next;
+    this.screwTickAccum[idx] += Math.abs(next - prev);
+    if (this.screwTickAccum[idx] >= 0.065) {
+      this.screwTickAccum[idx] = 0;
+      playScrewTickSound();
+    }
+    this._applyPhysics();
+    this._syncUI();
+  }
+
+  _bindEvents() {
+    const dom = this.tribrach.renderer.domElement;
+
+    this.els.btnViewAdjust.addEventListener('click', () => this.setViewMode('adjust'));
+    this.els.btnViewInspect.addEventListener('click', () => this.setViewMode('inspect'));
+
+    window.addEventListener('keydown', (e) => {
+      if (!this.active) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') { e.preventDefault(); this.toggleViewMode(); }
+      else if (e.key === '1') { e.preventDefault(); this.setViewMode('adjust'); }
+      else if (e.key === '2') { e.preventDefault(); this.setViewMode('inspect'); }
+    });
+
+    dom.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !this.active) return;
+      const hit = this.tribrach.raycast(e.clientX, e.clientY);
+
+      if (hit && hit.part === 'latch') {
+        this.legUnlocked[hit.idx] = !this.legUnlocked[hit.idx];
+        playLatchSound(this.legUnlocked[hit.idx]);
+        this._hideWarn();
+        this._applyPhysics();
+        this._syncUI();
+        return;
+      }
+
+      if (hit && hit.part === 'leg') {
+        if (!this.legUnlocked[hit.idx]) {
+          this._showWarn('Clique na trava da perna para destravá-la antes de arrastar.');
+          return;
+        }
+        this.activeDrag = { type: 'leg', idx: hit.idx, y: e.clientY, pointerId: e.pointerId };
+        dom.setPointerCapture(e.pointerId);
+        dom.style.cursor = 'ns-resize';
+        return;
+      }
+
+      if (hit && hit.part === 'screw') {
+        this.activeDrag = { type: 'screw', idx: hit.idx, x: e.clientX, pointerId: e.pointerId };
+        dom.setPointerCapture(e.pointerId);
+        dom.style.cursor = 'ew-resize';
+        return;
+      }
+
+      // Fundo vazio -> órbita 3D livre
+      this.tribrach.cancelCameraAnim();
+      this.activeDrag = { type: 'orbit', x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+      dom.setPointerCapture(e.pointerId);
+      dom.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!this.active) return;
+      if (!this.activeDrag) {
+        if (e.target !== dom) return;
+        const hit = this.tribrach.raycast(e.clientX, e.clientY);
+        this.tribrach.setHighlight(hit);
+        if (!hit) dom.style.cursor = 'grab';
+        else if (hit.part === 'latch') dom.style.cursor = 'pointer';
+        else if (hit.part === 'leg') dom.style.cursor = this.legUnlocked[hit.idx] ? 'ns-resize' : 'not-allowed';
+        else if (hit.part === 'screw') dom.style.cursor = 'ew-resize';
+        return;
+      }
+
+      if (this.activeDrag.type === 'orbit') {
+        const dx = e.clientX - this.activeDrag.x;
+        const dy = e.clientY - this.activeDrag.y;
+        this.activeDrag.x = e.clientX;
+        this.activeDrag.y = e.clientY;
+        this.tribrach.orbitBy(-dx * 0.0085, -dy * 0.0075);
+      } else if (this.activeDrag.type === 'leg') {
+        const dy = this.activeDrag.y - e.clientY; // cima = subir perna
+        this.activeDrag.y = e.clientY;
+        this._adjustLeg(this.activeDrag.idx, dy * 0.0065);
+      } else if (this.activeDrag.type === 'screw') {
+        const dx = e.clientX - this.activeDrag.x;
+        this.activeDrag.x = e.clientX;
+        this._adjustScrew(this.activeDrag.idx, dx * 0.006);
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!this.activeDrag) return;
+      const pid = this.activeDrag.pointerId;
+      this.activeDrag = null;
+      this.screwAtLimit.fill(false);
+      dom.style.cursor = 'grab';
+      if (pid !== undefined && dom.hasPointerCapture(pid)) dom.releasePointerCapture(pid);
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    // Scroll = EXCLUSIVAMENTE zoom da câmera 3D, independente de onde o cursor esteja
+    dom.addEventListener('wheel', (e) => {
+      if (!this.active) return;
+      e.preventDefault();
+      this.tribrach.zoomBy(e.deltaY * 0.004);
+    }, { passive: false });
   }
 
   _loop() {
@@ -109,108 +348,22 @@ export class PracticeLeveling {
       return;
     }
     const now = performance.now();
-    const dt = Math.min(80, now - this.lastTime);
+    const dtMs = Math.min(80, now - this.lastTime);
     this.lastTime = now;
 
-    const { dist } = this.getBubblePos();
-    const insideTarget = dist <= 0.13;
-
-    if (insideTarget) {
-      this.holdMs = Math.min(this.requiredHoldMs, this.holdMs + dt);
-      if (this.holdMs >= this.requiredHoldMs && !this.isLeveled) {
-        this.isLeveled = true;
-        this._notify(true);
-      }
+    const { dist } = this._computeTilt();
+    const anyOpen = this.legUnlocked.some(Boolean);
+    if (dist <= FINE_TOL && !anyOpen) {
+      this.holdMs = Math.min(HOLD_REQUIRED_MS, this.holdMs + dtMs);
+      if (this.holdMs >= HOLD_REQUIRED_MS) this.isLeveled = true;
     } else {
-      this.holdMs = Math.max(0, this.holdMs - dt * 2.5);
-      if (this.isLeveled) {
-        this.isLeveled = false;
-        this._notify(false);
-      }
+      this.holdMs = Math.max(0, this.holdMs - dtMs * 2.2);
+      this.isLeveled = false;
     }
 
-    this.render();
+    this._applyPhysics();
+    this._syncUI();
+    this.tribrach.render(dtMs / 1000);
     this._raf = requestAnimationFrame(() => this._loop());
-  }
-
-  render() {
-    const ctx = this.ctx;
-    const W = this.canvas.width;
-    const H = this.canvas.height;
-    const cx = W / 2;
-    const cy = H / 2;
-    const R = W * 0.43;
-
-    ctx.clearRect(0, 0, W, H);
-
-    // Fundo líquido esverdeado do nível esférico
-    const bg = ctx.createRadialGradient(cx - 12, cy - 14, 10, cx, cy, R);
-    bg.addColorStop(0, '#1e3a2f');
-    bg.addColorStop(0.75, '#12261e');
-    bg.addColorStop(1, '#0a1712');
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Eixos de referência (X: P1-P2, Y: P3)
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
-    ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
-    ctx.stroke();
-
-    // Anel intermediário e círculo alvo central verde
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.55, 0, Math.PI * 2);
-    ctx.stroke();
-
-    const targetR = R * 0.22;
-    ctx.strokeStyle = this.isLeveled ? '#10b981' : 'rgba(52, 211, 153, 0.65)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, targetR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Arco de progresso dos 0,5 s de estabilização
-    if (this.holdMs > 0) {
-      const frac = this.holdMs / this.requiredHoldMs;
-      ctx.strokeStyle = '#34d399';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(cx, cy, targetR + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
-      ctx.stroke();
-    }
-
-    // Bolha luminosa
-    const { bx, by, dist } = this.getBubblePos();
-    const px = cx + bx * (R - 14);
-    const py = cy - by * (R - 14);
-    const bR = 13;
-
-    const inZone = dist <= 0.13;
-    const bubGrad = ctx.createRadialGradient(px - 4, py - 4, 2, px, py, bR);
-    bubGrad.addColorStop(0, '#fef9c3');
-    bubGrad.addColorStop(0.55, inZone ? '#34d399' : '#fbbf24');
-    bubGrad.addColorStop(1, inZone ? '#059669' : '#d97706');
-
-    ctx.fillStyle = bubGrad;
-    ctx.beginPath();
-    ctx.arc(px, py, bR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Posição dos 3 parafusos calantes na borda (P1, P2, P3)
-    ctx.font = '700 10px "Inter", "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('P3', cx, 11);
-    ctx.fillText('P1', 16, H - 18);
-    ctx.fillText('P2', W - 16, H - 18);
   }
 }

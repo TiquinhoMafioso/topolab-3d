@@ -162,7 +162,7 @@ export class PracticeScene {
       return { ok: false, reason: 'Aproxime-se um pouco mais para dentro do pátio para abrir o tripé.' };
     }
     this.station = { x, z };
-    this.hi = 1.5;
+    this.hi = Math.round((1.35 + Math.random() * 0.27) * 100) / 100;
     this._updateTheodolitePose();
     this.theo.group.visible = true;
 

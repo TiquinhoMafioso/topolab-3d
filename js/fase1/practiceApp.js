@@ -43,9 +43,10 @@ export function initPracticeMode() {
     tapeMenu: $('pr-tape-menu'), btnTapeHi: $('btn-pr-tape-hi'), btnTapeD: $('btn-pr-tape-d'), btnTapeCancel: $('btn-pr-tape-cancel'),
     tapeBadge: $('pr-tape-badge'), tapeBadgeLabel: $('pr-tape-badge-label'), tapeBadgeVal: $('pr-tape-badge-val'),
     btnJotTape: $('btn-pr-jot-tape'), btnJotOcular: $('btn-pr-jot-ocular'), toast: $('pr-toast'),
-    levelOverlay: $('pr-level-overlay'), sliderHi: $('pr-slider-hi'), valHi: $('pr-val-hi'), bubbleCanvas: $('pr-bubble-canvas'),
-    p1: $('pr-p1'), p2: $('pr-p2'), p3: $('pr-p3'), v1: $('pr-v1'), v2: $('pr-v2'), v3: $('pr-v3'),
-    levelStatus: $('pr-level-status'), btnConfirmLevel: $('btn-pr-confirm-level'), btnCancelLevel: $('btn-pr-cancel-level'),
+    levelOverlay: $('pr-level-overlay'), levelMount: $('pr-level-3d-mount'),
+    levelStatus: $('pr-level-status'), levelWarn: $('pr-level-warn'), levelTipText: $('pr-level-tip-text'),
+    btnLvlAdjust: $('btn-lvl-adjust'), btnLvlInspect: $('btn-lvl-inspect'),
+    btnConfirmLevel: $('btn-pr-confirm-level'), btnCancelLevel: $('btn-pr-cancel-level'),
     ocularOverlay: $('pr-ocular-overlay'), lcdZ: $('pr-lcd-z'), lcdZDms: $('pr-lcd-z-dms'), lcdHz: $('pr-lcd-hz'),
     lcdZoom: $('pr-lcd-zoom'), sliderZoom: $('pr-slider-zoom'), valZoom: $('pr-val-zoom'), btnExitOcular: $('btn-pr-exit-ocular'),
   };
@@ -116,6 +117,7 @@ export function initPracticeMode() {
       if (!res.ok) { showToast(res.reason); return; }
       st.leveled = false;
       st.ocularAimInitialized = false;
+      leveling.randomizeInitialState(scene.hi);
       showToast('Tripé montado! Pressione [E] para nivelar o teodolito.');
       renderPrompts();
     } else if (act === 'level') {
@@ -123,7 +125,6 @@ export function initPracticeMode() {
       scene.setTapeMode('none');
       scene.setMode('level');
       ui.levelOverlay.hidden = false;
-      leveling.resetRandom();
       leveling.start();
       renderPrompts();
     } else if (act === 'ocular') {
@@ -161,8 +162,6 @@ export function initPracticeMode() {
     st.leveled = false;
     st.tapeMenuOpen = false;
     st.ocularAimInitialized = false;
-    ui.sliderHi.value = '1.50';
-    ui.valHi.textContent = '1.50 m';
     ui.levelOverlay.hidden = true;
     ui.ocularOverlay.hidden = true;
     ui.tapeBadge.hidden = true;
@@ -205,9 +204,12 @@ export function initPracticeMode() {
       },
     });
 
-    leveling = new PracticeLeveling(ui.bubbleCanvas, {
-      p1: ui.p1, p2: ui.p2, p3: ui.p3, v1: ui.v1, v2: ui.v2, v3: ui.v3,
-      statusBadge: ui.levelStatus, btnConfirm: ui.btnConfirmLevel,
+    leveling = new PracticeLeveling(ui.levelMount, {
+      statusBadge: ui.levelStatus, warnText: ui.levelWarn, tipText: ui.levelTipText,
+      btnViewAdjust: ui.btnLvlAdjust, btnViewInspect: ui.btnLvlInspect,
+      btnConfirm: ui.btnConfirmLevel,
+    }, {
+      onHiChange: (actualHi) => scene.setInstrumentHeight(actualHi),
     });
 
     notebook = new PracticeNotebook({
@@ -266,11 +268,6 @@ export function initPracticeMode() {
     renderPrompts();
   });
 
-  ui.sliderHi.addEventListener('input', (e) => {
-    const val = Number(e.target.value);
-    ui.valHi.textContent = `${val.toFixed(2)} m`;
-    if (scene) scene.setInstrumentHeight(val);
-  });
   ui.btnConfirmLevel.addEventListener('click', () => {
     st.leveled = true;
     leveling.stop();

@@ -64,6 +64,22 @@ export function buildPracticeCourtyard(scene, textures, obstacles) {
   bench.rotation.y = 0.3;
   scene.add(bench);
 
+  // Marco de referência na base da fachada (0, 0, 0) alinhado sob o prisma vermelho do topo
+  const basePlate = addMesh(
+    scene,
+    new THREE.RingGeometry(0.18, 0.56, 20),
+    new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }),
+    0, 0.11, 0
+  );
+  basePlate.rotation.x = -Math.PI / 2;
+  const baseCenter = addMesh(
+    scene,
+    new THREE.CircleGeometry(0.18, 16),
+    new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }),
+    0, 0.115, 0
+  );
+  baseCenter.rotation.x = -Math.PI / 2;
+
   const buildingGroup = new THREE.Group();
   scene.add(buildingGroup);
   return buildingGroup;

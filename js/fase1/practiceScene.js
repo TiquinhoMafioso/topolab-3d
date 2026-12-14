@@ -9,20 +9,13 @@ import {
   buildPracticeTheodolite,
   buildPracticeMarkersAndTapes,
 } from './practiceProps.js';
+import { PracticePlayer } from './practicePlayer.js';
 
 /**
- * PracticeScene — Cena 3D em Three.js para o Modo Prática de Campo (Fase 01).
- * Gerencia o pátio com prédio alvo oculto (12..45 m), validação de visada com obstáculos,
- * trenas animadas (hᵢ e D) e alternância entre visão externa e Visão da Ocular livre (Hz / Z / Zoom).
+ * PracticeScene — Cena 3D em 3ª pessoa para o Modo Prática de Campo (Fase 01).
+ * Personagem caminhando livremente pelo pátio com câmera orbital suave, instalação livre
+ * do tripé (sem avisos de árvores), trena física acompanhando o jogador e Visão da Ocular.
  */
-
-function distPointToSeg2D(px, pz, ax, az, bx, bz) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const lenSq = dx * dx + dz * dz || 1;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / lenSq));
-  return { dist: Math.hypot(px - (ax + t * dx), pz - (az + t * dz)), t };
-}
 
 export class PracticeScene {
   constructor(mountEl, callbacks) {
@@ -30,24 +23,32 @@ export class PracticeScene {
     this.callbacks = callbacks;
 
     this.active = false;
-    this.step = 1;
+    this.mode = 'walk';
     this.targetH = 24;
     this.station = null;
     this.hi = 1.5;
-
+    this.tapeMode = 'none';
+    this.camYaw = -Math.PI / 2;
+    this.camPitch = 0.34;
+    this.camDist = 9.8;
+    this.camPos = new THREE.Vector3(-44, 5, 2);
+    this.camLook = new THREE.Vector3(-34, 1.5, 2);
+    this.dragState = null;
     this.hzDeg = 90;
     this.zenithDeg = 88;
     this.zoom = 1.5;
-    this.ocularDrag = null;
-
-    this.tapeHiProg = 0;
-    this.tapeDProg = 0;
-    this.tapeHiTarget = 0;
-    this.tapeDTarget = 0;
+    this.keys = new Set();
+    this.shiftDown = false;
+    this.lastTime = performance.now();
+    this._lastNear = false;
 
     this.obstacles = [
-      { x: -19, z: 5.5, r: 2.7, kind: 'tree' },
-      { x: -33, z: -6.5, r: 2.8, kind: 'tree' },
+      { x: -19, z: 5.5, r: 0.72, kind: 'tree' },
+      { x: -33, z: -6.5, r: 0.72, kind: 'tree' },
+    ];
+    this.staticBoxes = [
+      { minX: -0.1, maxX: 13.5, minZ: -4.7, maxZ: 4.7 }, // Prédio
+      { minX: -15.3, maxX: -12.7, minZ: -8.3, maxZ: -6.7 }, // Banco
     ];
 
     this.biome = getBiome('campus');
@@ -57,7 +58,8 @@ export class PracticeScene {
     this.buildingGroup = buildPracticeCourtyard(this.scene, this.textures, this.obstacles);
     this.theo = buildPracticeTheodolite(this.scene);
     Object.assign(this, buildPracticeMarkersAndTapes(this.scene));
-    this._bindEvents();
+    this.player = new PracticePlayer(this.scene);
+    this._bindPointerEvents();
 
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.mountEl);
@@ -68,16 +70,11 @@ export class PracticeScene {
   _initThree() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.biome.fogHex);
-    this.scene.fog = new THREE.Fog(this.biome.fogHex, 75, 210);
+    this.scene.fog = new THREE.Fog(this.biome.fogHex, 80, 220);
 
     const w = this.mountEl.clientWidth || 800;
-    const h = this.mountEl.clientHeight || 460;
-    this.width = w;
-    this.height = h;
-
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.3, 300);
-    this.camera.position.set(-46, 26, 36);
-    this.camera.lookAt(-12, 8, 0);
+    const h = this.mountEl.clientHeight || 500;
+    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.25, 300);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -94,67 +91,107 @@ export class PracticeScene {
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { near: 10, far: 200, left: -75, right: 35, top: 65, bottom: -30 });
     this.scene.add(sun);
-
     this.scene.add(buildSkyDome(this.biome));
-    this.raycaster = new THREE.Raycaster();
-    this.pointerNDC = new THREE.Vector2();
-    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   }
 
   setupExercise(targetH) {
     this.targetH = targetH;
     this.station = null;
     this.hi = 1.5;
-    this.tapeHiProg = this.tapeHiTarget = 0;
-    this.tapeDProg = this.tapeDTarget = 0;
-    this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
+    this.tapeMode = 'none';
+    this.mode = 'walk';
     this.theo.group.visible = false;
-
+    this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
+    this.hoverRing.visible = this.previewSight.visible = false;
+    this.keys.clear();
+    this.player.reset(-36, 2);
+    this.player.setVisible(true);
+    this.camYaw = -Math.PI / 2;
+    this.camPitch = 0.34;
+    this.camPos.set(-45.5, 5.2, 2);
+    this.camLook.set(-36, 1.5, 2);
     buildThemedBuilding(this.buildingGroup, this.biome, this.textures, targetH, 12);
-
-    // Marco prismático vermelho exatamente em (0, targetH, 0) na quina frontal da platibanda
-    addMesh(
-      this.buildingGroup,
-      new THREE.OctahedronGeometry(0.38, 0),
-      new THREE.MeshBasicMaterial({ color: 0xef4444 }),
-      0, targetH, 0
-    );
-    this.setStep(1);
+    addMesh(this.buildingGroup, new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshBasicMaterial({ color: 0xef4444 }), 0, targetH, 0);
+    this.camera.fov = 48;
+    this.camera.updateProjectionMatrix();
+    this._emitProximity(true);
   }
 
-  setStep(step) {
-    this.step = step;
-    this.hoverRing.visible = this.previewSight.visible = false;
+  setActive(isActive) {
+    this.active = isActive;
+    if (!isActive) this.keys.clear();
+    else this.resize();
+  }
 
-    if (step === 4 && this.station) {
+  setMode(mode) {
+    this.mode = mode;
+    this.keys.clear();
+    if (mode === 'ocular' && this.station) {
+      this.player.setVisible(false);
       this.theo.group.visible = false;
       this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
       this._applyOcularCamera();
+      this.renderer.domElement.style.cursor = 'grab';
       return;
     }
 
-    if (this.station) this.theo.group.visible = true;
-    this.camera.fov = 42;
+    this.player.setVisible(true);
+    this.theo.group.visible = Boolean(this.station);
+    this.camera.fov = 48;
     this.camera.updateProjectionMatrix();
-    if (step === 1) {
-      this.camera.position.set(-48, 25, 34);
-      this.camera.lookAt(-12, 9, 0);
-    } else if (this.station) {
-      this.camera.position.set(this.station.x - 12, 9.5, this.station.z + 17);
-      this.camera.lookAt(this.station.x * 0.45, Math.min(12, this.targetH * 0.35), this.station.z * 0.45);
+    this.renderer.domElement.style.cursor = 'default';
+    if (mode === 'level' && this.station) {
+      this.camera.position.set(this.station.x - 4.2, 2.7, this.station.z + 4.2);
+      this.camera.lookAt(this.station.x, this.hi * 0.85, this.station.z);
     }
   }
 
-  setStation(x, z, hi) {
+  installTripodAtPlayer() {
+    const x = this.player.x;
+    const z = this.player.z;
+    if (x > -1.4 || x < -58 || Math.abs(z) > 15.8) {
+      return { ok: false, reason: 'Aproxime-se um pouco mais para dentro do pátio para abrir o tripé.' };
+    }
     this.station = { x, z };
-    this.hi = hi;
+    this.hi = 1.5;
     this._updateTheodolitePose();
     this.theo.group.visible = true;
+
+    // Afasta levemente o jogador do centro do tripé para não ficar sobreposto
+    this.player.x = Math.max(-58.2, x - 1.15);
+    this.player.group.position.set(this.player.x, 0, this.player.z);
+    this._emitProximity(true);
+    return { ok: true, D: Math.hypot(x, z) };
+  }
+
+  pickupTripod() {
+    this.station = null;
+    this.theo.group.visible = false;
+    this.setTapeMode('none');
+    this._emitProximity(true);
   }
 
   setInstrumentHeight(hi) {
     this.hi = hi;
-    if (this.station) this._updateTheodolitePose();
+    if (this.station) {
+      this._updateTheodolitePose();
+      if (this.tapeMode === 'hi') this._updateTapes();
+    }
+  }
+
+  setTapeMode(tapeMode) {
+    this.tapeMode = this.station ? tapeMode : 'none';
+    this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
+    if (this.tapeMode === 'none') this.callbacks.onTapeReading(null);
+    else this._updateTapes();
+  }
+
+  isNearTripod() {
+    return Boolean(this.station) && Math.hypot(this.player.x - this.station.x, this.player.z - this.station.z) <= 3.1;
+  }
+
+  getStationDistance() {
+    return this.station ? Math.hypot(this.station.x, this.station.z) : 0;
   }
 
   _updateTheodolitePose() {
@@ -174,29 +211,56 @@ export class PracticeScene {
     this.theo.group.rotation.y = Math.atan2(-z, -x);
   }
 
-  triggerTapeHi() { this.tapeHiTarget = 1; }
-  triggerTapeD() { this.tapeDTarget = 1; }
+  _updateTapes() {
+    if (!this.station || this.mode !== 'walk') return;
+    if (this.tapeMode === 'hi') {
+      this.tapeHiMesh.scale.set(1, this.hi, 1);
+      this.tapeHiMesh.position.set(this.station.x + 0.34, this.hi / 2, this.station.z + 0.2);
+      this.tapeHiMesh.visible = true;
+      this.callbacks.onTapeReading({ mode: 'hi', value: this.hi, snapped: false });
+      return;
+    }
+
+    if (this.tapeMode === 'D') {
+      const tip = this.player.getTapeAnchor2D();
+      const distToBaseMark = Math.hypot(tip.x, tip.z);
+      const snapped = distToBaseMark <= 1.25;
+      const ex = snapped ? 0 : tip.x;
+      const ez = snapped ? 0 : tip.z;
+      const dx = ex - this.station.x;
+      const dz = ez - this.station.z;
+      const len = Math.max(0.05, Math.hypot(dx, dz));
+      const ang = Math.atan2(dz, dx);
+
+      this.tapeDMesh.scale.set(len, 1, 1);
+      this.tapeDMesh.rotation.y = -ang;
+      this.tapeDMesh.position.set(this.station.x + dx / 2, 0.14, this.station.z + dz / 2);
+      this.tapeDMesh.visible = true;
+      this.callbacks.onTapeReading({ mode: 'D', value: len, snapped });
+    }
+  }
 
   initOcularAim() {
     if (!this.station) return;
     const exactHz = ((Math.atan2(-this.station.x, this.station.z) * 180) / Math.PI + 360) % 360;
-    this.hzDeg = (exactHz + (Math.random() - 0.5) * 8 + 360) % 360;
+    this.hzDeg = (exactHz + (Math.random() - 0.5) * 10 + 360) % 360;
     this.zenithDeg = 86 + Math.random() * 4;
     this.zoom = 1.5;
     this._applyOcularCamera();
-    this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg);
+    this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
   }
 
   nudgeOcular(dHz, dZ) {
     this.hzDeg = (this.hzDeg + dHz + 360) % 360;
     this.zenithDeg = Math.max(5, Math.min(130, this.zenithDeg + dZ));
-    if (this.step === 4) this._applyOcularCamera();
-    this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg);
+    if (this.mode === 'ocular') this._applyOcularCamera();
+    this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
   }
 
   setOcularZoom(zoom) {
     this.zoom = Math.max(1, Math.min(5, zoom));
-    if (this.step === 4) this._applyOcularCamera();
+    if (this.mode === 'ocular') this._applyOcularCamera();
+    this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
   }
 
   _applyOcularCamera() {
@@ -207,116 +271,71 @@ export class PracticeScene {
 
     const zRad = (this.zenithDeg * Math.PI) / 180;
     const azRad = (this.hzDeg * Math.PI) / 180;
-    const dx = Math.sin(zRad) * Math.sin(azRad);
-    const dy = Math.cos(zRad);
-    const dz = -Math.sin(zRad) * Math.cos(azRad);
-    this.camera.lookAt(this.station.x + dx * 40, this.hi + dy * 40, this.station.z + dz * 40);
+    this.camera.lookAt(
+      this.station.x + Math.sin(zRad) * Math.sin(azRad) * 40,
+      this.hi + Math.cos(zRad) * 40,
+      this.station.z - Math.sin(zRad) * Math.cos(azRad) * 40
+    );
   }
 
-  _validateStationPoint(x, z) {
-    if (x > -8 || x < -60 || Math.abs(z) > 16) return { ok: false, reason: null };
-    const D = Math.hypot(x, z);
-    const elevDeg = (Math.atan2(this.targetH - 1.5, D) * 180) / Math.PI;
-    if (elevDeg > 65 || D < 8) {
-      return {
-        ok: false,
-        reason: `Muito colado à fachada (ângulo ≈ ${elevDeg.toFixed(0)}° > 65°)! Afaste-se mais: ângulos fechados ampliam muito o erro da tangente.`,
-      };
-    }
-    for (const obs of this.obstacles) {
-      const { dist, t } = distPointToSeg2D(obs.x, obs.z, x, z, 0, 0);
-      if (t > 0.04 && t < 0.96 && dist < obs.r) {
-        return {
-          ok: false,
-          reason: 'Linha de visada obstruída pela árvore! Na prática de campo, escolha um local com visada livre até a base e o topo do prédio.',
-        };
-      }
-    }
-    return { ok: true, D };
-  }
-
-  _raycastGround(clientX, clientY) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-    const hit = new THREE.Vector3();
-    return this.raycaster.ray.intersectPlane(this.groundPlane, hit) ? hit : null;
-  }
-
-  _bindEvents() {
+  _bindPointerEvents() {
     const dom = this.renderer.domElement;
 
     dom.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !this.active) return;
-      if (this.step === 1) {
-        const pt = this._raycastGround(e.clientX, e.clientY);
-        if (!pt) return;
-        const check = this._validateStationPoint(pt.x, pt.z);
-        if (check.ok) this.callbacks.onStationPicked(pt.x, pt.z, check.D);
-        else if (check.reason) this.callbacks.onStationInvalid(check.reason);
-      } else if (this.step === 4) {
-        this.ocularDrag = { x: e.clientX, y: e.clientY, hz: this.hzDeg, z: this.zenithDeg };
-        dom.setPointerCapture(e.pointerId);
-        dom.style.cursor = 'grabbing';
-      }
+      if (e.button !== 0 || !this.active || this.mode === 'level') return;
+      this.dragState = {
+        x: e.clientX, y: e.clientY,
+        yaw: this.camYaw, pitch: this.camPitch,
+        hz: this.hzDeg, z: this.zenithDeg,
+      };
+      dom.setPointerCapture(e.pointerId);
+      dom.style.cursor = 'grabbing';
     });
 
     dom.addEventListener('pointermove', (e) => {
-      if (!this.active) return;
-      if (this.step === 1) {
-        const pt = this._raycastGround(e.clientX, e.clientY);
-        if (!pt || pt.x > -6 || pt.x < -60 || Math.abs(pt.z) > 16) {
-          this.hoverRing.visible = this.previewSight.visible = false;
-          dom.style.cursor = 'default';
-          return;
-        }
-        const check = this._validateStationPoint(pt.x, pt.z);
-        const col = check.ok ? 0x10b981 : 0xef4444;
-        this.hoverRing.material.color.setHex(col);
-        this.hoverRing.position.set(pt.x, 0.14, pt.z);
-        this.hoverRing.visible = true;
-
-        this.previewSight.material.color.setHex(col);
-        const pos = this.previewSight.geometry.attributes.position;
-        pos.setXYZ(0, pt.x, 1.5, pt.z);
-        pos.setXYZ(1, 0, this.targetH, 0);
-        pos.needsUpdate = true;
-        this.previewSight.computeLineDistances();
-        this.previewSight.visible = true;
-        dom.style.cursor = check.ok ? 'pointer' : 'not-allowed';
-      } else if (this.step === 4 && this.ocularDrag) {
+      if (!this.active || !this.dragState) return;
+      const dx = e.clientX - this.dragState.x;
+      const dy = e.clientY - this.dragState.y;
+      if (this.mode === 'walk') {
+        this.camYaw = this.dragState.yaw - dx * 0.006;
+        this.camPitch = Math.max(0.14, Math.min(0.82, this.dragState.pitch + dy * 0.004));
+      } else if (this.mode === 'ocular') {
         const sens = 0.085 / this.zoom;
-        this.hzDeg = (this.ocularDrag.hz - (e.clientX - this.ocularDrag.x) * sens + 360) % 360;
-        this.zenithDeg = Math.max(5, Math.min(130, this.ocularDrag.z - (e.clientY - this.ocularDrag.y) * sens));
+        this.hzDeg = (this.dragState.hz - dx * sens + 360) % 360;
+        this.zenithDeg = Math.max(5, Math.min(130, this.dragState.z - dy * sens));
         this._applyOcularCamera();
-        this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg);
-      } else if (this.step === 4) {
-        dom.style.cursor = 'grab';
+        this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
       }
     });
 
     const stop = (e) => {
-      if (!this.ocularDrag) return;
-      this.ocularDrag = null;
-      dom.style.cursor = 'grab';
+      if (!this.dragState) return;
+      this.dragState = null;
+      dom.style.cursor = this.mode === 'ocular' ? 'grab' : 'default';
       if (dom.hasPointerCapture(e.pointerId)) dom.releasePointerCapture(e.pointerId);
     };
     dom.addEventListener('pointerup', stop);
     dom.addEventListener('pointercancel', stop);
+
+    dom.addEventListener('wheel', (e) => {
+      if (!this.active || this.mode !== 'ocular') return;
+      e.preventDefault();
+      this.setOcularZoom(this.zoom + (e.deltaY < 0 ? 0.3 : -0.3));
+    }, { passive: false });
   }
 
-  setActive(isActive) {
-    this.active = isActive;
-    if (isActive) this.resize();
+  _emitProximity(force = false) {
+    const near = this.isNearTripod();
+    if (force || near !== this._lastNear) {
+      this._lastNear = near;
+      this.callbacks.onProximityChange(near);
+    }
   }
 
   resize() {
     const w = this.mountEl.clientWidth;
     const h = this.mountEl.clientHeight;
     if (!w || !h) return;
-    this.width = w;
-    this.height = h;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
@@ -324,31 +343,42 @@ export class PracticeScene {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
     if (!this.active) return;
 
-    if (this.station && this.step === 3) {
-      if (this.tapeHiTarget > 0) {
-        this.tapeHiProg = Math.min(1, this.tapeHiProg + 0.06);
-        const curH = Math.max(0.05, this.hi * this.tapeHiProg);
-        this.tapeHiMesh.scale.set(1, curH, 1);
-        this.tapeHiMesh.position.set(this.station.x + 0.35, curH / 2, this.station.z + 0.2);
-        this.tapeHiMesh.visible = true;
-      }
-      if (this.tapeDTarget > 0) {
-        this.tapeDProg = Math.min(1, this.tapeDProg + 0.05);
-        const D = Math.hypot(this.station.x, this.station.z);
-        const curD = Math.max(0.1, D * this.tapeDProg);
-        const ang = Math.atan2(-this.station.z, -this.station.x);
-        this.tapeDMesh.scale.set(curD, 1, 1);
-        this.tapeDMesh.rotation.y = -ang;
-        this.tapeDMesh.position.set(
-          this.station.x + Math.cos(ang) * (curD / 2),
-          0.14,
-          this.station.z + Math.sin(ang) * (curD / 2)
-        );
-        this.tapeDMesh.visible = true;
-      }
+    if (this.mode === 'walk') {
+      const circles = this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r }));
+      if (this.station) circles.push({ x: this.station.x, z: this.station.z, r: 0.45 });
+      this.player.update(dt, this.keys, this.camYaw, { boxes: this.staticBoxes, circles });
+      this._emitProximity(false);
+      if (this.tapeMode !== 'none') this._updateTapes();
+
+      // Câmera em 3ª pessoa suave atrás/acima do personagem
+      const horiz = Math.cos(this.camPitch) * this.camDist;
+      const desiredPos = new THREE.Vector3(
+        this.player.x + Math.sin(this.camYaw) * horiz,
+        Math.max(1.8, 1.8 + Math.sin(this.camPitch) * this.camDist),
+        this.player.z + Math.cos(this.camYaw) * horiz
+      );
+      const desiredLook = new THREE.Vector3(this.player.x, 1.65, this.player.z);
+      const alpha = Math.min(1, dt * 10);
+      this.camPos.lerp(desiredPos, alpha);
+      this.camLook.lerp(desiredLook, alpha);
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camLook);
+    } else if (this.mode === 'ocular' && this.keys.size > 0) {
+      const spd = (this.shiftDown ? 4.5 : 18) / this.zoom;
+      let dHz = 0;
+      let dZ = 0;
+      if (this.keys.has('arrowup') || this.keys.has('w')) dZ -= spd * dt;
+      if (this.keys.has('arrowdown') || this.keys.has('s')) dZ += spd * dt;
+      if (this.keys.has('arrowleft') || this.keys.has('a')) dHz -= spd * dt;
+      if (this.keys.has('arrowright') || this.keys.has('d')) dHz += spd * dt;
+      if (dHz || dZ) this.nudgeOcular(dHz, dZ);
     }
+
     this.renderer.render(this.scene, this.camera);
   }
 }

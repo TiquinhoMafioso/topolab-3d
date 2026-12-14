@@ -1,19 +1,12 @@
 import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
+import { PracticeNotebook } from './practiceNotebook.js';
 
 /**
- * PracticeApp — Controlador do Modo Prática de Campo (Fase 01).
- * Gerencia abas na Top Bar (Laboratório ↔ Prática de Campo), fluxo das 5 etapas,
- * Caderneta de Campo, visor LCD digital (Z decimal/DMS + Hz) e diagnóstico de erros.
+ * PracticeApp — Controlador do Modo Prática de Campo em 3ª Pessoa (Fase 01).
+ * Conecta as abas na Top Bar (Laboratório ↔ Prática de Campo), os prompts contextuais
+ * minimalistas, nivelamento, trena interativa, ocular sem auto-salvamento e caderneta manual.
  */
-
-const FIELD_TIPS = {
-  1: 'Escolha um ponto firme com visada livre até a base e o topo do alvo, evitando ficar colado à fachada (ângulos muito fechados ampliam erros).',
-  2: 'Na prática: alinhe o nível tubular paralelo a dois parafusos calantes e gire ambos em sentidos opostos (polegares para dentro ou para fora); depois corrija o eixo restante no terceiro parafuso.',
-  3: 'Anote sempre hᵢ antes de desmontar o tripé: a leitura angular mede apenas o desnível acima do eixo óptico da luneta.',
-  4: 'Teodolitos leem o ângulo a partir do zênite (0° no alto). Para obter o ângulo de elevação α usado no triângulo, calcule α = 90° − Z.',
-  5: 'Com os dados da sua caderneta, converta Z para α = 90° − Z, calcule Δh = D × tan(α) e lembre-se de somar a altura do instrumento hᵢ.',
-};
 
 function formatDMS(deg) {
   const norm = ((deg % 360) + 360) % 360;
@@ -25,6 +18,11 @@ function formatDMS(deg) {
   const mFix = s === 60 ? m + 1 : m;
   const dFix = mFix === 60 ? d + 1 : d;
   return `${String(dFix).padStart(2, '0')}° ${String(mFix % 60).padStart(2, '0')}' ${String(sFix).padStart(2, '0')}"`;
+}
+
+function isTypingInField() {
+  const tag = document.activeElement?.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA';
 }
 
 const randomBuildingHeight = () => 12 + Math.floor(Math.random() * 67) * 0.5;
@@ -41,190 +39,231 @@ export function initPracticeMode() {
   if (!tabLab || !tabPractice || !practiceShell) return;
 
   const ui = {
-    stepChips: document.querySelectorAll('.pr-step-chip[data-step]'),
-    btnNewExercise: $('btn-pr-new'),
-    nbStation: $('pr-nb-station'), nbLevel: $('pr-nb-level'), nbHi: $('pr-nb-hi'),
-    nbDist: $('pr-nb-dist'), nbZenith: $('pr-nb-zenith'), nbHz: $('pr-nb-hz'),
-    tipText: $('pr-tip-text'), warnBanner: $('pr-warn-banner'),
-    acts: [$('pr-act-1'), $('pr-act-2'), $('pr-act-3'), $('pr-act-4'), $('pr-act-5')],
-    levelOverlay: $('pr-level-overlay'), sliderHi: $('pr-slider-hi'), valHi: $('pr-val-hi'),
+    controlsHint: $('pr-controls-hint'),
+    promptsBar: $('pr-prompts-bar'),
+    tapeMenu: $('pr-tape-menu'),
+    btnTapeHi: $('btn-pr-tape-hi'),
+    btnTapeD: $('btn-pr-tape-d'),
+    btnTapeCancel: $('btn-pr-tape-cancel'),
+    tapeBadge: $('pr-tape-badge'),
+    tapeBadgeLabel: $('pr-tape-badge-label'),
+    tapeBadgeVal: $('pr-tape-badge-val'),
+    toast: $('pr-toast'),
+    // Nivelamento
+    levelOverlay: $('pr-level-overlay'),
+    sliderHi: $('pr-slider-hi'),
+    valHi: $('pr-val-hi'),
     bubbleCanvas: $('pr-bubble-canvas'),
-    p1: $('pr-p1'), p2: $('pr-p2'), p3: $('pr-p3'), v1: $('pr-v1'), v2: $('pr-v2'), v3: $('pr-v3'),
-    levelStatus: $('pr-level-status'), btnConfirmLevel: $('btn-pr-confirm-level'),
-    btnMeasureHi: $('btn-pr-measure-hi'), btnMeasureD: $('btn-pr-measure-d'), btnGoOcular: $('btn-pr-go-ocular'),
+    p1: $('pr-p1'), p2: $('pr-p2'), p3: $('pr-p3'),
+    v1: $('pr-v1'), v2: $('pr-v2'), v3: $('pr-v3'),
+    levelStatus: $('pr-level-status'),
+    btnConfirmLevel: $('btn-pr-confirm-level'),
+    btnCancelLevel: $('btn-pr-cancel-level'),
+    // Ocular + LCD
     ocularOverlay: $('pr-ocular-overlay'),
-    lcdZ: $('pr-lcd-z'), lcdZDms: $('pr-lcd-z-dms'), lcdHz: $('pr-lcd-hz'), lcdZoom: $('pr-lcd-zoom'),
-    sliderZoom: $('pr-slider-zoom'), valZoom: $('pr-val-zoom'),
-    btnRecordAim: $('btn-pr-record-aim'), btnGoCalc: $('btn-pr-go-calc'),
-    nudgeBtns: document.querySelectorAll('.pr-nudge-btn[data-nudge]'),
-    inputAnswer: $('pr-answer-input'), btnValidate: $('btn-pr-validate'), btnBackOcular: $('btn-pr-back-ocular'),
-    resultModal: $('pr-result-modal'), resBanner: $('pr-res-banner'),
-    resDiag: $('pr-res-diag'), resGabarito: $('pr-res-gabarito'),
-    btnTryAgain: $('btn-pr-try-again'), btnNextBuilding: $('btn-pr-next-building'),
+    lcdZ: $('pr-lcd-z'),
+    lcdZDms: $('pr-lcd-z-dms'),
+    lcdHz: $('pr-lcd-hz'),
+    lcdZoom: $('pr-lcd-zoom'),
+    sliderZoom: $('pr-slider-zoom'),
+    valZoom: $('pr-val-zoom'),
+    btnExitOcular: $('btn-pr-exit-ocular'),
   };
 
   const st = {
-    activeMode: 'lab', step: 1, targetH: randomBuildingHeight(),
-    station: null, hi: 1.5, D: 0,
-    leveled: false, measuredHi: false, measuredD: false,
-    liveHz: 90, liveZ: 88, recordedZ: null, recordedHz: null,
+    activeMode: 'lab',
+    targetH: randomBuildingHeight(),
+    leveled: false,
+    nearTripod: false,
+    tapeMenuOpen: false,
+    ocularAimInitialized: false,
   };
 
   let scene = null;
   let leveling = null;
-  let warnTimer = null;
+  let notebook = null;
+  let toastTimer = null;
 
-  function showWarning(msg) {
-    ui.warnBanner.textContent = msg;
-    ui.warnBanner.hidden = false;
-    clearTimeout(warnTimer);
-    warnTimer = setTimeout(() => { ui.warnBanner.hidden = true; }, 4800);
+  function showToast(msg) {
+    ui.toast.textContent = msg;
+    ui.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3200);
+  }
+
+  function renderPrompts() {
+    if (!scene) return;
+    if (scene.mode === 'level') {
+      ui.promptsBar.innerHTML = '';
+      ui.tapeMenu.hidden = true;
+      return;
+    }
+
+    if (scene.mode === 'ocular') {
+      ui.controlsHint.textContent = 'Arrastar / WASD / Setas: Mirar  |  Shift: Fino  |  Scroll: Zoom  |  C: Caderneta  |  Esc: Sair';
+      ui.tapeMenu.hidden = true;
+      ui.promptsBar.innerHTML =
+        '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
+      return;
+    }
+
+    ui.controlsHint.textContent = 'WASD / Setas: Andar  |  Arrastar Mouse: Câmera  |  C: Caderneta';
+    ui.tapeMenu.hidden = !st.tapeMenuOpen;
+    if (st.tapeMenuOpen) {
+      ui.promptsBar.innerHTML = '';
+      return;
+    }
+
+    const parts = [];
+    if (scene.tapeMode !== 'none') {
+      parts.push('<button type="button" class="pr-chip-btn is-amber" data-act="stow-tape"><kbd>T</kbd> / <kbd>Esc</kbd> Guardar Trena</button>');
+    } else if (!scene.station) {
+      parts.push('<button type="button" class="pr-chip-btn is-amber" data-act="install"><kbd>E</kbd> Instalar Tripé aqui</button>');
+    } else if (st.nearTripod) {
+      if (!st.leveled) {
+        parts.push('<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Teodolito</button>');
+      } else {
+        parts.push('<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar Teodolito</button>');
+      }
+      parts.push('<button type="button" class="pr-chip-btn" data-act="tape-menu"><kbd>T</kbd> Puxar Trena</button>');
+      parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
+    } else {
+      parts.push('<span class="pr-chip-passive">Aproxime-se do tripé para usar, puxar a trena ou recolher</span>');
+    }
+    ui.promptsBar.innerHTML = parts.join('');
+  }
+
+  function handleAction(act) {
+    if (!scene) return;
+    if (act === 'install') {
+      const res = scene.installTripodAtPlayer();
+      if (!res.ok) { showToast(res.reason); return; }
+      st.leveled = false;
+      st.ocularAimInitialized = false;
+      showToast('Tripé montado! Pressione [E] para nivelar o teodolito.');
+      renderPrompts();
+    } else if (act === 'level') {
+      st.tapeMenuOpen = false;
+      scene.setTapeMode('none');
+      scene.setMode('level');
+      ui.levelOverlay.hidden = false;
+      leveling.resetRandom();
+      leveling.start();
+      renderPrompts();
+    } else if (act === 'ocular') {
+      st.tapeMenuOpen = false;
+      scene.setTapeMode('none');
+      scene.setMode('ocular');
+      if (!st.ocularAimInitialized) {
+        scene.initOcularAim();
+        st.ocularAimInitialized = true;
+      }
+      ui.ocularOverlay.hidden = false;
+      renderPrompts();
+    } else if (act === 'exit-ocular') {
+      ui.ocularOverlay.hidden = true;
+      scene.setMode('walk');
+      renderPrompts();
+    } else if (act === 'tape-menu') {
+      st.tapeMenuOpen = true;
+      renderPrompts();
+    } else if (act === 'stow-tape') {
+      scene.setTapeMode('none');
+      renderPrompts();
+    } else if (act === 'pickup') {
+      st.tapeMenuOpen = false;
+      st.leveled = false;
+      st.ocularAimInitialized = false;
+      scene.pickupTripod();
+      showToast('Tripé recolhido. Caminhe até outro ponto e pressione [E] para montar.');
+      renderPrompts();
+    }
+  }
+
+  function startNewExercise() {
+    st.targetH = randomBuildingHeight();
+    st.leveled = false;
+    st.tapeMenuOpen = false;
+    st.ocularAimInitialized = false;
+    ui.sliderHi.value = '1.50';
+    ui.valHi.textContent = '1.50 m';
+    ui.levelOverlay.hidden = true;
+    ui.ocularOverlay.hidden = true;
+    ui.tapeBadge.hidden = true;
+    if (leveling) leveling.stop();
+    scene.setupExercise(st.targetH);
+    renderPrompts();
+    showToast('Novo prédio sorteado! Caminhe pelo pátio e monte o tripé com [E].');
   }
 
   function ensureInitialized() {
     if (scene) return;
     scene = new PracticeScene($('practice-3d-mount'), {
-      onStationPicked: (x, z, D) => {
-        ui.warnBanner.hidden = true;
-        st.station = { x, z };
-        st.D = D;
-        scene.setStation(x, z, st.hi);
-        enterStep(2);
+      onProximityChange: (near) => {
+        st.nearTripod = near;
+        if (!near) st.tapeMenuOpen = false;
+        renderPrompts();
       },
-      onStationInvalid: (reason) => showWarning(reason),
-      onOcularChange: (hzDeg, zenithDeg) => {
-        st.liveHz = hzDeg;
-        st.liveZ = zenithDeg;
+      onTapeReading: (info) => {
+        if (!info) { ui.tapeBadge.hidden = true; return; }
+        ui.tapeBadge.hidden = false;
+        if (info.mode === 'hi') {
+          ui.tapeBadgeLabel.textContent = 'Trena Vertical (solo → luneta)';
+          ui.tapeBadgeVal.textContent = `hᵢ = ${info.value.toFixed(2)} m`;
+        } else {
+          ui.tapeBadgeLabel.textContent = info.snapped
+            ? 'Trena no Chão — Engatada na base da fachada ✓'
+            : 'Trena no Chão (caminhe até a marca na base da fachada)';
+          ui.tapeBadgeVal.textContent = `${info.value.toFixed(2)} m`;
+        }
+      },
+      onOcularChange: (hzDeg, zenithDeg, zoom) => {
         ui.lcdZ.textContent = `${zenithDeg.toFixed(2)}°`;
         ui.lcdZDms.textContent = formatDMS(zenithDeg);
         ui.lcdHz.textContent = `${hzDeg.toFixed(1)}°`;
+        ui.lcdZoom.textContent = `ZOOM ${zoom.toFixed(1)}×`;
+        ui.sliderZoom.value = zoom.toFixed(1);
+        ui.valZoom.textContent = `${zoom.toFixed(1)}×`;
       },
     });
+
     leveling = new PracticeLeveling(ui.bubbleCanvas, {
       p1: ui.p1, p2: ui.p2, p3: ui.p3, v1: ui.v1, v2: ui.v2, v3: ui.v3,
       statusBadge: ui.levelStatus, btnConfirm: ui.btnConfirmLevel,
     });
+
+    notebook = new PracticeNotebook({
+      drawer: $('pr-notebook-drawer'),
+      toggleBtn: $('btn-pr-notebook'),
+      btnClose: $('btn-nb-close'),
+      tabGuide: $('nb-tab-guide'),
+      tabNotes: $('nb-tab-notes'),
+      paneGuide: $('nb-pane-guide'),
+      paneNotes: $('nb-pane-notes'),
+      inD: $('nb-in-d'),
+      inHi: $('nb-in-hi'),
+      inZ: $('nb-in-z'),
+      inScratch: $('nb-in-scratch'),
+      inTotal: $('nb-in-total'),
+      btnSubmit: $('btn-nb-submit'),
+      feedbackBox: $('nb-feedback'),
+      feedbackMsg: $('nb-feedback-msg'),
+      feedbackDiag: $('nb-feedback-diag'),
+      btnBackField: $('btn-nb-back-field'),
+      btnNewBuilding: $('btn-nb-new-building'),
+      btnGuideNew: $('btn-nb-guide-new'),
+    }, {
+      getGroundTruth: () => ({
+        targetH: st.targetH,
+        station: scene.station,
+        hi: scene.hi,
+        D: scene.getStationDistance(),
+      }),
+      onNewBuilding: () => startNewExercise(),
+      onOpenChange: (isOpen) => { if (isOpen && scene) scene.keys.clear(); },
+    });
+
     startNewExercise();
-  }
-
-  function setNb(el, text, done) {
-    el.textContent = text;
-    el.classList.toggle('is-done', done);
-  }
-
-  function syncNotebook() {
-    setNb(ui.nbStation, st.station ? 'Instalada ✓' : '—', Boolean(st.station));
-    setNb(ui.nbLevel, st.leveled ? 'Nivelado ✓' : 'Pendente', st.leveled);
-    setNb(ui.nbHi, st.measuredHi ? `${st.hi.toFixed(2)} m` : '—', st.measuredHi);
-    setNb(ui.nbDist, st.measuredD ? `${st.D.toFixed(2)} m` : '—', st.measuredD);
-    setNb(ui.nbZenith, st.recordedZ !== null ? `${st.recordedZ.toFixed(2)}° (${formatDMS(st.recordedZ)})` : '—', st.recordedZ !== null);
-    setNb(ui.nbHz, st.recordedHz !== null ? `${st.recordedHz.toFixed(1)}°` : '—', st.recordedHz !== null);
-  }
-
-  function enterStep(step) {
-    st.step = step;
-    ui.stepChips.forEach((chip) => {
-      const s = Number(chip.dataset.step);
-      chip.classList.toggle('active', s === step);
-      chip.classList.toggle('done', s < step);
-    });
-    ui.acts.forEach((box, idx) => { box.hidden = idx + 1 !== step; });
-
-    ui.tipText.textContent = FIELD_TIPS[step];
-    ui.levelOverlay.hidden = step !== 2;
-    ui.ocularOverlay.hidden = step !== 4;
-    if (step !== 5) ui.resultModal.hidden = true;
-
-    if (step === 2) { leveling.resetRandom(); leveling.start(); }
-    else if (leveling) leveling.stop();
-
-    if (step === 3) {
-      ui.btnMeasureHi.disabled = st.measuredHi;
-      ui.btnMeasureD.disabled = st.measuredD;
-      ui.btnGoOcular.disabled = !(st.measuredHi && st.measuredD);
-    }
-
-    if (step === 4) {
-      ui.btnGoCalc.disabled = st.recordedZ === null;
-      scene.setStep(4);
-      if (st.recordedZ === null) scene.initOcularAim();
-      ui.sliderZoom.value = scene.zoom.toFixed(1);
-      ui.valZoom.textContent = `${scene.zoom.toFixed(1)}×`;
-      ui.lcdZoom.textContent = `ZOOM ${scene.zoom.toFixed(1)}×`;
-    } else {
-      scene.setStep(step);
-    }
-
-    if (step === 5) setTimeout(() => ui.inputAnswer.focus(), 60);
-    syncNotebook();
-  }
-
-  function startNewExercise() {
-    Object.assign(st, {
-      targetH: randomBuildingHeight(), station: null, hi: 1.5, D: 0,
-      leveled: false, measuredHi: false, measuredD: false,
-      recordedZ: null, recordedHz: null,
-    });
-    ui.sliderHi.value = '1.50';
-    ui.valHi.textContent = '1.50 m';
-    ui.inputAnswer.value = '';
-    ui.warnBanner.hidden = true;
-    ui.resultModal.hidden = true;
-    scene.setupExercise(st.targetH);
-    enterStep(1);
-  }
-
-  function evaluateAnswer() {
-    const raw = ui.inputAnswer.value.replace(',', '.').trim();
-    const ans = Number(raw);
-    if (!raw || !Number.isFinite(ans) || ans <= 0) {
-      showWarning('Digite uma altura válida em metros (ex.: 24.5) antes de validar.');
-      return;
-    }
-
-    const { targetH: Hreal, D, hi, recordedZ: Z } = st;
-    const alphaFromZ = 90 - Z;
-    const dhFromZ = D * Math.tan((alphaFromZ * Math.PI) / 180);
-    const HfromZ = dhFromZ + hi;
-    const exactAlpha = (Math.atan2(Hreal - hi, D) * 180) / Math.PI;
-    const exactZ = 90 - exactAlpha;
-    const diff = ans - Hreal;
-    const isOk = Math.abs(diff) <= 0.30;
-
-    ui.resBanner.className = `pr-res-banner ${isOk ? 'ok' : 'err'}`;
-    ui.resBanner.textContent = isOk
-      ? `Excelente levantamento! Sua resposta (${ans.toFixed(2)} m) está dentro da tolerância (±0,30 m) da altura real (${Hreal.toFixed(2)} m).`
-      : `Diferença de ${Math.abs(diff).toFixed(2)} m — sua resposta foi ${ans.toFixed(2)} m, mas a altura real do prédio é ${Hreal.toFixed(2)} m.`;
-
-    let diag = 'Procedimento de campo validado: estacionamento livre, nivelamento, medição com trena, conversão Z → α e soma de hᵢ executados com precisão.';
-    if (!isOk) {
-      const forgotHi = Math.abs(ans - (Hreal - hi)) <= 0.45 || Math.abs(ans - dhFromZ) <= 0.45;
-      const zRad = (Z * Math.PI) / 180;
-      const usedZDirectly = Z < 88 && (
-        Math.abs(ans - (D * Math.tan(zRad) + hi)) <= 0.9 || Math.abs(ans - D * Math.tan(zRad)) <= 0.9
-      );
-      const badAim = Math.abs(HfromZ - Hreal) > 0.35;
-
-      if (forgotHi) {
-        diag = 'Diagnóstico: Você esqueceu de somar a altura do instrumento (hᵢ)! A tangente encontra apenas o desnível Δh acima da luneta.';
-      } else if (usedZDirectly) {
-        diag = 'Diagnóstico: Você usou o ângulo zenital (Z) direto na tangente em vez de converter para o ângulo de elevação α = 90° − Z!';
-      } else if (badAim) {
-        diag = `Diagnóstico: Sua mira na luneta ficou fora do topo do prédio (você leu Z = ${Z.toFixed(2)}°, mas o prisma no topo estava em Z = ${exactZ.toFixed(2)}°). Revise o alinhamento na ocular!`;
-      } else {
-        diag = 'Diagnóstico: Sua mira estava boa, mas houve um erro no cálculo numérico. Confira α = 90° − Z, Δh = D × tan(α) e H = Δh + hᵢ.';
-      }
-    }
-    ui.resDiag.textContent = diag;
-
-    const exactDh = Hreal - hi;
-    ui.resGabarito.innerHTML =
-      `<div><strong>Gabarito Passo a Passo (com seus dados de campo):</strong></div>` +
-      `<div>1) Dados anotados: D = ${D.toFixed(2)} m | hᵢ = ${hi.toFixed(2)} m | Z lido = ${Z.toFixed(2)}° (Z real do topo = ${exactZ.toFixed(2)}°)</div>` +
-      `<div>2) Elevação: α = 90° − ${exactZ.toFixed(2)}° = ${exactAlpha.toFixed(2)}°</div>` +
-      `<div>3) Desnível: Δh = ${D.toFixed(2)} × tan(${exactAlpha.toFixed(2)}°) = ${exactDh.toFixed(2)} m</div>` +
-      `<div>4) Altura Total: H = ${exactDh.toFixed(2)} + ${hi.toFixed(2)} = <strong>${Hreal.toFixed(2)} m</strong></div>`;
-    ui.resultModal.hidden = false;
   }
 
   function setMode(mode) {
@@ -243,70 +282,114 @@ export function initPracticeMode() {
 
   tabLab.addEventListener('click', () => setMode('lab'));
   tabPractice.addEventListener('click', () => setMode('practice'));
-  ui.btnNewExercise.addEventListener('click', () => startNewExercise());
+
+  ui.promptsBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (btn) handleAction(btn.dataset.act);
+  });
+
+  ui.btnTapeHi.addEventListener('click', () => {
+    st.tapeMenuOpen = false;
+    scene.setTapeMode('hi');
+    renderPrompts();
+  });
+  ui.btnTapeD.addEventListener('click', () => {
+    st.tapeMenuOpen = false;
+    scene.setTapeMode('D');
+    renderPrompts();
+  });
+  ui.btnTapeCancel.addEventListener('click', () => {
+    st.tapeMenuOpen = false;
+    renderPrompts();
+  });
 
   ui.sliderHi.addEventListener('input', (e) => {
-    st.hi = Number(e.target.value);
-    ui.valHi.textContent = `${st.hi.toFixed(2)} m`;
-    if (scene) scene.setInstrumentHeight(st.hi);
+    const val = Number(e.target.value);
+    ui.valHi.textContent = `${val.toFixed(2)} m`;
+    if (scene) scene.setInstrumentHeight(val);
   });
-  ui.btnConfirmLevel.addEventListener('click', () => { st.leveled = true; enterStep(3); });
-
-  ui.btnMeasureHi.addEventListener('click', () => {
-    st.measuredHi = true;
-    scene.triggerTapeHi();
-    ui.btnMeasureHi.disabled = true;
-    ui.btnGoOcular.disabled = !(st.measuredHi && st.measuredD);
-    syncNotebook();
+  ui.btnConfirmLevel.addEventListener('click', () => {
+    st.leveled = true;
+    leveling.stop();
+    ui.levelOverlay.hidden = true;
+    scene.setMode('walk');
+    renderPrompts();
+    showToast('Teodolito nivelado! Pressione [E] para olhar pela ocular ou [T] para puxar a trena.');
   });
-  ui.btnMeasureD.addEventListener('click', () => {
-    st.measuredD = true;
-    scene.triggerTapeD();
-    ui.btnMeasureD.disabled = true;
-    ui.btnGoOcular.disabled = !(st.measuredHi && st.measuredD);
-    syncNotebook();
+  ui.btnCancelLevel.addEventListener('click', () => {
+    leveling.stop();
+    ui.levelOverlay.hidden = true;
+    scene.setMode('walk');
+    renderPrompts();
   });
-  ui.btnGoOcular.addEventListener('click', () => enterStep(4));
 
   ui.sliderZoom.addEventListener('input', (e) => {
-    const z = Number(e.target.value);
-    ui.valZoom.textContent = `${z.toFixed(1)}×`;
-    ui.lcdZoom.textContent = `ZOOM ${z.toFixed(1)}×`;
-    if (scene) scene.setOcularZoom(z);
+    if (scene) scene.setOcularZoom(Number(e.target.value));
   });
+  ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));
 
-  ui.nudgeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!scene || st.step !== 4) return;
-      const stepDeg = 0.15 / scene.zoom;
-      const d = btn.dataset.nudge;
-      if (d === 'up') scene.nudgeOcular(0, -stepDeg);
-      if (d === 'down') scene.nudgeOcular(0, stepDeg);
-      if (d === 'left') scene.nudgeOcular(-stepDeg, 0);
-      if (d === 'right') scene.nudgeOcular(stepDeg, 0);
-    });
-  });
-
+  // Atalhos globais do Modo Prática de Campo
   window.addEventListener('keydown', (e) => {
-    if (st.activeMode !== 'practice' || st.step !== 4 || !scene) return;
-    const stepDeg = (e.shiftKey ? 0.05 : 0.25) / scene.zoom;
+    if (st.activeMode !== 'practice' || !scene) return;
+    scene.shiftDown = e.shiftKey;
     const k = e.key.toLowerCase();
-    if (k === 'arrowup' || k === 'w') { e.preventDefault(); scene.nudgeOcular(0, -stepDeg); }
-    else if (k === 'arrowdown' || k === 's') { e.preventDefault(); scene.nudgeOcular(0, stepDeg); }
-    else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); scene.nudgeOcular(-stepDeg, 0); }
-    else if (k === 'arrowright' || k === 'd') { e.preventDefault(); scene.nudgeOcular(stepDeg, 0); }
+
+    if (k === 'escape') {
+      if (notebook?.isOpen()) { notebook.close(); return; }
+      if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
+      if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
+      if (st.tapeMenuOpen) { st.tapeMenuOpen = false; renderPrompts(); return; }
+      if (scene.tapeMode !== 'none') { handleAction('stow-tape'); return; }
+      return;
+    }
+
+    if (isTypingInField()) return;
+
+    if (k === 'c' || k === 'tab') {
+      e.preventDefault();
+      notebook?.toggle();
+      return;
+    }
+
+    if (scene.mode === 'level') return;
+
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      e.preventDefault();
+      scene.keys.add(k);
+      return;
+    }
+
+    if (scene.mode === 'ocular') {
+      if (k === 'e') handleAction('exit-ocular');
+      else if (k === '+' || k === '=') scene.setOcularZoom(scene.zoom + 0.4);
+      else if (k === '-') scene.setOcularZoom(scene.zoom - 0.4);
+      return;
+    }
+
+    if (st.tapeMenuOpen) {
+      if (k === '1') ui.btnTapeHi.click();
+      else if (k === '2') ui.btnTapeD.click();
+      else if (k === 't') { st.tapeMenuOpen = false; renderPrompts(); }
+      return;
+    }
+
+    if (k === 't') {
+      if (scene.tapeMode !== 'none') handleAction('stow-tape');
+      else if (scene.station && st.nearTripod) handleAction('tape-menu');
+    } else if (k === 'e') {
+      if (!scene.station) handleAction('install');
+      else if (st.nearTripod && scene.tapeMode === 'none') {
+        handleAction(st.leveled ? 'ocular' : 'level');
+      }
+    } else if (k === 'r' && scene.station && st.nearTripod && scene.tapeMode === 'none') {
+      handleAction('pickup');
+    }
   });
 
-  ui.btnRecordAim.addEventListener('click', () => {
-    st.recordedZ = st.liveZ;
-    st.recordedHz = st.liveHz;
-    ui.btnGoCalc.disabled = false;
-    syncNotebook();
+  window.addEventListener('keyup', (e) => {
+    if (!scene) return;
+    scene.shiftDown = e.shiftKey;
+    scene.keys.delete(e.key.toLowerCase());
   });
-  ui.btnGoCalc.addEventListener('click', () => enterStep(5));
-  ui.btnBackOcular.addEventListener('click', () => enterStep(4));
-  ui.btnValidate.addEventListener('click', () => evaluateAnswer());
-  ui.inputAnswer.addEventListener('keydown', (e) => { if (e.key === 'Enter') evaluateAnswer(); });
-  ui.btnTryAgain.addEventListener('click', () => { ui.resultModal.hidden = true; ui.inputAnswer.focus(); });
-  ui.btnNextBuilding.addEventListener('click', () => startNewExercise());
+  window.addEventListener('blur', () => { if (scene) scene.keys.clear(); });
 }

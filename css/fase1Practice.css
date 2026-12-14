@@ -1,0 +1,216 @@
+/* ===== ABAS DE MODO NA TOP BAR (FASE 01) ===== */
+.f1-mode-tabs {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--bg-elevated); border: 1px solid var(--border-strong);
+  border-radius: 8px; padding: 3px; flex-shrink: 0;
+}
+.f1-mode-tab {
+  border: none; background: transparent; color: var(--text-muted);
+  padding: 5px 11px; border-radius: 6px; font-family: inherit;
+  font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.f1-mode-tab:hover { color: var(--text-primary); }
+.f1-mode-tab.active { background: var(--c-amber); color: #0f172a; font-weight: 700; }
+
+/* ===== SHELL DO MODO PRÁTICA DE CAMPO ===== */
+.practice-shell {
+  grid-column: 1 / -1; grid-row: 2;
+  display: grid; grid-template-columns: 304px 1fr;
+  min-width: 0; min-height: 0; height: 100%; overflow: hidden;
+}
+.practice-shell[hidden],
+.f1-sidebar[hidden],
+.f1-workspace[hidden],
+.pr-action-box[hidden],
+.top-btn[hidden],
+.aim-pill[hidden] { display: none; }
+
+/* Caderneta lateral */
+.pr-sidebar {
+  display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden;
+  background: var(--bg-surface); border-right: 1px solid var(--border-color);
+}
+.pr-sidebar-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 13px 14px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.pr-sidebar-scroll::-webkit-scrollbar { width: 5px; }
+.pr-sidebar-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+
+.pr-notebook {
+  background: var(--bg-elevated); border: 1px solid var(--border-strong);
+  border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px;
+  flex-shrink: 0;
+}
+.pr-nb-head { display: flex; align-items: center; justify-content: space-between; }
+.pr-nb-head h2 { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-amber); }
+.pr-nb-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 11.5px; padding: 4px 0; border-bottom: 1px dashed #2d3c52;
+}
+.pr-nb-row:last-child { border-bottom: none; padding-bottom: 0; }
+.pr-nb-row span { color: var(--text-muted); }
+.pr-nb-row strong { font-variant-numeric: tabular-nums; color: var(--text-primary); font-size: 11.5px; }
+.pr-nb-row strong.is-done { color: var(--c-emerald); }
+
+/* Bloco contextual de ação da etapa atual */
+.pr-action-box {
+  background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border-color);
+  border-radius: 9px; padding: 11px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+}
+.pr-action-box h3 { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+.pr-action-box p { font-size: 11px; line-height: 1.45; color: var(--text-secondary); }
+
+.pr-btn {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 7px;
+  background: #263449; color: var(--text-primary); font-family: inherit;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.13s ease;
+}
+.pr-btn:hover:not(:disabled) { background: #334155; border-color: #64748b; }
+.pr-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.pr-btn-primary { background: var(--c-amber); border-color: var(--c-amber); color: #0f172a; }
+.pr-btn-primary:hover:not(:disabled) { filter: brightness(0.94); background: var(--c-amber); }
+.pr-btn-emerald { background: #059669; border-color: #10b981; color: #ffffff; }
+.pr-btn-emerald:hover:not(:disabled) { background: #047857; }
+
+/* Controle fino na Ocular (Etapa 4) */
+.pr-nudge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 146px; margin: 2px auto; }
+.pr-nudge-btn {
+  height: 28px; border: 1px solid var(--border-strong); border-radius: 6px;
+  background: #0f172a; color: var(--text-primary); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.pr-nudge-btn:hover { background: #263449; border-color: var(--c-amber); color: var(--c-amber); }
+
+/* Entrada da resposta final (Etapa 5) */
+.pr-answer-input {
+  width: 100%; padding: 8px 10px; border: 1.5px solid var(--border-strong); border-radius: 7px;
+  background: #0b1120; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 700;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.pr-answer-input:focus { border-color: var(--c-amber); }
+
+/* Dica de Campo Real */
+.pr-tip-card {
+  margin-top: auto; background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 9px;
+  padding: 10px 11px; font-size: 11px; line-height: 1.48; color: #fde68a; flex-shrink: 0;
+}
+.pr-tip-card strong { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-amber); margin-bottom: 3px; }
+
+/* ===== ARENA 3D DE CAMPO ===== */
+.pr-stage {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  padding: 10px; gap: 8px; overflow: hidden;
+}
+
+/* Barra de progresso das 5 etapas */
+.pr-stepper {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: 9px; flex-shrink: 0; flex-wrap: wrap;
+}
+.pr-steps-list { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pr-step-chip {
+  font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+  background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border-color);
+}
+.pr-step-chip.active { background: rgba(251, 191, 36, 0.16); color: var(--c-amber); border-color: var(--c-amber); font-weight: 700; }
+.pr-step-chip.done { background: rgba(16, 185, 129, 0.15); color: var(--c-emerald); border-color: rgba(52, 211, 153, 0.45); }
+.pr-step-sep { color: #475569; font-size: 10px; }
+
+.pr-viewport {
+  position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border-strong); background: #0f172a; box-shadow: var(--shadow-card);
+}
+#practice-3d-mount { position: absolute; inset: 0; width: 100%; height: 100%; }
+#practice-3d-mount canvas { display: block; width: 100%; height: 100%; }
+
+/* Aviso pedagógico da Etapa 1 */
+.pr-warn-banner {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 12;
+  max-width: 520px; padding: 9px 14px; border-radius: 8px;
+  background: rgba(127, 29, 29, 0.94); border: 1px solid #f87171; color: #fee2e2;
+  font-size: 12px; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.pr-warn-banner[hidden] { display: none; }
+
+/* ===== OVERLAY ETAPA 2: MINIGAME DE NIVELAMENTO ===== */
+.pr-overlay-center {
+  position: absolute; inset: 0; z-index: 15;
+  background: rgba(11, 17, 32, 0.72); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.pr-overlay-center[hidden] { display: none; }
+
+.pr-level-card {
+  width: min(540px, 100%); background: var(--bg-surface); border: 1px solid var(--border-strong);
+  border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.pr-level-head { display: flex; align-items: center; justify-content: space-between; }
+.pr-level-head h3 { font-size: 14px; font-weight: 700; }
+.pr-level-status {
+  font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+  background: rgba(251, 191, 36, 0.16); color: var(--c-amber); border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.pr-level-status.is-ok { background: rgba(16, 185, 129, 0.2); color: var(--c-emerald); border-color: #10b981; }
+
+.pr-level-grid { display: grid; grid-template-columns: 184px 1fr; gap: 14px; align-items: center; }
+#pr-bubble-canvas { display: block; width: 180px; height: 180px; border-radius: 50%; background: #0b1120; border: 2px solid #334155; }
+.pr-screws { display: flex; flex-direction: column; gap: 10px; }
+.pr-screw-row { display: flex; flex-direction: column; gap: 4px; }
+.pr-screw-row label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+
+/* ===== OVERLAY ETAPA 4: VISÃO DA OCULAR & LCD DIGITAL ===== */
+.pr-ocular-overlay { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.pr-ocular-overlay[hidden] { display: none; }
+.pr-ocular-mask { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Visor LCD estilo Teodolito Digital */
+.pr-lcd {
+  position: absolute; top: 14px; right: 14px; width: 224px;
+  background: #14261c; border: 2.5px solid #334155; border-radius: 9px;
+  padding: 9px 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.pr-lcd-head { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: #6ee7b7; opacity: 0.8; margin-bottom: 5px; }
+.pr-lcd-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px solid rgba(163, 230, 53, 0.16); }
+.pr-lcd-row:last-child { border-bottom: none; }
+.pr-lcd-lbl { font-size: 10px; font-weight: 700; color: #86efac; }
+.pr-lcd-val { font-size: 14px; font-weight: 800; color: #bef264; text-shadow: 0 0 8px rgba(190, 242, 100, 0.35); }
+.pr-lcd-dms { font-size: 10.5px; color: #a3e635; text-align: right; margin-top: 2px; }
+
+.pr-ocular-hint {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.84); border: 1px solid #334155; color: #cbd5e1;
+  font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 99px; white-space: nowrap;
+}
+
+/* ===== MODAL ETAPA 5: RESULTADO & DIAGNÓSTICO ===== */
+.pr-result-card {
+  width: min(560px, 100%); background: var(--bg-surface); border: 1px solid var(--border-strong);
+  border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+.pr-res-banner {
+  padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 700;
+  border: 1px solid transparent;
+}
+.pr-res-banner.ok { background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #a7f3d0; }
+.pr-res-banner.err { background: rgba(244, 63, 94, 0.14); border-color: #fb7185; color: #fecdd3; }
+.pr-diag-box {
+  background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.38);
+  border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.45; color: #fef3c7;
+}
+.pr-gabarito {
+  background: #0b1120; border: 1px solid var(--border-color); border-radius: 8px;
+  padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; line-height: 1.65; color: #cbd5e1;
+}
+.pr-res-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+@media (max-width: 1024px) {
+  .practice-shell { grid-template-columns: 1fr; grid-template-rows: auto 480px; height: auto; overflow: visible; }
+  .pr-level-grid { grid-template-columns: 1fr; justify-items: center; }
+}

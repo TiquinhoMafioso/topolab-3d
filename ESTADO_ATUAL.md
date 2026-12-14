@@ -1,13 +1,13 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 13/12/2026 (Último commit Git: `dd50ddb` — Backup antes do polimento visual 2.5D da Fase 01)
+> Última atualização: 14/12/2026 (Último commit Git: `335a666` — Backup antes do Modo Prática de Campo na Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (210 linhas — Hub / Menu de Fases)
-├── fase1-teodolito.html          (255 linhas — Fase 01: Trigonometria & Teodolito 2.5D)
+├── fase1-teodolito.html          (467 linhas — Fase 01: Laboratório 2.5D + Prática de Campo 3D)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── server.ps1                    (83 linhas)
@@ -15,6 +15,7 @@ Terreno interativo/
 ├── css/
 │   ├── buildings.css             (380 linhas)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia unificado)
+│   ├── fase1Practice.css         (216 linhas — HUD, caderneta, bolha, ocular e LCD da Prática)
 │   ├── fase2.css                 (241 linhas)
 │   └── hub.css                   (364 linhas)
 └── js/
@@ -23,10 +24,14 @@ Terreno interativo/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (275 linhas)
     │   ├── pixelTextures.js      (315 linhas)
+    │   ├── practiceApp.js        (312 linhas)
+    │   ├── practiceLeveling.js   (216 linhas)
+    │   ├── practiceProps.js      (115 linhas)
+    │   ├── practiceScene.js      (354 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── scopeView.js          (40 linhas)
-    │   ├── theodoliteApp.js      (207 linhas)
+    │   ├── theodoliteApp.js      (209 linhas)
     │   └── trigOverlay.js        (250 linhas)
     ├── fase2/
     │   ├── planimetryApp.js      (274 linhas)
@@ -55,7 +60,11 @@ Terreno interativo/
 - `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves `PCFSoftShadowMap`, `THREE.Fog` calibrado no horizonte), segunda `PerspectiveCamera` (`FOV 10°`) renderizando a visão real da luneta em `#scope-canvas`, auto-enquadramento e raycasting em `Z = 0`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
-- `js/fase1/theodoliteApp.js`: Controlador da Fase 01 integrando seletor de cenários/sorteio, sidebar, Laboratório de Fórmulas exato (`Δh + hᵢ = H`), `Scene25D` e `TrigOverlay`.
+- `js/fase1/practiceLeveling.js`: Minigame 2D interativo de nivelamento da bolha esférica com 3 parafusos calantes (`P1`, `P2`, `P3`) e exigência de estabilização de `0,5 s` no alvo central verde.
+- `js/fase1/practiceProps.js`: Construtor modular dos elementos 3D do pátio de campo (gramado, pátio pavimentado com grade `5 m`, 2 árvores obstáculos, banco, tripé/teodolito 3D, marcadores e trenas animadas `hᵢ`/`D`).
+- `js/fase1/practiceScene.js`: Cena Three.js do Modo Prática de Campo com prédio alvo de altura aleatória oculta (`12..45 m`), validação de visada/ângulo (`≤ 65°`), trenas animadas e Visão da Ocular livre (`Hz`, `Z`, `Zoom 1×–5×`).
+- `js/fase1/practiceApp.js`: Controlador das abas da Fase 01 (`Modo Laboratório` ↔ `Modo Prática de Campo`), fluxo das 5 etapas, Caderneta de Campo, visor LCD digital (`Z` decimal + DMS e `Hz`), validação (`± 0,30 m`) e diagnóstico inteligente de erros.
+- `js/fase1/theodoliteApp.js`: Controlador da Fase 01 integrando seletor de cenários/sorteio, sidebar, Laboratório de Fórmulas exato (`Δh + hᵢ = H`), `Scene25D`, `TrigOverlay` e inicialização do Modo Prática de Campo.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
@@ -74,14 +83,18 @@ Terreno interativo/
 
 ## Estruturas de Dados Compartilhadas
 - **Progresso do Hub (`localStorage['topolab_progress_v1']`)**: `{ visited: string[], lastVisited: 'fase1'|'fase2'|'fase3'|null }`.
-- **Fase 01 (`state` em `js/fase1/theodoliteApp.js`)**: `{ D (5..80 m), H (4..60 m), hi (1.0..2.0 m), alphaDeg (0..82°), lockToRoof, showZenith, showTrig, showGrid, biomeMode ('random'|'campus'|'lighthouse'|'canyon'|'ruins'), activeBiome }`.
+- **Fase 01 (`state` em `js/fase1/theodoliteApp.js` + `st` em `js/fase1/practiceApp.js`)**:
+  - Laboratório: `{ D (5..80 m), H (4..60 m), hi (1.0..2.0 m), alphaDeg (0..82°), lockToRoof, showZenith, showTrig, showGrid, biomeMode, activeBiome }`.
+  - Prática de Campo: `{ activeMode ('lab'|'practice'), step (1..5), targetH (12..45 m), station { x, z }, hi (1.30..1.75 m), D, leveled, measuredHi, measuredD, liveHz, liveZ, recordedZ, recordedHz }`.
 - **Fase 02 (`state` em `js/fase2/planimetryApp.js`)**: `{ marco: { E, N }, points: [{ E, N }], selectedLegIdx, showAzimuths, showProjections, closePolygon, snapGrid }`.
   - Levantamento (`buildTraverseSurvey`): `{ vertices: [{ label, E, N, isMarco }], legs: [{ label, az, bearing, distance, dE, dN, isClosing }], isClosed, perimeter, gauss: { areaM2, areaHa, sumEN, sumNE, diff } }`.
 - **Fase 03 (`TerrainModel` & `BuildingLibrary`)**: `Float32Array(60 * 60)` (`120 × 120 m`, `[0, 42] m`), cortes `A-A'` (Oeste→Leste) e `B-B'` (Sul→Norte, `v: 1 → 0`), edificações com `supportMode`, `plateauMargin`, `slopeRatio` e `hasPlateau`.
 
 ## O que já está funcionando
 - **Trilha completa das 3 Fases no Hub (`index.html`)**: todas as 3 fases ativas, barra `Fases exploradas: X/3` e selo `Última visitada` via `localStorage`.
-- **Fase 01 (`fase1-teodolito.html`)**: Cena 2.5D HD-2D com céu em gradiente 3D, nuvens e árvores em blocos projetando sombra, prédio 3D modular em relevo (térreo com porta recuada/marquise, frisos a cada 3 m, janelas 3D e marco de alvo), 4 biomas aleatórios/temáticos, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real (FOV 10°)** sob retículo SVG, tema escuro ardósia unificado e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
+- **Fase 01 (`fase1-teodolito.html`)**:
+  - **Modo Laboratório**: Cena 2.5D HD-2D com céu em gradiente 3D, nuvens e árvores em blocos projetando sombra, prédio 3D modular em relevo, 4 biomas aleatórios/temáticos, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real (FOV 10°)** sob retículo SVG, tema escuro ardósia unificado e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
+  - **Modo Prática de Campo**: Simulador 3D interativo em 5 etapas (`1. Local` → `2. Nivelar` → `3. Trena` → `4. Mirar` → `5. Calcular`) com Caderneta de Campo, Dicas de Campo reais, validação de obstáculos/ângulo (`≤ 65°`), minigame de bolha com 3 parafusos calantes (`P1`/`P2`/`P3`), trenas animadas (`hᵢ` e `D`), Visão da Ocular livre com retículo + visor LCD digital (`Z` decimal/DMS e `Hz`) e correção com diagnóstico automático de erros + gabarito pós-envio.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.
 

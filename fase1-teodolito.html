@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/fase1.css" />
+  <link rel="stylesheet" href="css/fase1Practice.css" />
 
   <!-- Three.js via CDN (ES Modules Import Map) -->
   <script type="importmap">
@@ -32,6 +33,15 @@
         </div>
       </div>
 
+      <div class="f1-mode-tabs" role="tablist" aria-label="Modo da Fase 01">
+        <button type="button" class="f1-mode-tab active" id="tab-mode-lab" role="tab" aria-selected="true">
+          Modo Laboratório
+        </button>
+        <button type="button" class="f1-mode-tab" id="tab-mode-practice" role="tab" aria-selected="false">
+          Modo Prática de Campo
+        </button>
+      </div>
+
       <div class="f1-top-actions">
         <span class="aim-pill" id="aim-status-pill">Mira travada no topo</span>
         <button type="button" class="top-btn" id="btn-f1-reset" title="Restaurar valores iniciais">
@@ -45,7 +55,7 @@
     </header>
 
     <!-- BARRA LATERAL DE CONTROLES -->
-    <aside class="f1-sidebar" aria-label="Controles do Teodolito">
+    <aside class="f1-sidebar" id="lab-sidebar" aria-label="Controles do Teodolito">
       <div class="f1-sidebar-scroll">
         <!-- SELETOR DE CENÁRIO TEMÁTICO -->
         <section class="control-group biome-group">
@@ -149,7 +159,7 @@
     </aside>
 
     <!-- ÁREA PRINCIPAL: CENA CANVAS + LABORATÓRIO DE FÓRMULAS -->
-    <main class="f1-workspace">
+    <main class="f1-workspace" id="lab-workspace">
       <!-- PAINEL 1: CENA 2.5D INTERATIVA (THREE.JS + OVERLAY 2D) -->
       <section class="panel scene-panel scene-25d-panel" aria-label="Cena interativa 2.5D do teodolito">
         <header class="panel-header scene-header-dark">
@@ -248,6 +258,208 @@
         </div>
       </section>
     </main>
+
+    <!-- MODO PRÁTICA DE CAMPO (5 ETAPAS EM 3D) -->
+    <div class="practice-shell" id="practice-shell" hidden>
+      <!-- CADERNETA DE CAMPO & AÇÕES DA ETAPA -->
+      <aside class="pr-sidebar" aria-label="Caderneta de Campo">
+        <div class="pr-sidebar-scroll">
+          <section class="pr-notebook">
+            <div class="pr-nb-head">
+              <h2>Caderneta de Campo</h2>
+              <span class="f1-badge">ALTIMETRIA</span>
+            </div>
+            <div class="pr-nb-row"><span>Estação (Ponto)</span><strong id="pr-nb-station">—</strong></div>
+            <div class="pr-nb-row"><span>Nivelamento</span><strong id="pr-nb-level">Pendente</strong></div>
+            <div class="pr-nb-row"><span>Alt. Instrumento (hᵢ)</span><strong id="pr-nb-hi">—</strong></div>
+            <div class="pr-nb-row"><span>Distância Horiz. (D)</span><strong id="pr-nb-dist">—</strong></div>
+            <div class="pr-nb-row"><span>Ângulo Zenital (Z)</span><strong id="pr-nb-zenith">—</strong></div>
+            <div class="pr-nb-row"><span>Ângulo Horiz. (Hz)</span><strong id="pr-nb-hz">—</strong></div>
+          </section>
+
+          <!-- Etapa 1 -->
+          <section class="pr-action-box" id="pr-act-1">
+            <h3>Etapa 1: Escolha do Local</h3>
+            <p>Mova o mouse pelo pátio 3D para pré-visualizar a linha de visada até o prisma vermelho no topo do prédio e <strong>clique no chão</strong> para instalar o tripé.</p>
+          </section>
+
+          <!-- Etapa 2 -->
+          <section class="pr-action-box" id="pr-act-2" hidden>
+            <h3>Etapa 2: Instalação &amp; Nivelamento</h3>
+            <p>Ajuste a altura do tripé e centralize a bolha no painel sobreposto usando os 3 parafusos calantes (P1, P2 e P3).</p>
+          </section>
+
+          <!-- Etapa 3 -->
+          <section class="pr-action-box" id="pr-act-3" hidden>
+            <h3>Etapa 3: Medição com Trena</h3>
+            <p>Estique as trenas na estação para anotar a altura do instrumento e a distância horizontal até a fachada.</p>
+            <button type="button" class="pr-btn" id="btn-pr-measure-hi">1. Medir Altura do Instrumento (hᵢ)</button>
+            <button type="button" class="pr-btn" id="btn-pr-measure-d">2. Medir Distância Horizontal (D)</button>
+            <button type="button" class="pr-btn pr-btn-primary" id="btn-pr-go-ocular" disabled>Ir para Visão da Ocular →</button>
+          </section>
+
+          <!-- Etapa 4 -->
+          <section class="pr-action-box" id="pr-act-4" hidden>
+            <h3>Etapa 4: Leitura na Ocular</h3>
+            <p>Arraste a cena ou use Setas/WASD para alinhar a cruzeta exatamente no <strong>prisma vermelho</strong> no topo do prédio.</p>
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="pr-slider-zoom">Zoom da Luneta</label>
+                <output id="pr-val-zoom">1.5×</output>
+              </div>
+              <input type="range" id="pr-slider-zoom" class="rng-amber" min="1" max="5" step="0.1" value="1.5" />
+            </div>
+            <div class="pr-nudge-grid" aria-label="Ajuste fino da luneta">
+              <span></span>
+              <button type="button" class="pr-nudge-btn" data-nudge="up" title="Subir mira (W / ↑)">▲</button>
+              <span></span>
+              <button type="button" class="pr-nudge-btn" data-nudge="left" title="Girar à esquerda (A / ←)">◀</button>
+              <button type="button" class="pr-nudge-btn" data-nudge="down" title="Descer mira (S / ↓)">▼</button>
+              <button type="button" class="pr-nudge-btn" data-nudge="right" title="Girar à direita (D / →)">▶</button>
+            </div>
+            <button type="button" class="pr-btn pr-btn-emerald" id="btn-pr-record-aim">Anotar Leitura na Caderneta</button>
+            <button type="button" class="pr-btn pr-btn-primary" id="btn-pr-go-calc" disabled>Avançar para Cálculo →</button>
+          </section>
+
+          <!-- Etapa 5 -->
+          <section class="pr-action-box" id="pr-act-5" hidden>
+            <h3>Etapa 5: Cálculo da Altura Total</h3>
+            <p>Use os dados anotados na Caderneta acima (<code>D</code>, <code>hᵢ</code> e <code>Z</code>) para calcular a altura total do prédio em metros:</p>
+            <label for="pr-answer-input" style="font-size:11px;font-weight:600;color:var(--text-secondary);">Altura Total do Prédio (m)</label>
+            <input type="number" id="pr-answer-input" class="pr-answer-input" step="0.01" min="1" max="150" placeholder="Ex.: 24.50" />
+            <button type="button" class="pr-btn pr-btn-primary" id="btn-pr-validate">Validar Resposta</button>
+            <button type="button" class="pr-btn" id="btn-pr-back-ocular">← Voltar à Ocular</button>
+          </section>
+
+          <!-- Dica de Campo Real -->
+          <div class="pr-tip-card" role="note">
+            <strong>Dica de Campo Real</strong>
+            <span id="pr-tip-text"></span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ARENA 3D DE CAMPO + STEPPER + OVERLAYS -->
+      <main class="pr-stage" aria-label="Simulador de Campo 3D">
+        <div class="pr-stepper">
+          <div class="pr-steps-list">
+            <span class="pr-step-chip active" data-step="1">1. Local</span>
+            <span class="pr-step-sep">→</span>
+            <span class="pr-step-chip" data-step="2">2. Nivelar</span>
+            <span class="pr-step-sep">→</span>
+            <span class="pr-step-chip" data-step="3">3. Trena</span>
+            <span class="pr-step-sep">→</span>
+            <span class="pr-step-chip" data-step="4">4. Mirar</span>
+            <span class="pr-step-sep">→</span>
+            <span class="pr-step-chip" data-step="5">5. Calcular</span>
+          </div>
+          <button type="button" class="top-btn" id="btn-pr-new" title="Sortear um novo prédio com altura aleatória">
+            <span>Novo Prédio 🎲</span>
+          </button>
+        </div>
+
+        <div class="pr-viewport">
+          <div id="practice-3d-mount"></div>
+          <div class="pr-warn-banner" id="pr-warn-banner" hidden></div>
+
+          <!-- OVERLAY ETAPA 2: NIVELAMENTO DO TEODOLITO -->
+          <div class="pr-overlay-center" id="pr-level-overlay" hidden>
+            <div class="pr-level-card">
+              <div class="pr-level-head">
+                <h3>Instalação &amp; Nivelamento da Base</h3>
+                <span class="pr-level-status" id="pr-level-status">Ajuste os parafusos</span>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-header">
+                  <label for="pr-slider-hi" class="lbl-rose">Altura das Pernas do Tripé (hᵢ real da sessão)</label>
+                  <output id="pr-val-hi">1.50 m</output>
+                </div>
+                <input type="range" id="pr-slider-hi" class="rng-rose" min="1.30" max="1.75" step="0.01" value="1.50" />
+              </div>
+
+              <div class="pr-level-grid">
+                <canvas id="pr-bubble-canvas" width="180" height="180" aria-label="Nível de bolha"></canvas>
+                <div class="pr-screws">
+                  <div class="pr-screw-row">
+                    <label for="pr-p1"><span>Parafuso Calante P1 (esq.)</span><output id="pr-v1">+0</output></label>
+                    <input type="range" id="pr-p1" class="rng-amber" min="-1" max="1" step="0.01" value="0" />
+                  </div>
+                  <div class="pr-screw-row">
+                    <label for="pr-p2"><span>Parafuso Calante P2 (dir.)</span><output id="pr-v2">+0</output></label>
+                    <input type="range" id="pr-p2" class="rng-amber" min="-1" max="1" step="0.01" value="0" />
+                  </div>
+                  <div class="pr-screw-row">
+                    <label for="pr-p3"><span>Parafuso Calante P3 (topo)</span><output id="pr-v3">+0</output></label>
+                    <input type="range" id="pr-p3" class="rng-emerald" min="-1" max="1" step="0.01" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" class="pr-btn pr-btn-emerald" id="btn-pr-confirm-level" disabled>
+                Confirmar Nivelamento
+              </button>
+            </div>
+          </div>
+
+          <!-- OVERLAY ETAPA 4: VISÃO DA OCULAR + VISOR LCD DIGITAL -->
+          <div class="pr-ocular-overlay" id="pr-ocular-overlay" hidden>
+            <svg class="pr-ocular-mask" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <mask id="ocular-hole-mask">
+                  <rect width="1000" height="600" fill="white" />
+                  <circle cx="500" cy="300" r="248" fill="black" />
+                </mask>
+              </defs>
+              <rect width="1000" height="600" fill="rgba(7, 11, 20, 0.92)" mask="url(#ocular-hole-mask)" />
+              <circle cx="500" cy="300" r="248" fill="none" stroke="#334155" stroke-width="5" />
+              <circle cx="500" cy="300" r="242" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="1" />
+              <!-- Cruzeta central e fios estadimétricos -->
+              <line x1="258" y1="300" x2="742" y2="300" stroke="rgba(15,23,42,0.82)" stroke-width="1.4" />
+              <line x1="500" y1="58" x2="500" y2="542" stroke="rgba(15,23,42,0.82)" stroke-width="1.4" />
+              <line x1="468" y1="228" x2="532" y2="228" stroke="rgba(15,23,42,0.78)" stroke-width="1.3" />
+              <line x1="468" y1="372" x2="532" y2="372" stroke="rgba(15,23,42,0.78)" stroke-width="1.3" />
+              <circle cx="500" cy="300" r="14" fill="none" stroke="rgba(239,68,68,0.65)" stroke-width="1.2" />
+            </svg>
+
+            <div class="pr-lcd" aria-label="Visor digital do teodolito">
+              <div class="pr-lcd-head">
+                <span>TOPOLAB DT-20</span>
+                <span id="pr-lcd-zoom">ZOOM 1.5×</span>
+              </div>
+              <div class="pr-lcd-row">
+                <span class="pr-lcd-lbl">Z (ZENITAL)</span>
+                <div>
+                  <div class="pr-lcd-val" id="pr-lcd-z">88.00°</div>
+                  <div class="pr-lcd-dms" id="pr-lcd-z-dms">88° 00' 00"</div>
+                </div>
+              </div>
+              <div class="pr-lcd-row">
+                <span class="pr-lcd-lbl">Hz (HORIZ.)</span>
+                <div class="pr-lcd-val" id="pr-lcd-hz">90.0°</div>
+              </div>
+            </div>
+
+            <div class="pr-ocular-hint">Arraste para mirar livremente · Setas / WASD (Shift = ajuste fino)</div>
+          </div>
+
+          <!-- MODAL ETAPA 5: RESULTADO, DIAGNÓSTICO E GABARITO -->
+          <div class="pr-overlay-center" id="pr-result-modal" hidden>
+            <div class="pr-result-card">
+              <div class="pr-res-banner" id="pr-res-banner"></div>
+              <div class="pr-diag-box" id="pr-res-diag"></div>
+              <div class="pr-gabarito" id="pr-res-gabarito"></div>
+              <div class="pr-res-actions">
+                <button type="button" class="pr-btn" style="width:auto;" id="btn-pr-try-again">Revisar Cálculo</button>
+                <button type="button" class="pr-btn pr-btn-primary" style="width:auto;" id="btn-pr-next-building">
+                  Novo Prédio (Sortear outro exercício)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
 
   <script type="module" src="js/fase1/theodoliteApp.js"></script>

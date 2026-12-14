@@ -53,9 +53,18 @@ export class PracticeScene {
 
     this.biome = getBiome('campus');
     this.textures = createPixelTexturePack(this.biome);
+    Object.values(this.textures).forEach((t) => {
+      if (t && t.isTexture) {
+        t.magFilter = THREE.NearestFilter;
+        t.minFilter = THREE.NearestFilter;
+        t.generateMipmaps = false;
+      }
+    });
 
     this._initThree();
-    this.buildingGroup = buildPracticeCourtyard(this.scene, this.textures, this.obstacles);
+    const env = buildPracticeCourtyard(this.scene, this.textures, this.obstacles);
+    this.buildingGroup = env.buildingGroup;
+    this.billboards = env.billboards;
     this.theo = buildPracticeTheodolite(this.scene);
     Object.assign(this, buildPracticeMarkersAndTapes(this.scene));
     this.player = new PracticePlayer(this.scene);
@@ -351,7 +360,7 @@ export class PracticeScene {
     if (this.mode === 'walk') {
       const circles = this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r }));
       if (this.station) circles.push({ x: this.station.x, z: this.station.z, r: 0.45 });
-      this.player.update(dt, this.keys, this.camYaw, { boxes: this.staticBoxes, circles });
+      this.player.update(dt, this.keys, this.camYaw, this.camera.position, { boxes: this.staticBoxes, circles });
       this._emitProximity(false);
       if (this.tapeMode !== 'none') this._updateTapes();
 
@@ -377,6 +386,13 @@ export class PracticeScene {
       if (this.keys.has('arrowleft') || this.keys.has('a')) dHz -= spd * dt;
       if (this.keys.has('arrowright') || this.keys.has('d')) dHz += spd * dt;
       if (dHz || dZ) this.nudgeOcular(dHz, dZ);
+    }
+
+    // Billboarding cilíndrico nos sprites orgânicos HD-2D (árvores e arbustos)
+    const cx = this.camera.position.x;
+    const cz = this.camera.position.z;
+    for (const sp of this.billboards) {
+      sp.rotation.y = Math.atan2(cx - sp.position.x, cz - sp.position.z);
     }
 
     this.renderer.render(this.scene, this.camera);

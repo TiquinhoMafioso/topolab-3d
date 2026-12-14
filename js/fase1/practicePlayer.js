@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { addMesh } from './practiceProps.js';
+import { createSurveyorSpritesheet } from './pixelCharacter.js';
 
 /**
- * PracticePlayer — Personagem topógrafo em 3ª pessoa estilizado em blocos 3D.
- * Possui capacete/boné, colete refletivo, pernas e braços articulados com animação
- * de caminhada, movimento WASD/Setas relativo à câmera e colisão simples no pátio.
+ * PracticePlayer — Personagem topógrafo 2D em pixel art (HD-2D / Dave the Diver)
+ * andando em 3ª pessoa dentro do cenário 3D com billboarding cilíndrico no eixo Y,
+ * seleção direcional relativa à câmera (Frente/Costas/Esq./Dir.) e ciclo de caminhada.
  */
 
 function clamp(v, min, max) {
@@ -32,7 +32,6 @@ function resolveAABB(px, pz, pr, box) {
     const d = Math.sqrt(dSq);
     return { x: cx + (dx / d) * pr, z: cz + (dz / d) * pr };
   }
-  // Fallback se centro estiver dentro da caixa
   return { x: box.minX - pr, z: pz };
 }
 
@@ -44,70 +43,54 @@ export class PracticePlayer {
     this.facingYaw = Math.PI / 2; // olhando para +X (prédio)
     this.radius = 0.52;
     this.speed = 7.4;
-    this.walkPhase = 0;
 
-    this._buildCharacter();
+    this.walkCycle = 0;
+    this.idleTime = 0;
+    this.spriteBaseY = 0.9; // metade da altura 1.80 m
+
+    this.sheet = createSurveyorSpritesheet();
+    this._buildSprite();
+
     this.group.position.set(this.x, 0, this.z);
-    this.group.rotation.y = this.facingYaw;
     scene.add(this.group);
   }
 
-  _buildCharacter() {
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.9 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-    const vestMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.65 });
-    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xecfccb, emissive: 0x84cc16, emissiveIntensity: 0.25, roughness: 0.4 });
-    const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.8 });
-    const hatMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+  _buildSprite() {
+    const mat = new THREE.MeshStandardMaterial({
+      map: this.sheet.texture,
+      transparent: true,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      roughness: 0.9,
+      metalness: 0.0,
+    });
 
-    // Pernas com pivô no quadril (y = 0.78)
-    this.legL = new THREE.Group();
-    this.legL.position.set(-0.14, 0.78, 0);
-    addMesh(this.legL, new THREE.BoxGeometry(0.2, 0.62, 0.22), pantsMat, 0, -0.31, 0, true);
-    addMesh(this.legL, new THREE.BoxGeometry(0.22, 0.16, 0.28), bootMat, 0, -0.7, 0.03, true);
+    this.spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.80), mat);
+    this.spriteMesh.position.set(0, this.spriteBaseY, 0);
+    this.spriteMesh.castShadow = true;
+    this.spriteMesh.receiveShadow = false;
+    this.group.add(this.spriteMesh);
 
-    this.legR = new THREE.Group();
-    this.legR.position.set(0.14, 0.78, 0);
-    addMesh(this.legR, new THREE.BoxGeometry(0.2, 0.62, 0.22), pantsMat, 0, -0.31, 0, true);
-    addMesh(this.legR, new THREE.BoxGeometry(0.22, 0.16, 0.28), bootMat, 0, -0.7, 0.03, true);
-
-    // Tronco + colete refletivo + faixas
-    this.body = new THREE.Group();
-    this.body.position.set(0, 0.78, 0);
-    addMesh(this.body, new THREE.BoxGeometry(0.52, 0.66, 0.3), vestMat, 0, 0.34, 0, true);
-    addMesh(this.body, new THREE.BoxGeometry(0.54, 0.07, 0.32), stripeMat, 0, 0.22, 0, false);
-    addMesh(this.body, new THREE.BoxGeometry(0.54, 0.07, 0.32), stripeMat, 0, 0.44, 0, false);
-
-    // Braços com pivô nos ombros
-    this.armL = new THREE.Group();
-    this.armL.position.set(-0.34, 0.6, 0);
-    addMesh(this.armL, new THREE.BoxGeometry(0.16, 0.52, 0.18), sleeveMat, 0, -0.22, 0, true);
-    addMesh(this.armL, new THREE.BoxGeometry(0.14, 0.12, 0.14), skinMat, 0, -0.5, 0, true);
-
-    this.armR = new THREE.Group();
-    this.armR.position.set(0.34, 0.6, 0);
-    addMesh(this.armR, new THREE.BoxGeometry(0.16, 0.52, 0.18), sleeveMat, 0, -0.22, 0, true);
-    addMesh(this.armR, new THREE.BoxGeometry(0.14, 0.12, 0.14), skinMat, 0, -0.5, 0, true);
-    this.body.add(this.armL, this.armR);
-
-    // Cabeça + capacete de obra/topografia com aba frontal (+Z local)
-    addMesh(this.body, new THREE.BoxGeometry(0.34, 0.34, 0.34), skinMat, 0, 0.85, 0, true);
-    addMesh(this.body, new THREE.BoxGeometry(0.4, 0.18, 0.4), hatMat, 0, 1.05, 0, true);
-    addMesh(this.body, new THREE.BoxGeometry(0.36, 0.05, 0.18), hatMat, 0, 0.97, 0.22, true);
-
-    this.group.add(this.legL, this.legR, this.body);
+    // Sombra de contato discreta sob os pés para ancorar o sprite 2D no solo 3D
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 16),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.3 })
+    );
+    shadowDisc.rotation.x = -Math.PI / 2;
+    shadowDisc.position.set(0, 0.105, 0);
+    this.group.add(shadowDisc);
   }
 
   reset(x = -34, z = 2) {
     this.x = x;
     this.z = z;
     this.facingYaw = Math.PI / 2;
-    this.walkPhase = 0;
+    this.walkCycle = 0;
+    this.idleTime = 0;
     this.group.position.set(this.x, 0, this.z);
-    this.group.rotation.y = this.facingYaw;
-    this.legL.rotation.x = this.legR.rotation.x = 0;
-    this.armL.rotation.x = this.armR.rotation.x = 0;
+    this.spriteMesh.position.y = this.spriteBaseY;
+    this.spriteMesh.scale.set(1, 1, 1);
+    this.sheet.setFrame(1, 0, false);
   }
 
   setVisible(vis) {
@@ -115,7 +98,7 @@ export class PracticePlayer {
   }
 
   /**
-   * Posição aproximada da mão do personagem segurando a trena (projetada na frente do corpo).
+   * Posição aproximada da mão do personagem segurando a trena no chão.
    */
   getTapeAnchor2D() {
     return {
@@ -125,10 +108,9 @@ export class PracticePlayer {
   }
 
   /**
-   * Atualiza posição, rotação, colisões e ciclo de caminhada.
-   * cameraYaw: ângulo horizontal da câmera em torno do jogador (para frente = -sin(yaw), -cos(yaw)).
+   * Atualiza movimento, colisões, billboarding cilíndrico (eixo Y) e quadro do spritesheet.
    */
-  update(dt, keys, cameraYaw, colliders) {
+  update(dt, keys, cameraYaw, cameraPos, colliders) {
     let forward = 0;
     let strafe = 0;
     if (keys.has('w') || keys.has('arrowup')) forward += 1;
@@ -136,65 +118,74 @@ export class PracticePlayer {
     if (keys.has('d') || keys.has('arrowright')) strafe += 1;
     if (keys.has('a') || keys.has('arrowleft')) strafe -= 1;
 
+    const fwdX = -Math.sin(cameraYaw);
+    const fwdZ = -Math.cos(cameraYaw);
+    const rightX = Math.cos(cameraYaw);
+    const rightZ = -Math.sin(cameraYaw);
+
     const moving = forward !== 0 || strafe !== 0;
+    let moveSpeed = 0;
+
     if (moving) {
       const len = Math.hypot(forward, strafe);
       forward /= len;
       strafe /= len;
 
-      // Direção "para frente" da câmera (da câmera olhando para o jogador)
-      const fwdX = -Math.sin(cameraYaw);
-      const fwdZ = -Math.cos(cameraYaw);
-      const rightX = Math.cos(cameraYaw);
-      const rightZ = -Math.sin(cameraYaw);
-
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
-      let nx = this.x + vx * this.speed * dt;
-      let nz = this.z + vz * this.speed * dt;
+      let nx = clamp(this.x + vx * this.speed * dt, -58.5, -0.55);
+      let nz = clamp(this.z + vz * this.speed * dt, -16.2, 16.2);
 
-      // Limites do pátio pavimentado + pequena margem lateral
-      nx = clamp(nx, -58.5, -0.55);
-      nz = clamp(nz, -16.2, 16.2);
+      for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
+      for (const c of colliders.circles) ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));
 
-      // Colisão com prédio, banco e troncos de árvores
-      for (const box of colliders.boxes) {
-        ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
-      }
-      for (const c of colliders.circles) {
-        ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));
-      }
-
+      moveSpeed = Math.hypot(nx - this.x, nz - this.z) / Math.max(dt, 1e-4);
       this.x = nx;
       this.z = nz;
-
-      // Suaviza rotação do personagem na direção do deslocamento
-      const targetYaw = Math.atan2(vx, vz);
-      let diff = targetYaw - this.facingYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.facingYaw += diff * Math.min(1, dt * 12);
-
-      // Animação de caminhada
-      this.walkPhase += dt * 11;
-      const swing = Math.sin(this.walkPhase) * 0.62;
-      this.legL.rotation.x = swing;
-      this.legR.rotation.x = -swing;
-      this.armL.rotation.x = -swing * 0.72;
-      this.armR.rotation.x = swing * 0.72;
-      this.body.position.y = 0.78 + Math.abs(Math.cos(this.walkPhase)) * 0.05;
-    } else {
-      // Volta suavemente à postura de repouso
-      const damp = Math.max(0, 1 - dt * 12);
-      this.legL.rotation.x *= damp;
-      this.legR.rotation.x *= damp;
-      this.armL.rotation.x *= damp;
-      this.armR.rotation.x *= damp;
-      this.body.position.y = 0.78;
+      this.facingYaw = Math.atan2(vx, vz);
     }
 
     this.group.position.set(this.x, 0, this.z);
-    this.group.rotation.y = this.facingYaw;
+
+    // Billboarding cilíndrico: gira apenas no eixo Y para encarar a câmera
+    if (cameraPos) {
+      this.spriteMesh.rotation.y = Math.atan2(cameraPos.x - this.x, cameraPos.z - this.z);
+    } else {
+      this.spriteMesh.rotation.y = cameraYaw;
+    }
+
+    // Direção do personagem relativa ao olhar da câmera -> linha 0 (Frente), 1 (Costas), 2 (Perfil)
+    const fx = Math.sin(this.facingYaw);
+    const fz = Math.cos(this.facingYaw);
+    const dotFwd = fx * fwdX + fz * fwdZ;
+    const dotRight = fx * rightX + fz * rightZ;
+
+    let row = 0;
+    let flipX = false;
+    if (Math.abs(dotRight) > Math.abs(dotFwd) * 1.05) {
+      row = 2;
+      flipX = dotRight < 0; // Perfil esquerdo = espelho do perfil direito
+    } else {
+      row = dotFwd > 0 ? 1 : 0; // Andando para longe = Costas (1), para a câmera = Frente (0)
+    }
+
+    // Quadros da caminhada proporcionais à velocidade + bobbing / respiração sutil
+    let col = 0;
+    if (moving && moveSpeed > 0.35) {
+      this.walkCycle = (this.walkCycle + dt * moveSpeed * 1.15) % 4;
+      col = Math.floor(this.walkCycle) % 4;
+      const bob = Math.abs(Math.sin(this.walkCycle * Math.PI * 0.5)) * 0.065;
+      this.spriteMesh.position.y = this.spriteBaseY + bob;
+      this.spriteMesh.scale.set(1, 1, 1);
+    } else {
+      this.walkCycle = 0;
+      this.idleTime += dt;
+      const breath = Math.sin(this.idleTime * 2.8) * 0.014;
+      this.spriteMesh.scale.set(1 - breath * 0.45, 1 + breath, 1);
+      this.spriteMesh.position.y = this.spriteBaseY + breath * 0.85;
+    }
+
+    this.sheet.setFrame(row, col, flipX);
   }
 }

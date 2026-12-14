@@ -187,9 +187,7 @@ export function initPracticeMode() {
           ui.tapeBadgeLabel.textContent = 'Trena Vertical (solo → luneta)';
           ui.tapeBadgeVal.textContent = `hᵢ = ${info.value.toFixed(2)} m`;
         } else {
-          ui.tapeBadgeLabel.textContent = info.snapped
-            ? 'Trena no Chão — Engatada na base da fachada ✓'
-            : 'Trena no Chão (caminhe até a marca na base da fachada)';
+          ui.tapeBadgeLabel.textContent = 'Trena no Chão';
           ui.tapeBadgeVal.textContent = `${info.value.toFixed(2)} m`;
         }
       },

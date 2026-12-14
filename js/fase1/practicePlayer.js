@@ -41,7 +41,7 @@ export class PracticePlayer {
     this.x = -34;
     this.z = 2;
     this.facingYaw = Math.PI / 2; // olhando para +X (prédio)
-    this.radius = 0.52;
+    this.radius = 0.42;
     this.speed = 7.4;
 
     this.walkCycle = 0;
@@ -134,7 +134,7 @@ export class PracticePlayer {
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
-      let nx = clamp(this.x + vx * this.speed * dt, -58.5, -0.55);
+      let nx = clamp(this.x + vx * this.speed * dt, -58.5, 4.0);
       let nz = clamp(this.z + vz * this.speed * dt, -16.2, 16.2);
 
       for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));

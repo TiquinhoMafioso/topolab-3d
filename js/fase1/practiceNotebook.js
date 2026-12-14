@@ -264,23 +264,18 @@ export class PracticeNotebook {
       return `Diagnóstico: Faltou anotar no caderno (ou você riscou): ${missing.join(', ')}. Use [F] durante as medições para registrar os dados essenciais.`;
     }
 
-    if (truth.station && truth.D > 0) {
-      const exactZ = 90 - (Math.atan2(Hreal - truth.hi, truth.D) * 180) / Math.PI;
-      if (Math.abs(noteD - truth.D) > 0.6) {
-        return 'Diagnóstico: A última distância D anotada no caderno diverge da base da fachada. Estique a trena até o marco vermelho na base e anote novamente com [F].';
-      }
-      if (Math.abs(noteHi - truth.hi) > 0.12) {
-        return 'Diagnóstico: A última altura hᵢ anotada diverge do tripé atual. Meça hᵢ novamente com a trena vertical e anote com [F].';
-      }
-      if (Math.abs(noteZ - exactZ) > 0.7) {
-        return 'Diagnóstico: A última leitura zenital (Z) anotada ficou fora do prisma vermelho no topo do prédio. Revise a mira na ocular e anote novamente com [F].';
-      }
+    if (truth.station && Math.abs(noteHi - truth.hi) > 0.12) {
+      return 'Diagnóstico: A última altura hᵢ anotada diverge do tripé atual. Meça hᵢ novamente com a trena vertical e anote com [F].';
     }
 
-    if (dhFromNotes !== null && Math.abs(dhFromNotes + noteHi - Hreal) <= 0.5) {
-      return 'Diagnóstico: Suas medições ativas no caderno estão corretas, mas houve diferença no cálculo final. Revise suas contas (α = 90° − Z, Δh = D × tan(α), H = Δh + hᵢ).';
+    if (dhFromNotes !== null) {
+      const impliedH = dhFromNotes + noteHi;
+      if (Math.abs(impliedH - Hreal) > 0.45) {
+        return 'Diagnóstico: As medições anotadas (D e Z) não fecham com a altura do prédio — confira se mirou exatamente na borda superior da platibanda acima do ponto onde encostou a trena.';
+      }
+      return 'Diagnóstico: Suas medições ativas no caderno fecham com o prédio, mas houve diferença no cálculo final. Revise suas contas (α = 90° − Z, Δh = D × tan(α), H = Δh + hᵢ).';
     }
 
-    return 'Diagnóstico: Revise se todas as medições ativas no caderno correspondem à mesma estação do tripé (clique em medições antigas para riscá-las).';
+    return 'Diagnóstico: Revise se todas as medições ativas no caderno correspondem à mesma estação e ao mesmo alinhamento vertical na fachada.';
   }
 }

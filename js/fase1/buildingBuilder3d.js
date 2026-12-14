@@ -66,9 +66,10 @@ function addWindow3D(group, x, y, z, w, h, facingX, mats) {
   }
 }
 
-export function buildThemedBuilding(group, biome, textures, H, bldW) {
+export function buildThemedBuilding(group, biome, textures, H, bldW, options = {}) {
   disposeGroup(group);
 
+  const showRoofMarker = options.showRoofMarker !== false;
   const bldD = 8.4;
   const cx = bldW / 2;
   const style = biome.building.style;
@@ -180,10 +181,13 @@ export function buildThemedBuilding(group, biome, textures, H, bldW) {
   }
 
   // === PRÉDIO MODULAR EM RELEVO: OBSERVATÓRIO (campus) ou TORRE HISTÓRICA (ruins) ===
-  const crownH = style === 'observatory'
-    ? Math.min(2.8, Math.max(1.2, H * 0.12))
-    : Math.min(1.1, Math.max(0.65, H * 0.06));
-  const bodyH = Math.max(2.4, H - crownH);
+  const crownH = !showRoofMarker
+    ? 0
+    : style === 'observatory'
+      ? Math.min(2.8, Math.max(1.2, H * 0.12))
+      : Math.min(1.1, Math.max(0.65, H * 0.06));
+  const parapetH = !showRoofMarker ? 0.42 : 0;
+  const bodyH = Math.max(2.4, H - crownH - parapetH);
   const gfH = Math.min(bodyH, 3.0);
   const upH = Math.max(0, bodyH - gfH);
 
@@ -242,7 +246,22 @@ export function buildThemedBuilding(group, biome, textures, H, bldW) {
     }
   }
 
-  // 3. Platibanda / beiral saliente no topo do corpo
+  // 3. Platibanda / beiral no topo
+  if (!showRoofMarker) {
+    // No Modo Prática: platibanda alinhada às faces (x = 0, z = ±4.2) com topo rigorosamente em y = H
+    const copBase = addBox(group, bldW, parapetH - 0.1, bldD, cx, H - parapetH + (parapetH - 0.1) / 2, 0, mats.trim);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 });
+    const copTop = addBox(group, bldW + 0.04, 0.1, bldD + 0.04, cx, H - 0.05, 0, capMat);
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(copTop.geometry),
+      new THREE.LineBasicMaterial({ color: 0x0f172a })
+    );
+    edges.position.copy(copTop.position);
+    group.add(edges);
+    void copBase;
+    return;
+  }
+
   addBox(group, bldW + 0.55, 0.38, bldD + 0.55, cx, bodyH + 0.06, 0, mats.trim);
 
   // 4. Coroamento temático + marco de alvo no ponto exato (0.15, H, 0)

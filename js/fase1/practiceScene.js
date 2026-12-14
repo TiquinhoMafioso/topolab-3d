@@ -4,7 +4,6 @@ import { createPixelTexturePack } from './pixelTextures.js';
 import { buildSkyDome } from './scene25dProps.js';
 import { buildThemedBuilding } from './buildingBuilder3d.js';
 import {
-  addMesh,
   buildPracticeCourtyard,
   buildPracticeTheodolite,
   buildPracticeMarkersAndTapes,
@@ -47,7 +46,7 @@ export class PracticeScene {
       { x: -33, z: -6.5, r: 0.72, kind: 'tree' },
     ];
     this.staticBoxes = [
-      { minX: -0.1, maxX: 13.5, minZ: -4.7, maxZ: 4.7 }, // Prédio
+      { minX: 0, maxX: 12.2, minZ: -4.2, maxZ: 4.2 }, // Prédio (faces exatas em x = 0 e z = ±4.2)
       { minX: -15.3, maxX: -12.7, minZ: -8.3, maxZ: -6.7 }, // Banco
     ];
 
@@ -119,8 +118,7 @@ export class PracticeScene {
     this.camPitch = 0.34;
     this.camPos.set(-45.5, 5.2, 2);
     this.camLook.set(-36, 1.5, 2);
-    buildThemedBuilding(this.buildingGroup, this.biome, this.textures, targetH, 12);
-    addMesh(this.buildingGroup, new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshBasicMaterial({ color: 0xef4444 }), 0, targetH, 0);
+    buildThemedBuilding(this.buildingGroup, this.biome, this.textures, targetH, 12, { showRoofMarker: false });
     this.camera.fov = 48;
     this.camera.updateProjectionMatrix();
     this._emitProximity(true);
@@ -232,10 +230,12 @@ export class PracticeScene {
 
     if (this.tapeMode === 'D') {
       const tip = this.player.getTapeAnchor2D();
-      const distToBaseMark = Math.hypot(tip.x, tip.z);
-      const snapped = distToBaseMark <= 1.25;
-      const ex = snapped ? 0 : tip.x;
-      const ez = snapped ? 0 : tip.z;
+      // Contato natural com as paredes da fachada/laterais ao encostar no prédio
+      let ex = tip.x;
+      let ez = tip.z;
+      if (ex > -0.32 && ex < 0.45 && Math.abs(ez) <= 4.35) ex = 0;
+      else if (ex >= 0 && ex <= 12.2 && Math.abs(Math.abs(ez) - 4.2) < 0.32) ez = Math.sign(ez) * 4.2;
+
       const dx = ex - this.station.x;
       const dz = ez - this.station.z;
       const len = Math.max(0.05, Math.hypot(dx, dz));
@@ -245,7 +245,7 @@ export class PracticeScene {
       this.tapeDMesh.rotation.y = -ang;
       this.tapeDMesh.position.set(this.station.x + dx / 2, 0.14, this.station.z + dz / 2);
       this.tapeDMesh.visible = true;
-      this.callbacks.onTapeReading({ mode: 'D', value: len, snapped });
+      this.callbacks.onTapeReading({ mode: 'D', value: len });
     }
   }
 

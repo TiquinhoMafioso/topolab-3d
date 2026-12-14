@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 14/12/2026 (Último commit Git: `7a89a2a` — Backup antes do nivelamento 3D em 2 etapas)
+> Última atualização: 14/12/2026 (Último commit Git: `57b2c7d` — Backup antes de remover marcadores vermelhos do Modo Prática)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -23,15 +23,15 @@ Terreno interativo/
     ├── hub.js                    (92 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
-    │   ├── buildingBuilder3d.js  (275 linhas)
+    │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── paperAudio.js         (224 linhas)
     │   ├── pixelCharacter.js     (278 linhas)
     │   ├── pixelTextures.js      (315 linhas)
-    │   ├── practiceApp.js        (367 linhas)
+    │   ├── practiceApp.js        (365 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (279 linhas)
+    │   ├── practiceNotebook.js   (281 linhas)
     │   ├── practicePlayer.js     (191 linhas)
-    │   ├── practiceProps.js      (242 linhas)
+    │   ├── practiceProps.js      (230 linhas)
     │   ├── practiceScene.js      (400 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
@@ -72,7 +72,7 @@ Terreno interativo/
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/practicePlayer.js`: Personagem topógrafo 2D em pixel art (`PlaneGeometry(1.35, 1.80)`, `alphaTest: 0.5`, `castShadow: true`) com billboarding cilíndrico no eixo Y, seleção direcional relativa à câmera, bobbing/respiração e colisão no pátio.
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com abas *Orientações* e *Anotações*, registro contextual cronológico via `[F]` (com som de escrita, clique para riscar/desfazer), rascunho pautado e diagnóstico baseado nas últimas medições ativas (`± 0,35 m`).
-- `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, marco na base da fachada, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art).
+- `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art — sem marcadores artificiais no solo).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com câmera orbital suave, billboarding dos sprites orgânicos, instalação/recolhimento livre do tripé, trena física acompanhando o jogador e Visão da Ocular (`Hz`, `Z`, `Zoom 1×–5×`).
 - `js/fase1/practiceApp.js`: Controlador das abas da Fase 01 (`Modo Laboratório` ↔ `Modo Prática de Campo`), prompts contextuais minimalistas, atalhos (`WASD`, `E`, `T`, `R`, `C`, `Esc`), nivelamento, trena, ocular e caderneta manual.
 - `js/fase1/theodoliteApp.js`: Controlador da Fase 01 integrando seletor de cenários/sorteio, sidebar, Laboratório de Fórmulas exato (`Δh + hᵢ = H`), `Scene25D`, `TrigOverlay` e inicialização do Modo Prática de Campo.

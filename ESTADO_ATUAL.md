@@ -1,13 +1,14 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 14/12/2026 (Último commit Git: `bef964e` — Backup antes da gamificação - Escritório e Recompensas)
+> Última atualização: 14/12/2026 (Último commit Git: `6a21ca7` — Backup antes da separação Menu Principal: TopoLab vs Escritório)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (210 linhas — Hub / Menu de Fases)
-├── fase1-teodolito.html          (472 linhas — Fase 01: Laboratório 2.5D + Prática de Campo em 3ª Pessoa)
+├── index.html                    (210 linhas — Menu Principal em 2 Portais: TopoLab 3D vs. Escritório)
+├── escritorio.html               (246 linhas — Escritório de Topografia: Campo HD-2D, Loja e Ranking)
+├── fase1-teodolito.html          (255 linhas — Fase 01: Laboratório 2.5D de Trigonometria & Teodolito)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── server.ps1                    (83 linhas)
@@ -18,12 +19,12 @@ Terreno interativo/
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia unificado)
 │   ├── fase1Practice.css         (233 linhas — tela cheia, HUD minimalista, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (364 linhas)
+│   ├── hub.css                   (186 linhas — 2 portais principais + trilha recolhível das 3 fases)
 │   └── notebook.css              (308 linhas — caderno espiral pautado, recibo e mini calculadora)
 └── js/
     ├── company.js                (273 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (95 linhas)
+    ├── hub.js                    (138 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
@@ -32,7 +33,7 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (372 linhas)
+    │   ├── practiceApp.js        (306 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (340 linhas)
     │   ├── practicePlayer.js     (196 linhas)
@@ -41,7 +42,7 @@ Terreno interativo/
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── scopeView.js          (40 linhas)
-    │   ├── theodoliteApp.js      (211 linhas)
+    │   ├── theodoliteApp.js      (207 linhas)
     │   ├── tribrach3d.js         (350 linhas)
     │   └── trigOverlay.js        (250 linhas)
     ├── fase2/
@@ -64,8 +65,8 @@ Terreno interativo/
 
 ## Módulos em `js/`
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), 5 patentes por reputação, catálogo de 5 itens (`calc_pocket`, `ocular_8x`, `vip_license`, `skin_eng`, `skin_neon`), cálculo de recompensa (Ranks S/A/B + penalidade por tentativas), ranking regional e resumo copiável.
-- `js/companyUi.js`: Badge compacto da empresa na Top Bar (`index.html` e `fase1-teodolito.html`) e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
-- `js/hub.js`: Persistência de progresso das 3 fases no `localStorage` (`recordPhaseVisit`), hidratação do Menu Inicial e montagem do badge do escritório.
+- `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
+- `js/hub.js`: Menu Principal em 2 portais (alternância da seção recolhível das 3 fases didáticas, persistência `recordPhaseVisit` e resumo dinâmico do escritório via `js/company.js`).
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
 - `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo com suporte a `showRoofMarker: false` (platibanda flush exatamente em `y = targetH` para o Modo Prática).
 - `js/fase1/contracts.js`: Gerador de ordens de serviço da Fase 01 (cliente, título, descrição, pagamento base `R$ 180..360`, reputação `50..90` e contratos VIP `1,6×` quando `vip_license` comprado).
@@ -83,8 +84,8 @@ Terreno interativo/
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com abas *Orientações* e *Anotações*, registro contextual cronológico via `[F]` (com som de escrita, clique para riscar/desfazer), rascunho pautado e diagnóstico baseado nas últimas medições ativas (`± 0,35 m`).
 - `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art — sem marcadores artificiais no solo).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com câmera orbital suave, billboarding dos sprites orgânicos, instalação/recolhimento livre do tripé, trena física acompanhando o jogador e Visão da Ocular (`Hz`, `Z`, `Zoom 1×–5×`).
-- `js/fase1/practiceApp.js`: Controlador das abas da Fase 01 (`Modo Laboratório` ↔ `Modo Prática de Campo`), prompts contextuais minimalistas, atalhos (`WASD`, `E`, `T`, `R`, `C`, `Esc`), nivelamento, trena, ocular e caderneta manual.
-- `js/fase1/theodoliteApp.js`: Controlador da Fase 01 integrando seletor de cenários/sorteio, sidebar, Laboratório de Fórmulas exato (`Δh + hᵢ = H`), `Scene25D`, `TrigOverlay` e inicialização do Modo Prática de Campo.
+- `js/fase1/practiceApp.js`: Controlador standalone da página dedicada `escritorio.html` (badge/modal da empresa, contratos, prompts contextuais, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc`, nivelamento 3D, trena, ocular e caderno espiral).
+- `js/fase1/theodoliteApp.js`: Controlador exclusivo do Laboratório 2.5D em `fase1-teodolito.html` (seletor de biomas/sorteio, sidebar, Laboratório de Fórmulas exato `Δh + hᵢ = H`, `Scene25D` e `TrigOverlay`).
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
@@ -112,11 +113,9 @@ Terreno interativo/
 - **Fase 03 (`TerrainModel` & `BuildingLibrary`)**: `Float32Array(60 * 60)` (`120 × 120 m`, `[0, 42] m`), cortes `A-A'` (Oeste→Leste) e `B-B'` (Sul→Norte, `v: 1 → 0`), edificações com `supportMode`, `plateauMargin`, `slopeRatio` e `hasPlateau`.
 
 ## O que já está funcionando
-- **Trilha completa das 3 Fases no Hub (`index.html`)**: todas as 3 fases ativas, barra `Fases exploradas: X/3` e selo `Última visitada` via `localStorage`.
-- **Gamificação — Escritório de Topografia (`index.html` e `fase1-teodolito.html`)**: Badge na Top Bar com Patente, ⭐ Reputação e `R$` Saldo; modal *Meu Escritório* (Perfil editável + histórico, Loja com 5 itens funcionais e Ranking Regional de 7 escritórios + botão *Copiar Resumo da Empresa*); ordens de serviço (incluindo VIP `1,6×`), recibo estilo carimbo no caderno com trava anti-farm, calculadora científica `🧮 Calc`, ocular `8×` e skins pixel art equipáveis ao vivo.
-- **Fase 01 (`fase1-teodolito.html`)**:
-  - **Modo Laboratório**: Cena 2.5D HD-2D com céu em gradiente 3D, nuvens e árvores em blocos projetando sombra, prédio 3D modular em relevo, 4 biomas aleatórios/temáticos, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real (FOV 10°)** sob retículo SVG, tema escuro ardósia unificado e Laboratório de Fórmulas exato (`Δh + hᵢ = H`).
-  - **Modo Prática de Campo (HD-2D em 3ª Pessoa)**: Personagem topógrafo em **sprite 2D pixel art (`24×32`, spritesheet 4×3 com billboarding cilíndrico)** andando sobre pátio pixelado com árvores e arbustos HD-2D (`NearestFilter`), instalação (`[E]`) e recolhimento (`[R]`) livres do tripé com `hᵢ` aleatório oculto (`1.35..1.62 m`), **Nivelamento 3D em 2 etapas** (*Pernas do Tripé com travas → Parafusos Calantes com zoom e câmera de inspeção `[Espaço]`*), trena física interativa (`[T]`), Visão da Ocular com retículo + LCD (`Z` decimal/DMS e `Hz`) e **Caderno Espiral Manuscrito** (`[C]`/`[Tab]`, `[F]` para anotar com som de escrita, risco de medições antigas e entrega com diagnóstico `± 0,35 m`).
+- **Menu Principal em 2 Portais (`index.html`)**: separa claramente **TopoLab 3D (Laboratório Didático)** — com seção recolhível das 3 fases anuais e barra `Fases exploradas: X/3` — e **Escritório de Topografia (Modo Carreira / Campo)** com resumo ao vivo da empresa (Nome, Patente, ⭐ Reputação, `R$` Saldo ou *Iniciar Escritório*) abrindo `escritorio.html`.
+- **Escritório de Topografia (`escritorio.html`)**: Página dedicada ao Modo Carreira / Campo em 3ª pessoa HD-2D com Top Bar própria (`← Menu Principal`, badge interativo abrindo Perfil/Loja/Ranking e link `📐 Consultar TopoLab`), personagem pixel art com skins equipáveis, nivelamento 3D unificado com randomização por estação e `hᵢ` oculto, trena física nas bordas/quinas reais, ocular `5×/8×`, caderno espiral manuscrito com `[F]`, calculadora `🧮 Calc`, contratos VIP `1,6×` e recibo de recompensa anti-farm.
+- **Fase 01 — Laboratório Didático (`fase1-teodolito.html`)**: 100% dedicada à cena 2.5D HD-2D (4 biomas, prédio modular em relevo, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real** e Laboratório de Fórmulas exato `Δh + hᵢ = H`), sem elementos de gamificação.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.
 

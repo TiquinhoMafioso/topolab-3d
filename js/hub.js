@@ -1,9 +1,9 @@
-import { mountCompanyUi } from './companyUi.js';
+import { getCompany, getRankInfo } from './company.js';
 
 /**
- * TopoLab 3D — Hub de Fases & Persistência de Progresso (localStorage)
- * Exporta recordPhaseVisit(phaseId) para uso pelas páginas de cada fase
- * e hidrata o Menu Inicial quando carregado em index.html.
+ * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
+ * Exporta recordPhaseVisit(phaseId) para uso pelas páginas das fases didáticas
+ * e hidrata o Menu Inicial em index.html.
  */
 
 const STORAGE_KEY = 'topolab_progress_v1';
@@ -30,18 +30,45 @@ export function saveProgress(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // Ignora falhas de armazenamento em modo privado restrito
+    // Modo privado restrito
   }
 }
 
 export function recordPhaseVisit(phaseId) {
   if (!phaseId) return;
   const current = loadProgress();
-  if (!current.visited.includes(phaseId)) {
-    current.visited.push(phaseId);
-  }
+  if (!current.visited.includes(phaseId)) current.visited.push(phaseId);
   current.lastVisited = phaseId;
   saveProgress(current);
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderOfficePortalSummary() {
+  const box = document.getElementById('portal-company-summary');
+  if (!box) return;
+  const st = getCompany();
+  const rank = getRankInfo(st.reputation).current.title;
+  const started = st.completedContracts > 0 || st.reputation > 0 || st.money > 0;
+
+  if (!started) {
+    box.innerHTML = `
+      <div class="pc-fresh"><strong>Iniciar Escritório</strong> · Nenhum contrato concluído ainda</div>
+      <div class="pc-stats"><span class="pc-rank">${esc(rank)}</span><span class="pc-rep">⭐ 0 Rep</span><span class="pc-money">R$ 0</span></div>
+    `;
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="pc-name">${esc(st.name)}</div>
+    <div class="pc-stats">
+      <span class="pc-rank">${esc(rank)}</span>
+      <span class="pc-rep">⭐ ${st.reputation} Rep</span>
+      <span class="pc-money">R$ ${st.money}</span>
+    </div>
+  `;
 }
 
 function renderHubState() {
@@ -50,7 +77,6 @@ function renderHubState() {
 
   const progress = loadProgress();
   const count = Math.min(TOTAL_PHASES, progress.visited.length);
-
   const labelEl = document.getElementById('hub-progress-label');
   const fillEl = document.getElementById('hub-progress-fill');
   if (labelEl) labelEl.textContent = `Fases exploradas: ${count}/${TOTAL_PHASES}`;
@@ -60,14 +86,14 @@ function renderHubState() {
     const id = card.dataset.phase;
     const isVisited = progress.visited.includes(id);
     const isLast = progress.lastVisited === id;
-
     card.classList.toggle('is-visited', isVisited);
-
     const lastBadge = card.querySelector(`[data-last-badge="${id}"]`);
     const visitedDot = card.querySelector(`[data-visited-dot="${id}"]`);
     if (lastBadge) lastBadge.hidden = !isLast;
     if (visitedDot) visitedDot.hidden = !isVisited || isLast;
   });
+
+  renderOfficePortalSummary();
 }
 
 function initHubPage() {
@@ -75,17 +101,34 @@ function initHubPage() {
   if (!root) return;
 
   renderHubState();
-  mountCompanyUi(document.getElementById('hub-header-right'), 'prepend');
+
+  // Alterna a visibilidade das 3 fases didáticas ao clicar no Portal 1
+  const toggleBtn = document.getElementById('btn-toggle-lab');
+  const phasesSec = document.getElementById('topolab-phases-section');
+  const labCard = document.getElementById('portal-lab-card');
+  const btnLbl = document.getElementById('btn-toggle-lab-label');
+  const btnArr = document.getElementById('btn-toggle-lab-arrow');
+
+  if (toggleBtn && phasesSec) {
+    toggleBtn.addEventListener('click', () => {
+      const opening = phasesSec.hidden;
+      phasesSec.hidden = !opening;
+      toggleBtn.setAttribute('aria-expanded', String(opening));
+      labCard?.classList.toggle('is-expanded', opening);
+      if (btnLbl) btnLbl.textContent = opening ? 'Ocultar Fases Didáticas' : 'Abrir Fases Didáticas (3 Fases)';
+      if (btnArr) btnArr.textContent = opening ? '↑' : '↓';
+      if (opening) phasesSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
-    link.addEventListener('click', () => {
-      recordPhaseVisit(link.dataset.enter);
-    });
+    link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));
   });
 
   const resetBtn = document.getElementById('btn-reset-progress');
   if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       saveProgress({ visited: [], lastVisited: null });
       renderHubState();
     });

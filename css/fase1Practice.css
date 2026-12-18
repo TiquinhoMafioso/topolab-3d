@@ -1,23 +1,76 @@
-/* ===== ABAS DE MODO NA TOP BAR (FASE 01) ===== */
-.f1-mode-tabs {
-  display: inline-flex; align-items: center; gap: 3px;
-  background: var(--bg-elevated); border: 1px solid var(--border-strong);
-  border-radius: 8px; padding: 3px; flex-shrink: 0;
+/* ===== PRÁTICA DE CAMPO 3D (FASE 01) — SHELL & TOP BAR AUTOCONTIDOS ===== */
+:root {
+  --bg-elevated: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --c-amber: #f59e0b;
 }
-.f1-mode-tab {
-  border: none; background: transparent; color: var(--text-muted);
-  padding: 5px 11px; border-radius: 6px; font-family: inherit;
-  font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
-  transition: all 0.14s ease;
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: #0f172a; color: #f8fafc; -webkit-font-smoothing: antialiased;
 }
-.f1-mode-tab:hover { color: var(--text-primary); }
-.f1-mode-tab.active { background: var(--c-amber); color: #0f172a; font-weight: 700; }
+
+.pr-app-shell {
+  display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; overflow: hidden;
+}
+
+.pr-topbar {
+  height: 52px; flex-shrink: 0; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #0f172a; border-bottom: 1px solid #263449; z-index: 30;
+}
+.pr-top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pr-back-link {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid #334155; background: #1e293b;
+  color: #cbd5e1; text-decoration: none; font-size: 11.5px; font-weight: 600;
+  white-space: nowrap; transition: all 0.14s ease;
+}
+.pr-back-link:hover { border-color: #fbbf24; color: #fbbf24; }
+.pr-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 5px;
+  background: rgba(52, 211, 153, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.38);
+  white-space: nowrap;
+}
+.pr-topbar h1 {
+  font-size: 13.5px; font-weight: 700; color: #f8fafc;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.pr-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pr-scenario-bar {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+  border-radius: 8px; background: #1e293b; border: 1px solid #334155;
+}
+.pr-scen-btn {
+  border: none; background: transparent; color: #94a3b8;
+  padding: 5px 9px; border-radius: 6px; font-family: inherit;
+  font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: all 0.13s ease;
+}
+.pr-scen-btn:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.06); }
+.pr-scen-btn.active { background: #f59e0b; color: #0f172a; }
+.pr-scen-btn.is-rand { color: #fde68a; }
+.pr-top-link {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid #334155; background: #1e293b;
+  color: #e2e8f0; text-decoration: none; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.pr-top-link:hover { border-color: #34d399; color: #34d399; }
+
+.slider-header {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: #cbd5e1; margin-bottom: 4px;
+}
+.rng-amber { width: 100%; accent-color: #f59e0b; cursor: pointer; }
 
 /* ===== SHELL TELA CHEIA DO MODO PRÁTICA DE CAMPO ===== */
 body.is-practice-mode { overflow: hidden; height: 100vh; height: 100dvh; }
 .practice-shell {
-  grid-column: 1 / -1; grid-row: 2;
-  position: relative; width: 100%; height: calc(100vh - 52px); height: calc(100dvh - 52px);
+  flex: 1; position: relative; width: 100%; height: calc(100vh - 52px); height: calc(100dvh - 52px);
   max-height: 100%; min-width: 0; min-height: 0; overflow: hidden; overscroll-behavior: none;
   background: #0f172a;
 }

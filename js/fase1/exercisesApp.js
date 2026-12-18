@@ -73,7 +73,7 @@ function renderStats(popStreak = false) {
     ui.statPractice.classList.toggle('is-locked', !unlocked);
     ui.statPractice.setAttribute('aria-disabled', String(!unlocked));
     if (unlocked) {
-      ui.statPractice.href = 'escritorio.html?modo=pratica';
+      ui.statPractice.href = 'fase1-pratica.html';
       ui.statPractice.textContent = '🧭 Começar Prática →';
       ui.statPractice.title = 'Desbloqueado! Ir para a Prática de Campo ao vivo';
     } else {

@@ -1,14 +1,15 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 18/12/2026 (Último commit Git: `ee42aab` — Backup antes do redesign caderno/croqui do TopoLab 3D Fase 01)
+> Última atualização: 18/12/2026 (Último commit Git: `70a9742` — Backup antes da Prática de Campo 3D independente com relevos)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (218 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + desbloqueio Prática Fase 01)
-├── escritorio.html               (345 linhas — Prática de Campo 3D ao vivo (?modo=pratica) + Hub Escritório em manutenção)
+├── escritorio.html               (345 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (163 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + progresso Prática)
+├── fase1-pratica.html            (242 linhas — Fase 01 (desbloqueio 10 ex.): Prática de Campo 3D independente com 4 relevos reais)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
@@ -21,7 +22,7 @@ Terreno interativo/
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (243 linhas — folha de caderno espiral pautado e croqui da Fase 01)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
-│   ├── fase1Practice.css         (233 linhas — tela cheia, HUD minimalista, nivelamento 3D e ocular/LCD)
+│   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (215 linhas — 2 portais principais + trilha recolhível + botão de desbloqueio Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
@@ -31,7 +32,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (182 linhas)
     ├── office/
-    │   ├── officeApp.js          (335 linhas)
+    │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
     │   └── officeSprites.js      (192 linhas)
     ├── fase1/
@@ -44,12 +45,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (319 linhas)
+    │   ├── practiceApp.js        (346 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (380 linhas)
-    │   ├── practicePlayer.js     (196 linhas)
-    │   ├── practiceProps.js      (230 linhas)
-    │   ├── practiceScene.js      (396 linhas)
+    │   ├── practiceNotebook.js   (392 linhas)
+    │   ├── practicePlayer.js     (201 linhas)
+    │   ├── practiceProps.js      (314 linhas)
+    │   ├── practiceScene.js      (388 linhas)
+    │   ├── practiceTerrains.js   (355 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── sciCalc.js            (186 linhas)
@@ -110,11 +112,12 @@ Terreno interativo/
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra, 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
-- `js/fase1/practicePlayer.js`: Personagem topógrafo 2D em pixel art (`PlaneGeometry(1.35, 1.80)`, `alphaTest: 0.5`, `castShadow: true`) com billboarding cilíndrico no eixo Y, seleção direcional relativa à câmera, bobbing/respiração e colisão no pátio.
-- `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com abas *Orientações* e *Anotações*, registro contextual cronológico via `[F]` (com som de escrita, clique para riscar/desfazer), rascunho pautado e diagnóstico baseado nas últimas medições ativas (`± 0,35 m`).
-- `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art — sem marcadores artificiais no solo).
-- `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com câmera orbital suave, billboarding dos sprites orgânicos, instalação/recolhimento livre do tripé, trena física acompanhando o jogador e Visão da Ocular (`Hz`, `Z`, `Zoom 1×–5×`).
-- `js/fase1/practiceApp.js`: Controlador standalone da página dedicada `escritorio.html` (badge/modal da empresa, contratos, prompts contextuais, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc`, nivelamento 3D, trena, ocular e caderno espiral).
+- `js/fase1/practiceTerrains.js`: Gerador dos 4 relevos 3D reais da Prática de Campo (`flat` Pátio Plano, `mid` Encosta & Lago com passarela de madeira, `below` Vale & Morro com rampa e `above` Mirante Alto acima do prédio), com `getGroundY(x, z)`, colisão de lagos e ambiente HD-2D.
+- `js/fase1/practicePlayer.js`: Personagem topógrafo 2D em pixel art (`PlaneGeometry(1.35, 1.80)`) andando sobre o relevo `getGroundY(x, z)` com billboarding cilíndrico, bloqueio de água e ciclo de caminhada (desvinculado de `company.js`).
+- `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
+- `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D e trena graduada em pixel art.
+- `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
+- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos).
 - `js/fase1/theodoliteApp.js`: Controlador enxuto do TopoLab 3D em `fase1-teodolito.html` no estilo caderno + croqui: recebe `D`, `Z₁` e `Z₂` (ou `hᵢ`) na caderneta lateral, identifica automaticamente a situação topográfica (6 casos, incluindo `Z₁ = 90°` e `Z₂ = 90°`), renderiza o croqui ao vivo com `H` resolvido e exibe o passo a passo via `buildSolutionSteps`.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
@@ -143,8 +146,8 @@ Terreno interativo/
 - **Fase 03 (`TerrainModel` & `BuildingLibrary`)**: `Float32Array(60 * 60)` (`120 × 120 m`, `[0, 42] m`), cortes `A-A'` (Oeste→Leste) e `B-B'` (Sul→Norte, `v: 1 → 0`), edificações com `supportMode`, `plateauMargin`, `slopeRatio` e `hasPlateau`.
 
 ## O que já está funcionando
-- **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha das 3 fases e **Escritório de Topografia (Modo Carreira)** bloqueado em *Manutenção / Em desenvolvimento*. No cartão da **Fase 01**, logo abaixo de *"Entrar na Fase 01"*, há o botão **"Começar Prática"** bloqueado (`0/10 exercícios`) que desbloqueia automaticamente ao concluir 10 exercícios na Fase 01, abrindo a medição ao vivo 3D (`escritorio.html?modo=pratica`).
-- **Prática de Campo ao Vivo da Fase 01 (`escritorio.html?modo=pratica`)**: Reaproveita diretamente o simulador 3D em 3ª pessoa (andar, montar/nivelar tripé 3D, trena física `hᵢ`/`D`, ocular e caderno espiral) sem UI de carreira/dinheiro, avaliando precisão em `cm` e estrelas; o acesso direto a `escritorio.html` sem `?modo=pratica` redireciona ao Menu enquanto o Modo Carreira está em manutenção.
+- **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha das 3 fases e **Escritório de Topografia (Modo Carreira)** bloqueado em *Manutenção / Em desenvolvimento*. No cartão da **Fase 01**, logo abaixo de *"Entrar na Fase 01"*, há o botão **"Começar Prática"** bloqueado (`0/10 exercícios`) que desbloqueia automaticamente ao concluir 10 exercícios na Fase 01, abrindo `fase1-pratica.html`.
+- **Prática de Campo 3D Independente (`fase1-pratica.html`)**: Totalmente desvinculada do escritório/carreira, com Top Bar própria e seletor dos 4 relevos reais (*Plano*, *Encosta & Lago*, *Vale & Morro*, *Mirante Alto* + *Aleatório*), personagem 2D caminhando sobre o relevo, tripé/nivelamento 3D na cota do solo, trena com projeção horizontal `D`, ocular até `Z = 160°` e caderno espiral com calculadora integrada.
 - **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + TopoLab 3D (Resolução Opcional: `fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e exercícios 100% aleatórios (4 situações zenitais + 7 estruturas variadas e botão *Pular*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho opcional **TopoLab 3D** (`fase1-teodolito.html`) agora segue a mesma estética limpa de folha de caderno espiral + croqui, exibindo apenas uma **caderneta lateral** para digitar `D`, `Z₁` e `Z₂` (ou `hᵢ`), detectando a situação automaticamente e apresentando o croqui resolvido + passo a passo matemático.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.

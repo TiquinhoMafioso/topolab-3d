@@ -98,7 +98,7 @@ function renderPhase1PracticeUnlock() {
   btn.classList.toggle('is-locked', !unlocked);
   btn.setAttribute('aria-disabled', String(!unlocked));
   if (unlocked) {
-    btn.href = 'escritorio.html?modo=pratica';
+    btn.href = 'fase1-pratica.html';
     lbl.textContent = '🧭 Começar Prática de Campo →';
     btn.title = 'Desbloqueado! Abrir medição ao vivo em 3ª pessoa';
   } else {

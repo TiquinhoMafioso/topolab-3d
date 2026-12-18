@@ -81,7 +81,7 @@ export class PracticeNotebook {
     this.attempts = 0;
     this.contractCompleted = false;
     this.els.btnSubmit.disabled = false;
-    this.els.btnSubmit.textContent = 'Entregar Relatório';
+    this.els.btnSubmit.textContent = this.callbacks.standalonePractice ? 'Validar Medição' : 'Entregar Relatório';
     if (this.els.receipt) this.els.receipt.hidden = true;
     if (!contract || !this.els.contractCard) return;
 
@@ -89,10 +89,10 @@ export class PracticeNotebook {
       this.els.contractCard.className = 'nb-contract-card';
       this.els.contractCard.innerHTML = `
         <div class="nb-contract-top">
-          <strong>Prática de Campo — Fase 01</strong>
-          <span class="nb-contract-tag">Medição ao Vivo</span>
+          <strong>${contract.title || 'Prática de Campo — Fase 01'}</strong>
+          <span class="nb-contract-tag">${contract.shortTag || 'Medição ao Vivo'}</span>
         </div>
-        <div class="nb-contract-desc">${contract.desc}</div>
+        <div class="nb-contract-desc">${contract.desc || ''}</div>
       `;
       return;
     }
@@ -176,7 +176,7 @@ export class PracticeNotebook {
 
   _syncCalcUnlock() {
     if (!this.els.calcToggle || !this.els.calcBox) return;
-    const unlocked = hasItem('calc_pocket');
+    const unlocked = this.callbacks.standalonePractice || hasItem('calc_pocket');
     this.els.calcToggle.hidden = !unlocked;
     if (!unlocked) this.els.calcBox.hidden = true;
     else if (!this.calcMounted) {
@@ -192,7 +192,7 @@ export class PracticeNotebook {
     this.els.inScratch.value = '';
     this.els.inTotal.value = '';
     this.els.btnSubmit.disabled = false;
-    this.els.btnSubmit.textContent = 'Entregar Relatório';
+    this.els.btnSubmit.textContent = this.callbacks.standalonePractice ? 'Validar Medição' : 'Entregar Relatório';
     this.els.feedbackBox.hidden = true;
     this.els.feedbackBox.className = 'nb-feedback';
     if (this.els.receipt) this.els.receipt.hidden = true;
@@ -343,6 +343,18 @@ export class PracticeNotebook {
 
   _diagnoseError(ans, truth, noteD, noteHi, noteZ) {
     const Hreal = truth.targetH;
+    const isSloped = truth.station && Math.abs(truth.station.y - (truth.buildingBaseY || 0)) > 0.35;
+    if (isSloped) {
+      const zNotes = this.entries.filter((e) => !e.crossed && e.kind === 'ocular');
+      if (noteD === null) {
+        return 'Diagnóstico: Faltou anotar a Distância Horizontal (D) com a trena [T] + [F] até a fachada do prédio.';
+      }
+      if (zNotes.length < 2) {
+        return 'Diagnóstico: Neste terreno com desnível, anote duas leituras zenitais na ocular — uma mirando o topo (Z₁) e outra mirando a base do edifício (Z₂)!';
+      }
+      return 'Diagnóstico: Confira se somou (teodolito no meio) ou subtraiu (teodolito acima/abaixo) os dois triângulos usando α = |90° − Z| e a distância horizontal D.';
+    }
+
     const missing = [];
     if (noteD === null) missing.push('Distância D');
     if (noteHi === null) missing.push('Altura do instrumento hᵢ');

@@ -35,35 +35,8 @@ function initOfficeHub() {
   const practiceShell = $('practice-shell');
   if (!officeShell || !practiceShell) return;
 
-  // Modo Carreira em manutenção: libera apenas a Prática de Campo ao vivo da Fase 01 (?modo=pratica)
-  const modeParam = new URLSearchParams(window.location.search).get('modo');
-  if (modeParam !== 'pratica') {
-    window.location.replace('index.html');
-    return;
-  }
-  if (getPhase1SolvedCount() < 10) {
-    window.location.replace('fase1-exercicios.html');
-    return;
-  }
-
-  // Modo Prática de Campo ao Vivo da Fase 01 (entra direto na cena 3D em 3ª pessoa)
-  officeShell.hidden = true;
-  practiceShell.hidden = false;
-  document.body.classList.add('is-practice-mode');
-  const backLink = document.querySelector('.f1-topbar .back-link');
-  if (backLink) {
-    backLink.href = 'fase1-exercicios.html';
-    backLink.textContent = '← Voltar à Fase 01';
-  }
-  const badge = document.querySelector('.f1-topbar .f1-badge');
-  if (badge) badge.textContent = 'FASE 01 · PRÁTICA';
-  const titleEl = $('esc-page-title');
-  if (titleEl) titleEl.textContent = 'Prática de Campo | Medição ao Vivo 3D';
-  const btnBackDesk = $('btn-back-to-desk');
-  if (btnBackDesk) btnBackDesk.hidden = true;
-
-  const practice = createPracticeApp({ standalonePractice: true });
-  practice?.enterWithContract(generatePhase1Contract());
+  // Modo Carreira em manutenção/desenvolvimento: redireciona ao Menu Principal
+  window.location.replace('index.html');
   return;
 
   mountCompanyUi($('esc-top-actions'), 'prepend');

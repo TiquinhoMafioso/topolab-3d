@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { createSurveyorSpritesheet } from './pixelCharacter.js';
-import { getCompany } from '../company.js';
 
 /**
  * PracticePlayer — Personagem topógrafo 2D em pixel art (HD-2D / Dave the Diver)
- * andando em 3ª pessoa dentro do cenário 3D com billboarding cilíndrico no eixo Y,
+ * andando em 3ª pessoa sobre o relevo 3D com billboarding cilíndrico no eixo Y,
  * seleção direcional relativa à câmera (Frente/Costas/Esq./Dir.) e ciclo de caminhada.
  */
 
@@ -40,23 +39,20 @@ export class PracticePlayer {
   constructor(scene) {
     this.group = new THREE.Group();
     this.x = -34;
+    this.y = 0;
     this.z = 2;
     this.facingYaw = Math.PI / 2; // olhando para +X (prédio)
     this.radius = 0.42;
-    this.speed = 7.4;
+    this.speed = 7.8;
 
     this.walkCycle = 0;
     this.idleTime = 0;
     this.spriteBaseY = 0.9; // metade da altura 1.80 m
 
-    this.sheet = createSurveyorSpritesheet('assets/sprites/topografo.png', getCompany().equippedSkin);
+    this.sheet = createSurveyorSpritesheet('assets/sprites/topografo.png', 'default');
     this._buildSprite();
-    window.addEventListener('topolab:company-change', (e) => {
-      const skin = e.detail?.company?.equippedSkin || getCompany().equippedSkin;
-      this.sheet.setSkin(skin);
-    });
 
-    this.group.position.set(this.x, 0, this.z);
+    this.group.position.set(this.x, this.y, this.z);
     scene.add(this.group);
   }
 
@@ -86,13 +82,14 @@ export class PracticePlayer {
     this.group.add(shadowDisc);
   }
 
-  reset(x = -34, z = 2) {
+  reset(x = -34, z = 2, y = 0) {
     this.x = x;
+    this.y = y;
     this.z = z;
     this.facingYaw = Math.PI / 2;
     this.walkCycle = 0;
     this.idleTime = 0;
-    this.group.position.set(this.x, 0, this.z);
+    this.group.position.set(this.x, this.y, this.z);
     this.spriteMesh.position.y = this.spriteBaseY;
     this.spriteMesh.scale.set(1, 1, 1);
     this.sheet.setFrame(1, 0, false);
@@ -115,7 +112,7 @@ export class PracticePlayer {
   /**
    * Atualiza movimento, colisões, billboarding cilíndrico (eixo Y) e quadro do spritesheet.
    */
-  update(dt, keys, cameraYaw, cameraPos, colliders) {
+  update(dt, keys, cameraYaw, cameraPos, colliders, getGroundY = () => 0, isWalkable = () => true) {
     let forward = 0;
     let strafe = 0;
     if (keys.has('w') || keys.has('arrowup')) forward += 1;
@@ -139,11 +136,18 @@ export class PracticePlayer {
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
-      let nx = clamp(this.x + vx * this.speed * dt, -58.5, 4.0);
-      let nz = clamp(this.z + vz * this.speed * dt, -16.2, 16.2);
+      let nx = clamp(this.x + vx * this.speed * dt, -58.0, 22.0);
+      let nz = clamp(this.z + vz * this.speed * dt, -22.0, 22.0);
 
       for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
       for (const c of colliders.circles) ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));
+
+      // Bloqueia entrada na água (desliza apenas no eixo livre)
+      if (!isWalkable(nx, nz)) {
+        if (isWalkable(nx, this.z)) nz = this.z;
+        else if (isWalkable(this.x, nz)) nx = this.x;
+        else { nx = this.x; nz = this.z; }
+      }
 
       moveSpeed = Math.hypot(nx - this.x, nz - this.z) / Math.max(dt, 1e-4);
       this.x = nx;
@@ -151,7 +155,8 @@ export class PracticePlayer {
       this.facingYaw = Math.atan2(vx, vz);
     }
 
-    this.group.position.set(this.x, 0, this.z);
+    this.y = getGroundY(this.x, this.z);
+    this.group.position.set(this.x, this.y, this.z);
 
     // Billboarding cilíndrico: gira apenas no eixo Y para encarar a câmera
     if (cameraPos) {

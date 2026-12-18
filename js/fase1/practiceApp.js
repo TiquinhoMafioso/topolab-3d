@@ -1,12 +1,13 @@
 import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
-import { generatePhase1Contract } from './contracts.js';
-import { hasItem } from '../company.js';
+import { createPracticeScenario } from './practiceTerrains.js';
+import { getPhase1SolvedCount } from '../hub.js';
 
 /**
- * PracticeApp — Controlador do simulador de Campo 3D (Altimetria) em `escritorio.html`.
- * Exporta createPracticeApp({ onReturnToOffice }) acionado por officeApp.js ao aceitar um contrato.
+ * PracticeApp — Controlador independente da Prática de Campo 3D (Fase 01) em `fase1-pratica.html`.
+ * Totalmente desvinculado do Escritório/Carreira, com 4 relevos reais (Plano, Encosta & Lago,
+ * Vale & Morro e Mirante Alto) espelhando as situações dos exercícios de croqui.
  */
 
 function formatDMS(deg) {
@@ -45,9 +46,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   };
 
   const st = {
-    active: false, targetH: 22, contract: null, leveled: false, nearTripod: false,
+    active: false, targetH: 22, scenario: null, leveled: false, nearTripod: false,
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
   };
+  const scenTitleEl = $('pr-scenario-title');
+  const scenBtns = document.querySelectorAll('.pr-scen-btn[data-scenario]');
 
   let toastTimer = null;
   function showToast(msg) {
@@ -140,9 +143,9 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     }
   }
 
-  function startNewExercise(specificContract = null) {
-    st.contract = specificContract || generatePhase1Contract();
-    st.targetH = st.contract.targetH;
+  function startNewScenario(kind = null) {
+    st.scenario = createPracticeScenario(kind === 'random' ? null : kind);
+    st.targetH = st.scenario.targetH;
     st.leveled = false;
     st.tapeMenuOpen = false;
     st.ocularAimInitialized = false;
@@ -151,11 +154,17 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     ui.tapeBadge.hidden = true;
     leveling.stop();
     notebook.resetForNewBuilding();
-    scene.setupExercise(st.targetH);
-    notebook.setContract(st.contract);
+    scene.setupScenario(st.scenario);
+    notebook.setContract({
+      title: st.scenario.title,
+      shortTag: st.scenario.shortTag,
+      desc: st.scenario.desc,
+      scenarioId: st.scenario.id,
+    });
+    if (scenTitleEl) scenTitleEl.textContent = `Prática de Campo | ${st.scenario.title}`;
+    scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
     renderPrompts();
-    const tag = st.contract.isVip ? '⭐ Contrato VIP' : 'Ordem de Serviço';
-    showToast(`${tag}: ${st.contract.title} (abra [C] para detalhes).`);
+    showToast(`Cenário: ${st.scenario.title} — caminhe com WASD e pressione [E] para instalar o tripé.`);
   }
 
   scene = new PracticeScene($('practice-3d-mount'), {
@@ -168,7 +177,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       st.liveTape = info;
       if (!info) { ui.tapeBadge.hidden = true; return; }
       ui.tapeBadge.hidden = false;
-      ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : 'Trena no Chão';
+      ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : 'Distância Horizontal (D)';
       ui.tapeBadgeVal.textContent = info.mode === 'hi' ? `hᵢ = ${info.value.toFixed(2)} m` : `${info.value.toFixed(2)} m`;
     },
     onOcularChange: (hzDeg, zenithDeg, zoom) => {
@@ -198,17 +207,25 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     feedbackDiag: $('nb-feedback-diag'), btnBackField: $('btn-nb-back-field'), btnBackOffice: $('btn-nb-back-office'),
     btnNewBuilding: $('btn-nb-new-building'), btnGuideNew: $('btn-nb-guide-new'),
   }, {
-    getGroundTruth: () => ({ targetH: st.targetH, station: scene.station, hi: scene.hi, D: scene.getStationDistance() }),
-    standalonePractice,
-    onNewBuilding: () => startNewExercise(),
+    getGroundTruth: () => ({
+      targetH: st.targetH,
+      station: scene.station,
+      hi: scene.hi,
+      D: scene.getStationDistance(),
+      buildingBaseY: st.scenario?.buildingBaseY ?? 0,
+      scenarioId: st.scenario?.id || 'flat',
+    }),
+    standalonePractice: true,
+    onNewBuilding: () => startNewScenario('random'),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => { if (isOpen) scene.keys.clear(); },
     onToast: (msg) => showToast(msg),
   });
 
-  const syncZoomCap = () => { ui.sliderZoom.max = hasItem('ocular_8x') ? '8' : '5'; };
-  syncZoomCap();
-  window.addEventListener('topolab:company-change', syncZoomCap);
+  ui.sliderZoom.max = '6';
+  scenBtns.forEach((btn) => {
+    btn.addEventListener('click', () => startNewScenario(btn.dataset.scenario));
+  });
 
   ui.promptsBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');
@@ -247,8 +264,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (!st.active) return;
     scene.shiftDown = e.shiftKey;
     const k = e.key.toLowerCase();
-    const officeOpen = !document.getElementById('co-modal-backdrop')?.hidden;
-    if (officeOpen) return;
+    const coModal = document.getElementById('co-modal-backdrop');
+    if (coModal && !coModal.hidden) return;
 
     if (k === 'escape') {
       if (notebook.isOpen()) { notebook.close(); return; }
@@ -300,11 +317,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   window.addEventListener('blur', () => scene.keys.clear());
 
   return {
-    enterWithContract(contract) {
+    enterWithScenario(kind = null) {
       st.active = true;
       practiceShell.scrollTop = 0;
       scene.setActive(true);
-      startNewExercise(contract);
+      startNewScenario(kind);
     },
     pause() {
       st.active = false;
@@ -316,4 +333,14 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       scene.setActive(false);
     },
   };
+}
+
+// Auto-inicialização direta em `fase1-pratica.html` (desvinculada do escritório)
+if (document.getElementById('pr-standalone-root')) {
+  if (getPhase1SolvedCount() < 10) {
+    window.location.replace('fase1-exercicios.html');
+  } else {
+    const app = createPracticeApp({ standalonePractice: true });
+    app?.enterWithScenario('random');
+  }
 }

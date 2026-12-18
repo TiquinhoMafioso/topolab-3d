@@ -75,7 +75,7 @@ function createPatioTex() {
   }, 31, 17);
 }
 
-function createTreeSpriteTex() {
+export function createTreeSpriteTex() {
   return makePixelTex(32, 40, (ctx) => {
     // Tronco
     ctx.fillStyle = '#6b3f20'; ctx.fillRect(13, 24, 6, 15);
@@ -97,7 +97,7 @@ function createTreeSpriteTex() {
   });
 }
 
-function createBushSpriteTex() {
+export function createBushSpriteTex() {
   return makePixelTex(20, 14, (ctx) => {
     ctx.fillStyle = '#1f643e'; ctx.fillRect(3, 6, 14, 7);
     ctx.fillStyle = '#2d8a55'; ctx.fillRect(2, 5, 16, 6);
@@ -192,17 +192,101 @@ export function buildPracticeTheodolite(scene) {
   group.visible = false;
   scene.add(group);
 
-  const legMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.68 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.2 });
+  const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.42, metalness: 0.15 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.18 });
+  const tribrachMat = new THREE.MeshStandardMaterial({ color: 0x7c9a79, roughness: 0.48, metalness: 0.25 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.35 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.65 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.12, metalness: 0.65 });
+  const lcdMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, emissive: 0x4d7c0f, emissiveIntensity: 0.35, roughness: 0.4 });
 
-  const tripodLegs = [0, 1, 2].map(() =>
-    addMesh(group, new THREE.BoxGeometry(0.11, 1, 0.11), legMat, 0, 0, 0, true, false)
+  // Sombra de contato discreta sob o tripé
+  const shadow = addMesh(
+    group,
+    new THREE.CircleGeometry(0.62, 18),
+    new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.22 }),
+    0, 0.04, 0
   );
-  const tribrach = addMesh(group, new THREE.BoxGeometry(0.55, 0.18, 0.55), darkMat, 0, 0, 0);
-  const head = addMesh(group, new THREE.BoxGeometry(0.38, 0.36, 0.38), brassMat, 0, 0, 0);
-  const barrel = addMesh(group, new THREE.BoxGeometry(1.05, 0.22, 0.22), brassMat, 0, 0, 0);
-  return { group, tripodLegs, tribrach, head, barrel };
+  shadow.rotation.x = -Math.PI / 2;
+
+  // 3 pernas telescópicas reais (abertas em triângulo estável para fora!)
+  const legPivots = [0, 1, 2].map((i) => {
+    const az = (i * Math.PI * 2) / 3 + Math.PI / 6;
+    const pivot = new THREE.Group();
+    pivot.rotation.y = az;
+    group.add(pivot);
+
+    const leg = new THREE.Group();
+    // Haste dupla superior amarela (estilo Leica/Topcon)
+    addMesh(leg, new THREE.BoxGeometry(0.036, 0.54, 0.032), yellowMat, -0.036, -0.27, 0, true, false);
+    addMesh(leg, new THREE.BoxGeometry(0.036, 0.54, 0.032), yellowMat, 0.036, -0.27, 0, true, false);
+    // Braçadeira preta + trava lateral
+    addMesh(leg, new THREE.BoxGeometry(0.115, 0.075, 0.055), darkMat, 0, -0.54, 0, true, false);
+    addMesh(leg, new THREE.BoxGeometry(0.03, 0.05, 0.075), yellowMat, 0.06, -0.54, 0);
+    // Haste inferior telescópica prateada + sapata metálica no chão
+    addMesh(leg, new THREE.CylinderGeometry(0.022, 0.018, 0.48, 8), steelMat, 0, -0.78, 0, true, false);
+    addMesh(leg, new THREE.ConeGeometry(0.032, 0.07, 6), darkMat, 0, -1.03, 0);
+    pivot.add(leg);
+    return { pivot, leg };
+  });
+
+  // Conjunto superior (cabeçote + tribrach verde + corpo do teodolito + luneta no eixo óptico)
+  const upper = new THREE.Group();
+  group.add(upper);
+
+  // Cabeçote metálico + base nivelante verde-musgo (combinando com o nivelamento 3D)
+  addMesh(upper, new THREE.CylinderGeometry(0.18, 0.21, 0.055, 6), darkMat, 0, -0.34, 0, true, false);
+  addMesh(upper, new THREE.CylinderGeometry(0.16, 0.17, 0.04, 6), tribrachMat, 0, -0.295, 0, true, false);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    addMesh(upper, new THREE.CylinderGeometry(0.032, 0.032, 0.065, 10), darkMat, Math.cos(a) * 0.11, -0.245, Math.sin(a) * 0.11);
+  }
+  addMesh(upper, new THREE.CylinderGeometry(0.15, 0.16, 0.045, 12), tribrachMat, 0, -0.195, 0, true, false);
+
+  // Alidade em U (colunas laterais amarelas + painel LCD + alça superior)
+  addMesh(upper, new THREE.CylinderGeometry(0.11, 0.13, 0.07, 14), darkMat, 0, -0.14, 0, true, false);
+  addMesh(upper, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, -0.115, true, false);
+  addMesh(upper, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, 0.115, true, false);
+  addMesh(upper, new THREE.BoxGeometry(0.17, 0.09, 0.18), darkMat, 0, -0.10, 0, true, false);
+  addMesh(upper, new THREE.PlaneGeometry(0.09, 0.055), lcdMat, -0.088, -0.09, 0).rotation.y = -Math.PI / 2;
+  // Alça de transporte no topo
+  addMesh(upper, new THREE.BoxGeometry(0.04, 0.032, 0.26), darkMat, 0, 0.175, 0, true, false);
+  addMesh(upper, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, -0.115);
+  addMesh(upper, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, 0.115);
+
+  // Luneta óptica centrada exatamente em y = 0 do grupo `upper` (que fica em y = hi)
+  const scope = new THREE.Group();
+  upper.add(scope);
+  const tube = addMesh(scope, new THREE.CylinderGeometry(0.055, 0.046, 0.44, 14), darkMat, 0.02, 0, 0, true, false);
+  tube.rotation.z = Math.PI / 2;
+  const ring = addMesh(scope, new THREE.CylinderGeometry(0.062, 0.062, 0.045, 14), yellowMat, 0.10, 0, 0);
+  ring.rotation.z = Math.PI / 2;
+  const hood = addMesh(scope, new THREE.CylinderGeometry(0.066, 0.058, 0.09, 14), darkMat, 0.26, 0, 0);
+  hood.rotation.z = Math.PI / 2;
+  const lens = addMesh(scope, new THREE.CircleGeometry(0.052, 14), lensMat, 0.308, 0, 0);
+  lens.rotation.y = Math.PI / 2;
+  // Ocular traseira voltada para o operador (-X) + botão lateral de foco
+  const eyepiece = addMesh(scope, new THREE.CylinderGeometry(0.028, 0.038, 0.10, 12), darkMat, -0.23, 0, 0);
+  eyepiece.rotation.z = Math.PI / 2;
+  const knob = addMesh(scope, new THREE.CylinderGeometry(0.032, 0.032, 0.05, 10), steelMat, 0, 0, 0.16);
+  knob.rotation.x = Math.PI / 2;
+
+  function updatePose(hi) {
+    upper.position.set(0, hi, 0);
+    const headY = Math.max(0.55, hi - 0.34);
+    const spreadRad = 0.36; // ~21° para fora — base triangular bem aberta e firme no chão!
+    const legLen = headY / Math.cos(spreadRad);
+    const scaleY = legLen / 1.04;
+    legPivots.forEach(({ pivot, leg }) => {
+      pivot.position.set(0, headY, 0);
+      leg.position.set(0, 0, 0.14); // sai da borda do cabeçote
+      leg.rotation.x = -spreadRad;  // abre PARA FORA (+Z em relação ao centro!)
+      leg.scale.set(1, scaleY, 1);
+    });
+  }
+
+  updatePose(1.5);
+  return { group, upper, scope, updatePose };
 }
 
 export function buildPracticeMarkersAndTapes(scene) {

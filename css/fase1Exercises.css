@@ -1,0 +1,218 @@
+/* ===== FASE 01 — CADERNO DE EXERCÍCIOS DIDÁTICOS (FOLHA ESPIRAL + CROQUI) ===== */
+
+:root {
+  --bg-desk: #162032;
+  --paper: #faf6ee;
+  --ink: #1e293b;
+  --ink-blue: #1d3a8a;
+  --rule: rgba(59, 130, 246, 0.22);
+  --margin: rgba(220, 38, 38, 0.34);
+  --hand-font: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100%; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #24324a 0%, #0f172a 75%);
+  color: #f1f5f9; -webkit-font-smoothing: antialiased;
+}
+
+/* Top Bar limpa */
+.ex-topbar {
+  position: sticky; top: 0; z-index: 25;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  min-height: 54px; padding: 7px 18px;
+  background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid #263449;
+}
+.ex-top-left { display: flex; align-items: center; gap: 10px; }
+.ex-back-link {
+  display: inline-flex; align-items: center; height: 31px; padding: 0 11px;
+  border-radius: 7px; border: 1px solid #334155; background: #1e293b;
+  color: #cbd5e1; text-decoration: none; font-size: 11.5px; font-weight: 600;
+  transition: all 0.14s ease;
+}
+.ex-back-link:hover { border-color: #fbbf24; color: #fbbf24; }
+.ex-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 5px;
+  background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.38);
+}
+.ex-topbar h1 { font-size: 14px; font-weight: 700; color: #f8fafc; }
+
+/* Painel de Sequência (Streak) e Pontuação */
+.ex-score-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ex-stat-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px;
+  background: #1e293b; border: 1px solid #334155; font-size: 11.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: #e2e8f0;
+}
+.ex-stat-pill.is-streak { border-color: rgba(251, 146, 60, 0.5); color: #fdba74; }
+.ex-stat-pill.is-score { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+
+@keyframes streakPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); background: rgba(249, 115, 22, 0.3); }
+  100% { transform: scale(1); }
+}
+.ex-stat-pill.is-pop { animation: streakPop 0.45s ease; }
+
+/* ===== MESA E FOLHA DO CADERNO ESPIRAL ===== */
+.ex-stage {
+  max-width: 1020px; margin: 22px auto 34px; padding: 0 16px;
+  display: flex; flex-direction: column; align-items: stretch;
+}
+
+/* Folha física creme pautada com espiral metálica */
+.ex-sheet {
+  position: relative; background-color: var(--paper); color: var(--ink);
+  border-radius: 4px 14px 14px 4px; border: 1px solid #d6cbb8;
+  box-shadow:
+    -4px 5px 0 #e6ddc9,
+    -8px 10px 0 #d5cab2,
+    0 22px 54px rgba(2, 6, 23, 0.56);
+  overflow: hidden;
+}
+
+.ex-spiral {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 38px; z-index: 4; pointer-events: none;
+  background-color: #efe8d8; border-right: 1px solid rgba(148, 163, 184, 0.45);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='28' viewBox='0 0 38 28'%3E%3Ccircle cx='25' cy='14' r='4.6' fill='%23334155'/%3E%3Ccircle cx='25' cy='14' r='3' fill='%230f172a'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%2394a3b8' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%23f1f5f9' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M4 19 C11 23, 21 22, 25 16' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+}
+
+.ex-paper-inner {
+  position: relative; padding: 18px 24px 22px 62px;
+  background-image:
+    linear-gradient(to right, transparent 0, transparent 50px, var(--margin) 50px, var(--margin) 51.5px, transparent 51.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--rule) 27px, var(--rule) 28px);
+}
+
+/* Cabeçalho manuscrito do exercício */
+.ex-head-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.ex-head-row h2 {
+  font-family: var(--hand-font); font-size: 24px; font-weight: 700; color: #0f172a; line-height: 28px;
+}
+.ex-new-btn {
+  padding: 4px 11px; border-radius: 7px; border: 1px dashed #64748b;
+  background: rgba(255, 255, 255, 0.7); color: #1e293b;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.ex-new-btn:hover { background: #fef08a; border-color: #b45309; }
+
+.ex-prompt {
+  font-family: var(--hand-font); font-size: 18px; line-height: 28px; color: #273449;
+  margin-bottom: 6px;
+}
+.ex-data-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.ex-data-chip {
+  padding: 1px 10px; border-radius: 6px; font-family: var(--hand-font);
+  font-size: 17px; font-weight: 700; color: var(--ink-blue);
+  background: rgba(219, 234, 254, 0.65); border: 1px solid rgba(37, 99, 235, 0.3);
+}
+
+/* Área do Croqui em Canvas transparente sobre as pautas */
+.ex-sketch-wrap {
+  width: 100%; height: clamp(290px, 44vh, 400px); margin: 4px 0 12px;
+  position: relative;
+}
+#ex-sketch-canvas { display: block; width: 100%; height: 100%; }
+
+/* Rodapé da folha: Ajuda à esquerda + Caixa de resposta no canto inferior direito */
+.ex-bottom-grid {
+  display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: end;
+  padding-top: 8px; border-top: 1.5px dashed rgba(100, 116, 139, 0.4);
+}
+
+.ex-help-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ex-help-trigger {
+  border: none; background: transparent; padding: 2px 0; cursor: pointer;
+  font-family: var(--hand-font); font-size: 16.5px; font-weight: 700;
+  color: #64748b; text-decoration: underline; text-underline-offset: 3px;
+}
+.ex-help-trigger:hover { color: #1d4ed8; }
+.ex-help-trigger[hidden] { display: none; }
+
+.ex-help-panel {
+  display: flex; flex-direction: column; gap: 7px; max-width: 470px;
+}
+.ex-help-panel[hidden] { display: none; }
+.ex-help-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ex-topolab-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
+  background: #0f172a; color: #fef08a; border: 1px solid #334155; text-decoration: none;
+  font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22); transition: transform 0.12s ease;
+}
+.ex-topolab-btn:hover { background: #1e293b; transform: translateY(-1px); }
+
+.ex-steps-btn {
+  padding: 6px 11px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff;
+  color: #1e293b; font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.ex-steps-btn:hover { background: #e2e8f0; }
+
+.ex-solution-box {
+  padding: 8px 11px; border-radius: 7px; background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #cbd5e1; font-family: var(--hand-font); font-size: 16px;
+  line-height: 24px; color: #1e3a8a;
+}
+.ex-solution-box[hidden] { display: none; }
+
+/* Canto inferior direito: Resposta estilo caderneta + Carimbo */
+.ex-answer-box {
+  min-width: 310px; max-width: 380px; padding: 12px 14px; border-radius: 9px;
+  background: rgba(255, 253, 247, 0.92); border: 1.5px solid #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.ex-answer-row {
+  display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap;
+  font-family: var(--hand-font); font-size: 20px; font-weight: 700; color: #0f172a;
+}
+.ex-answer-input {
+  width: 96px; border: none; border-bottom: 2.5px solid #1e293b; background: transparent;
+  text-align: center; font-family: var(--hand-font); font-size: 21px; font-weight: 700;
+  color: var(--ink-blue); outline: none; padding: 0 4px;
+}
+.ex-answer-input:focus { border-bottom-color: #b45309; background: rgba(254, 240, 138, 0.35); }
+
+.ex-stamp-btn {
+  margin-left: auto; padding: 5px 14px; border-radius: 5px;
+  border: 2px solid #b91c1c; outline: 1px dashed rgba(185, 28, 28, 0.55); outline-offset: -4px;
+  background: rgba(220, 38, 38, 0.08); color: #991b1b;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  transform: rotate(-1.5deg); transition: all 0.14s ease;
+}
+.ex-stamp-btn:hover:not(:disabled) { background: #b91c1c; color: #faf6ee; transform: rotate(0deg); }
+.ex-stamp-btn:disabled { opacity: 0.45; cursor: default; }
+
+.ex-feedback {
+  padding: 8px 10px; border-radius: 7px; font-size: 12px; line-height: 1.45;
+  border: 1.5px solid transparent; display: flex; flex-direction: column; gap: 6px;
+}
+.ex-feedback[hidden] { display: none; }
+.ex-feedback.is-ok { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+.ex-feedback.is-err { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+.ex-fb-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.ex-next-btn {
+  padding: 6px 12px; border-radius: 6px; border: none; background: #047857; color: #fff;
+  font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.ex-next-btn:hover { background: #065f46; }
+.ex-menu-btn {
+  padding: 6px 11px; border-radius: 6px; border: 1px solid #94a3b8; background: #fff; color: #1e293b;
+  text-decoration: none; font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700;
+}
+.ex-menu-btn:hover { background: #e2e8f0; }
+
+@media (max-width: 780px) {
+  .ex-paper-inner { padding: 14px 14px 18px 48px; }
+  .ex-bottom-grid { grid-template-columns: 1fr; }
+  .ex-answer-box { min-width: 0; max-width: none; }
+}

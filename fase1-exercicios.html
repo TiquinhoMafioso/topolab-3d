@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 01 | Caderno de Exercícios — Trigonometria &amp; Teodolito</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 20 L22 20 L22 8 Z' fill='none' stroke='%23f59e0b' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase1Exercises.css" />
+</head>
+<body>
+  <!-- BARRA SUPERIOR -->
+  <header class="ex-topbar">
+    <div class="ex-top-left">
+      <a href="index.html" class="ex-back-link" title="Voltar ao Menu Principal">← Menu Principal</a>
+      <span class="ex-badge">FASE 01</span>
+      <h1>Caderno de Exercícios | Trigonometria &amp; Teodolito</h1>
+    </div>
+
+    <div class="ex-score-bar" aria-label="Desempenho nos exercícios">
+      <span class="ex-stat-pill is-streak" id="ex-stat-streak">🔥 Sequência: 0</span>
+      <span class="ex-stat-pill" id="ex-stat-best">🏆 Recorde: 0</span>
+      <span class="ex-stat-pill is-score" id="ex-stat-score">⭐ 0 pts</span>
+    </div>
+  </header>
+
+  <!-- FOLHA DE CADERNO ESPIRAL -->
+  <main class="ex-stage">
+    <article class="ex-sheet">
+      <div class="ex-spiral" aria-hidden="true"></div>
+
+      <div class="ex-paper-inner">
+        <div class="ex-head-row">
+          <h2 id="ex-title">Exercício #01 — Edifício</h2>
+          <button type="button" class="ex-new-btn" id="btn-ex-skip" title="Pular este exercício e sortear outro aleatório">Pular exercício →</button>
+        </div>
+
+        <p class="ex-prompt" id="ex-prompt"></p>
+        <div class="ex-data-chips" id="ex-data-chips"></div>
+
+        <!-- Croqui feito à mão sobre as pautas do caderno -->
+        <div class="ex-sketch-wrap">
+          <canvas id="ex-sketch-canvas" aria-label="Croqui topográfico do exercício"></canvas>
+        </div>
+
+        <!-- Rodapé: Ajuda / Atalho TopoLab 3D à esquerda + Resposta à direita -->
+        <div class="ex-bottom-grid">
+          <div class="ex-help-col">
+            <button type="button" class="ex-help-trigger" id="btn-ex-help">Preciso de ajuda?</button>
+
+            <div class="ex-help-panel" id="ex-help-panel" hidden>
+              <div class="ex-help-actions">
+                <a href="fase1-teodolito.html" target="_blank" rel="noopener" class="ex-topolab-btn" id="link-ex-topolab">
+                  🔬 Abrir TopoLab 3D (Resolução Prática Opcional)
+                </a>
+                <button type="button" class="ex-steps-btn" id="btn-ex-steps">📝 Ver Passo a Passo</button>
+              </div>
+              <div class="ex-solution-box" id="ex-solution-box" hidden></div>
+            </div>
+          </div>
+
+          <!-- Canto inferior direito: Resposta estilo caderneta -->
+          <section class="ex-answer-box" aria-label="Entrega da resposta">
+            <div class="ex-answer-row">
+              <label for="ex-input-ans">H =</label>
+              <input type="text" inputmode="decimal" id="ex-input-ans" class="ex-answer-input" placeholder="____" autocomplete="off" />
+              <span>m</span>
+              <button type="button" class="ex-stamp-btn" id="btn-ex-check">Corrigir</button>
+            </div>
+
+            <div class="ex-feedback" id="ex-feedback" hidden>
+              <strong id="ex-fb-title"></strong>
+              <span id="ex-fb-detail"></span>
+              <div class="ex-fb-actions" id="ex-fb-actions">
+                <button type="button" class="ex-next-btn" id="btn-ex-next">Próximo Exercício →</button>
+                <a href="index.html" class="ex-menu-btn">Voltar ao Menu</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script type="module" src="js/fase1/exercisesApp.js"></script>
+</body>
+</html>

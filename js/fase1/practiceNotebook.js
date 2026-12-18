@@ -85,6 +85,18 @@ export class PracticeNotebook {
     if (this.els.receipt) this.els.receipt.hidden = true;
     if (!contract || !this.els.contractCard) return;
 
+    if (this.callbacks.standalonePractice) {
+      this.els.contractCard.className = 'nb-contract-card';
+      this.els.contractCard.innerHTML = `
+        <div class="nb-contract-top">
+          <strong>Prática de Campo — Fase 01</strong>
+          <span class="nb-contract-tag">Medição ao Vivo</span>
+        </div>
+        <div class="nb-contract-desc">${contract.desc}</div>
+      `;
+      return;
+    }
+
     this.els.contractCard.className = `nb-contract-card ${contract.isVip ? 'is-vip' : ''}`;
     this.els.contractCard.innerHTML = `
       <div class="nb-contract-top">
@@ -288,9 +300,29 @@ export class PracticeNotebook {
       this.contractCompleted = true;
       this.els.btnSubmit.disabled = true;
       this.els.btnSubmit.textContent = 'Relatório Aprovado ✓';
-      this.els.feedbackMsg.textContent = 'Serviço aprovado e pago ao seu escritório!';
       this.els.feedbackDiag.hidden = true;
       this.els.btnBackField.hidden = true;
+
+      if (this.callbacks.standalonePractice) {
+        if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = true;
+        this.els.feedbackMsg.textContent = 'Medição aprovada dentro da tolerância (±0,35 m)!';
+        const errCm = Math.round(absErr * 100);
+        const stars = absErr <= 0.05 ? '⭐⭐⭐⭐⭐' : absErr <= 0.15 ? '⭐⭐⭐⭐' : '⭐⭐⭐';
+        const rank = absErr <= 0.05 ? 'S' : absErr <= 0.15 ? 'A' : 'B';
+        playRewardSound();
+        if (this.els.receipt) {
+          this.els.receipt.innerHTML = `
+            <div class="nb-rec-head">
+              <span class="nb-rec-rank"><span class="nb-rec-rank-badge">PRECISÃO ${rank}</span> ${stars}</span>
+              <span class="nb-rec-err">H real: ${fmtBR(Hreal)} m · Erro: ${errCm} cm</span>
+            </div>
+          `;
+          this.els.receipt.hidden = false;
+        }
+        return;
+      }
+
+      this.els.feedbackMsg.textContent = 'Serviço aprovado e pago ao seu escritório!';
       if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = false;
 
       const contract = this.contract || { id: 'OS-000', client: 'Cliente', title: 'Levantamento', basePay: 220, baseRep: 60, isVip: false };

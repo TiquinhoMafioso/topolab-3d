@@ -23,6 +23,14 @@ export const SITUATIONS = [
     id: 'above_building',
     promptFn: (t) => `O teodolito foi instalado em um ponto elevado (mirante). A partir das leituras zenitais ao topo e à base, calcule a altura total H ${t.article}.`,
   },
+  {
+    id: 'level_with_top',
+    promptFn: (t) => `O teodolito está em um platô exatamente no nível do topo (Z₁ = 90,0°). A partir da distância horizontal D e da visada zenital à base Z₂, calcule a altura total H ${t.article}.`,
+  },
+  {
+    id: 'level_with_base',
+    promptFn: (t) => `O eixo óptico do teodolito ficou exatamente alinhado à base da estrutura (Z₂ = 90,0°). Calcule a altura total H ${t.article}.`,
+  },
 ];
 
 let exerciseCounter = 0;
@@ -83,7 +91,33 @@ export function generateExercise() {
   }
 
   if (sitId === 'below_building') {
-    const D = randInt(18, 46);
+    if (sitId === 'level_with_top') {
+    const D = randInt(16, 48);
+    const Z1 = 90;
+    const Z2 = randStep(104, 134, 0.5);
+    const a2 = Z2 - 90;
+    const H = D * Math.tan(toRad(a2));
+    return {
+      id: `EX-${seed}`, seed, situation: sitId, target, meta, D, Z1, Z2, hi: null, h1: 0, h2: H,
+      answerH: H,
+      dataChips: [`D = ${D} m`, `Z₁ (topo) = 90,0°`, `Z₂ (base) = ${fmtBR(Z2, 1)}°`],
+    };
+  }
+
+  if (sitId === 'level_with_base') {
+    const D = randInt(16, 48);
+    const Z1 = randStep(46, 76, 0.5);
+    const Z2 = 90;
+    const a1 = 90 - Z1;
+    const H = D * Math.tan(toRad(a1));
+    return {
+      id: `EX-${seed}`, seed, situation: sitId, target, meta, D, Z1, Z2, hi: null, h1: H, h2: 0,
+      answerH: H,
+      dataChips: [`D = ${D} m`, `Z₁ (topo) = ${fmtBR(Z1, 1)}°`, `Z₂ (base) = 90,0°`],
+    };
+  }
+
+  const D = randInt(18, 46);
     const Z2 = randStep(70, 82, 0.5);
     const Z1 = randStep(42, Math.min(64, Z2 - 12), 0.5);
     const hTop = D * Math.tan(toRad(90 - Z1));
@@ -92,6 +126,32 @@ export function generateExercise() {
       id: `EX-${seed}`, seed, situation: sitId, target, meta, D, Z1, Z2, hi: null, h1: hTop, h2: hBase,
       answerH: hTop - hBase,
       dataChips: [`D = ${D} m`, `Z₁ (topo) = ${fmtBR(Z1, 1)}°`, `Z₂ (base) = ${fmtBR(Z2, 1)}°`],
+    };
+  }
+
+  if (sitId === 'level_with_top') {
+    const D = randInt(16, 48);
+    const Z1 = 90;
+    const Z2 = randStep(104, 134, 0.5);
+    const a2 = Z2 - 90;
+    const H = D * Math.tan(toRad(a2));
+    return {
+      id: `EX-${seed}`, seed, situation: sitId, target, meta, D, Z1, Z2, hi: null, h1: 0, h2: H,
+      answerH: H,
+      dataChips: [`D = ${D} m`, `Z₁ (topo) = 90,0°`, `Z₂ (base) = ${fmtBR(Z2, 1)}°`],
+    };
+  }
+
+  if (sitId === 'level_with_base') {
+    const D = randInt(16, 48);
+    const Z1 = randStep(46, 76, 0.5);
+    const Z2 = 90;
+    const a1 = 90 - Z1;
+    const H = D * Math.tan(toRad(a1));
+    return {
+      id: `EX-${seed}`, seed, situation: sitId, target, meta, D, Z1, Z2, hi: null, h1: H, h2: 0,
+      answerH: H,
+      dataChips: [`D = ${D} m`, `Z₁ (topo) = ${fmtBR(Z1, 1)}°`, `Z₂ (base) = 90,0°`],
     };
   }
 
@@ -139,6 +199,20 @@ export function diagnoseExerciseError(ex, ans) {
     return 'Como ambas as visadas sobem, calcule α₁ = 90° − Z₁ e α₂ = 90° − Z₂, encontre h_topo e h_base e subtraia: H = h_topo − h_base.';
   }
 
+  if (situation === 'level_with_top') {
+    if (Math.abs(ans - Math.abs(D * Math.tan(toRad(Z2)))) <= 0.8 || Math.abs(ans - D * Math.tan(toRad(180 - Z2))) <= 0.8) {
+      return 'Você usou Z₂ direto na tangente! Como Z₁ = 90°, basta usar o ângulo abaixo da horizontal: α = Z₂ − 90° e calcular H = D × tan(α).';
+    }
+    return 'Como Z₁ = 90°, a linha horizontal coincide com o topo: forme um único triângulo retângulo para baixo com α = Z₂ − 90° e calcule H = D × tan(α).';
+  }
+
+  if (situation === 'level_with_base') {
+    if (Math.abs(ans - D * Math.tan(toRad(Z1))) <= 0.8) {
+      return 'Você usou Z₁ direto na tangente! Como Z₂ = 90°, calcule o ângulo de elevação α = 90° − Z₁ e faça H = D × tan(α).';
+    }
+    return 'Como Z₂ = 90°, a linha horizontal coincide com a base: forme um único triângulo retângulo para cima com α = 90° − Z₁ e calcule H = D × tan(α).';
+  }
+
   // above_building
   if (Math.abs(ans - (h1 + h2)) <= tol) {
     return 'Você somou os dois desníveis! Como o teodolito está ACIMA do prédio, a altura da edificação é a DIFERENÇA: H = d_base − d_topo.';
@@ -172,6 +246,22 @@ export function buildSolutionSteps(ex) {
       `1) Visada ao topo: α₁ = 90° − ${fmtBR(Z1, 1)}° = ${fmtBR(a1, 1)}° → h_topo = ${D} × tan(${fmtBR(a1, 1)}°) = ${fmtBR(h1, 2)} m`,
       `2) Visada à base: α₂ = 90° − ${fmtBR(Z2, 1)}° = ${fmtBR(a2, 1)}° → h_base = ${D} × tan(${fmtBR(a2, 1)}°) = ${fmtBR(h2, 2)} m`,
       `3) Diferença: H = ${fmtBR(h1, 2)} − ${fmtBR(h2, 2)} = ${fmtBR(answerH, 2)} m`,
+    ];
+  }
+  if (situation === 'level_with_top') {
+    const a2 = Z2 - 90;
+    return [
+      `1) Como Z₁ = 90,0°, a linha horizontal coincide exatamente com o topo (h₁ = 0 m).`,
+      `2) Ângulo de depressão até a base: α = ${fmtBR(Z2, 1)}° − 90° = ${fmtBR(a2, 1)}°`,
+      `3) Triângulo retângulo único: H = ${D} × tan(${fmtBR(a2, 1)}°) = ${fmtBR(answerH, 2)} m`,
+    ];
+  }
+  if (situation === 'level_with_base') {
+    const a1 = 90 - Z1;
+    return [
+      `1) Como Z₂ = 90,0°, a linha horizontal coincide exatamente com a base (h₂ = 0 m).`,
+      `2) Ângulo de elevação até o topo: α = 90° − ${fmtBR(Z1, 1)}° = ${fmtBR(a1, 1)}°`,
+      `3) Triângulo retângulo único: H = ${D} × tan(${fmtBR(a1, 1)}°) = ${fmtBR(answerH, 2)} m`,
     ];
   }
   const b1 = Z1 - 90;

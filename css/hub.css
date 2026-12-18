@@ -115,6 +115,16 @@ html, body {
 .portal-cta:hover { filter: brightness(0.95); }
 .cta-lab { background: #0f172a; color: #ffffff; }
 .cta-office { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #0f172a; }
+.portal-office.is-maintenance { opacity: 0.86; border-color: rgba(148, 163, 184, 0.32); }
+.portal-office.is-maintenance:hover { border-color: rgba(148, 163, 184, 0.45); transform: none; }
+.portal-maint-pill {
+  font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+  background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.portal-cta.is-disabled {
+  background: #334155; color: #94a3b8; cursor: not-allowed; filter: none;
+}
+.portal-cta.is-disabled:hover { filter: none; }
 
 /* ===== TRILHA RECOLHÍVEL DAS 3 FASES ===== */
 .trail-section { position: relative; padding-top: 8px; }
@@ -172,6 +182,25 @@ html, body {
   font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 0.15s ease;
 }
 .phase-cta:hover { filter: brightness(0.92); }
+.phase-practice-wrap { display: flex; flex-direction: column; gap: 5px; }
+.phase-practice-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; padding: 8px 12px; border-radius: 9px; text-decoration: none;
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  background: #0f172a; color: #fef08a; border: 1px solid #334155;
+  transition: all 0.15s ease;
+}
+.phase-practice-cta:hover:not(.is-locked) { background: #1e293b; border-color: #f59e0b; }
+.phase-practice-cta.is-locked {
+  background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; cursor: not-allowed;
+}
+.phase-practice-bar {
+  width: 100%; height: 5px; border-radius: 99px; background: #e2e8f0; overflow: hidden;
+}
+.phase-practice-fill {
+  height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #10b981);
+  transition: width 0.3s ease;
+}
 
 .hub-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

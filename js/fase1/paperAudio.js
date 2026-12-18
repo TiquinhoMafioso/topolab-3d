@@ -328,3 +328,63 @@ export function playPaperRustleSound() {
     // Silencioso
   }
 }
+
+/** Som de lápis rabiscando croqui no papel (~0,45–0,65 s). */
+export function playPencilSketchSound(dur = 0.52) {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getPaperNoiseBuffer(ctx);
+    src.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(950, now);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(1.9, now);
+    bp.frequency.setValueAtTime(2100, now);
+    bp.frequency.linearRampToValueAtTime(2950, now + dur * 0.45);
+    bp.frequency.linearRampToValueAtTime(2250, now + dur);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    for (let i = 0; i < 5; i++) {
+      gain.gain.linearRampToValueAtTime(0.09 + (i % 2) * 0.025, now + ((i + 0.45) / 5) * dur);
+      gain.gain.linearRampToValueAtTime(i === 4 ? 0.0001 : 0.022, now + Math.min(dur, ((i + 0.92) / 5) * dur));
+    }
+    src.connect(hp); hp.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+    src.start(now, Math.random() * 0.2);
+    src.stop(now + dur + 0.03);
+  } catch { /* silencioso */ }
+}
+
+/** Som de borracha escolar esfregando no papel (~0,42 s). */
+export function playEraserSound(dur = 0.42) {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getPaperNoiseBuffer(ctx);
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(1.3, now);
+    bp.frequency.setValueAtTime(720, now);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1900, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    for (let i = 0; i < 4; i++) {
+      const tP = ((i + 0.35) / 4) * dur;
+      bp.frequency.linearRampToValueAtTime(i % 2 === 0 ? 960 : 640, now + tP);
+      gain.gain.linearRampToValueAtTime(0.16, now + tP);
+      gain.gain.linearRampToValueAtTime(i === 3 ? 0.0001 : 0.03, now + Math.min(dur, ((i + 0.9) / 4) * dur));
+    }
+    src.connect(bp); bp.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+    src.start(now, Math.random() * 0.2);
+    src.stop(now + dur + 0.03);
+  } catch { /* silencioso */ }
+}

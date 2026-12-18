@@ -1,5 +1,6 @@
 import { fmtBR } from './exerciseGenerator.js';
 import { drawSketchedTarget } from './sketchTargets.js';
+import { drawHighlightFills, drawHighlightMarks } from './sketchHighlights.js';
 
 /**
  * SketchDraw — Renderizador 2D em estilo croqui à mão livre (lápis grafite + caneta azul/vermelha)
@@ -106,35 +107,39 @@ function drawHandLabel(ctx, text, x, y, color = '#1e293b', size = 16.5, align = 
   ctx.restore();
 }
 
-function drawZenithArcWithLeader(ctx, tx, ty, radius, targetX, targetY, label, labelPos, color = '#1d4ed8') {
+function drawZenithArcWithLeader(ctx, tx, ty, radius, targetX, targetY, label, labelPos, color = '#1d4ed8', layers = { geometry: true, labels: true }) {
   const endAng = Math.atan2(targetY - ty, targetX - tx);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.85;
-  ctx.beginPath();
-  ctx.arc(tx, ty, radius, -Math.PI / 2, endAng, false);
-  ctx.stroke();
+  if (layers.geometry) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.85;
+    ctx.beginPath();
+    ctx.arc(tx, ty, radius, -Math.PI / 2, endAng, false);
+    ctx.stroke();
 
-  // Linha-guia delicada ligando um ponto limpo do arco ao rótulo sem colisão
-  const anchorAng = labelPos.arcAng;
-  const ax = tx + Math.cos(anchorAng) * radius;
-  const ay = ty + Math.sin(anchorAng) * radius;
-  ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.65;
-  ctx.lineWidth = 1.15;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.lineTo(labelPos.x - (labelPos.align === 'left' ? 5 : 0), labelPos.y);
-  ctx.stroke();
-  ctx.restore();
-
-  drawHandLabel(ctx, label, labelPos.x, labelPos.y, color, 16, labelPos.align || 'left', true);
+    // Linha-guia delicada ligando um ponto limpo do arco ao rótulo sem colisão
+    const anchorAng = labelPos.arcAng;
+    const ax = tx + Math.cos(anchorAng) * radius;
+    const ay = ty + Math.sin(anchorAng) * radius;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(labelPos.x - (labelPos.align === 'left' ? 5 : 0), labelPos.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (layers.labels) {
+    drawHandLabel(ctx, label, labelPos.x, labelPos.y, color, 16, labelPos.align || 'left', true);
+  }
 }
 
-export function renderExerciseSketch(canvas, ex) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const W = canvas.clientWidth || 720;
-  const H = canvas.clientHeight || 390;
+export function renderExerciseSketch(canvas, ex, options = {}) {
+  const layers = options.layers || { sketch: true, geometry: true, labels: true };
+  const dpr = options.dpr || Math.min(window.devicePixelRatio || 1, 2);
+  const W = options.width || canvas.clientWidth || 720;
+  const H = options.height || canvas.clientHeight || 390;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
@@ -144,9 +149,9 @@ export function renderExerciseSketch(canvas, ex) {
   ctx.clearRect(0, 0, W, H);
 
   const rng = mulberry32(ex.seed || 42);
-  const tx = Math.round(W * 0.24);
-  const bx = Math.round(W * 0.74);
-  const bw = Math.round(Math.min(110, W * 0.145));
+  const tx = Math.round(W * 0.23);
+  const bx = Math.round(W * (ex.solvedLabel ? 0.68 : 0.73));
+  const bw = Math.round(Math.min(108, W * 0.145));
 
   let groundY_T, eyeY, bTopY, bBaseY, groundPts;
 
@@ -158,6 +163,24 @@ export function renderExerciseSketch(canvas, ex) {
     groundPts = [
       [W * 0.04, groundY_T - 2], [tx, groundY_T], [tx + 36, groundY_T + 8],
       [W * 0.48, H * 0.82], [W * 0.64, H * 0.93], [bx, bBaseY], [W * 0.96, bBaseY + 2],
+    ];
+  } else if (ex.situation === 'level_with_top') {
+    groundY_T = H * 0.44;
+    eyeY = groundY_T - 28;
+    bTopY = eyeY;
+    bBaseY = H * 0.88;
+    groundPts = [
+      [W * 0.04, groundY_T - 2], [tx + 24, groundY_T], [W * 0.44, H * 0.62],
+      [W * 0.58, H * 0.86], [bx, bBaseY], [W * 0.96, bBaseY + 2],
+    ];
+  } else if (ex.situation === 'level_with_base') {
+    groundY_T = H * 0.88;
+    eyeY = groundY_T - 28;
+    bBaseY = eyeY;
+    bTopY = H * 0.24;
+    groundPts = [
+      [W * 0.04, groundY_T], [tx + 28, groundY_T], [W * 0.46, H * 0.85],
+      [W * 0.60, bBaseY + 4], [bx, bBaseY], [W * 0.96, bBaseY],
     ];
   } else if (ex.situation === 'flat_rect_triangle') {
     groundY_T = H * 0.83;
@@ -185,25 +208,57 @@ export function renderExerciseSketch(canvas, ex) {
     ];
   }
 
-  // 1. Terreno a lápis + estrutura variada + teodolito
-  sketchGround(ctx, groundPts, rng);
+  // 1. Terreno a lápis + estrutura variada + teodolito (sempre calcula métricas; só desenha se layers.sketch)
   const targetTypeId = ex.target?.id || 'building';
-  const { aimX, rightX } = drawSketchedTarget(ctx, targetTypeId, bx, bTopY, bBaseY, bw, rng, { sketchLine, sketchRect });
-  sketchTheodolite(ctx, tx, groundY_T, eyeY, rng);
+  let aimX = bx;
+  let rightX = bx + bw;
+  if (layers.sketch) {
+    sketchGround(ctx, groundPts, rng);
+    const res = drawSketchedTarget(ctx, targetTypeId, bx, bTopY, bBaseY, bw, rng, { sketchLine, sketchRect });
+    aimX = res.aimX;
+    rightX = res.rightX;
+    sketchTheodolite(ctx, tx, groundY_T, eyeY, rng);
+  } else {
+    // Mantém a mesma sequência de RNG e obtém aimX/rightX desenhando em contexto mudo ou calculando
+    const dummy = document.createElement('canvas').getContext('2d');
+    const res = drawSketchedTarget(dummy, targetTypeId, bx, bTopY, bBaseY, bw, rng, { sketchLine, sketchRect });
+    aimX = res.aimX;
+    rightX = res.rightX;
+  }
+
+  // 1b. Preenchimento suave dos triângulos (modo Passo a Passo / destaque didático)
+  const metrics = { tx, aimX, eyeY, bTopY, bBaseY };
+  if (options.highlightSteps && layers.geometry) {
+    drawHighlightFills(ctx, ex, metrics);
+  }
 
   // 2. Linha vertical tracejada azul do Zênite (0°)
-  const zenithTopY = Math.max(22, eyeY - H * 0.43);
-  sketchDashed(ctx, tx, eyeY - 10, tx, zenithTopY, rng, { color: '#2b4cc4', width: 1.7, dash: 14, gap: 11 });
-  drawHandLabel(ctx, 'Zênite (0°)', tx, zenithTopY - 10, '#2b4cc4', 14.5, 'center', true);
+  const zenithTopY = Math.max(24, eyeY - Math.min(H * 0.42, eyeY - 26));
+  if (layers.geometry) {
+    sketchDashed(ctx, tx, eyeY - 10, tx, zenithTopY, rng, { color: '#2b4cc4', width: 1.7, dash: 14, gap: 11 });
+  }
+  if (layers.labels) {
+    drawHandLabel(ctx, 'Zênite (0°)', tx, zenithTopY - 10, '#2b4cc4', 14.5, 'center', true);
+  }
 
   // 3. Linha horizontal tracejada vermelha (referência D)
-  sketchDashed(ctx, tx + 10, eyeY, aimX - 4, eyeY, rng, { color: '#c53b3b', width: 2.1, dash: 18, gap: 11 });
-  const dLabelX = tx + (aimX - tx) * 0.60;
-  const dLabelY = ex.situation === 'above_building' ? eyeY - 16 : eyeY - 15;
-  drawHandLabel(ctx, `D = ${ex.D} m`, dLabelX, dLabelY, '#b91c1c', 17, 'center', true);
+  if (layers.geometry) {
+    sketchDashed(ctx, tx + 10, eyeY, aimX - 4, eyeY, rng, { color: '#c53b3b', width: 2.1, dash: 18, gap: 11 });
+  }
+  const dLabelX = tx + (aimX - tx) * 0.62;
+  const dLabelY = ex.situation === 'level_with_base' || ex.situation === 'below_building'
+    ? eyeY + 17
+    : options.highlightSteps && ex.situation === 'mid_two_triangles'
+      ? eyeY
+      : eyeY - 16;
+  if (layers.labels) {
+    drawHandLabel(ctx, `D = ${ex.D} m`, dLabelX, dLabelY, '#b91c1c', 17, 'center', true);
+  }
 
   // 4. Visadas azuis sólidas + arcos Z₁ e Z₂ com rótulos totalmente separados
-  sketchLine(ctx, tx + 6, eyeY, aimX, bTopY, rng, { color: '#2b4cc4', width: 2.4, jitter: 0.9 });
+  if (layers.geometry && ex.situation !== 'level_with_top') {
+    sketchLine(ctx, tx + 6, eyeY, aimX, bTopY, rng, { color: '#2b4cc4', width: 2.4, jitter: 0.9 });
+  }
   const ang1 = Math.atan2(bTopY - eyeY, aimX - tx);
 
   if (ex.situation === 'flat_rect_triangle') {
@@ -212,49 +267,75 @@ export function renderExerciseSketch(canvas, ex) {
       x: tx + 52,
       y: eyeY - 46,
       align: 'left',
-    }, '#1d4ed8');
+    }, '#1d4ed8', layers);
 
-    ctx.save();
-    ctx.fillStyle = 'rgba(217, 119, 6, 0.08)';
-    ctx.fillRect(tx, eyeY, aimX - tx, bBaseY - eyeY);
-    ctx.restore();
-    drawHandLabel(ctx, `hᵢ = ${fmtBR(ex.hi, 2)} m`, tx - 56, (eyeY + bBaseY) / 2, '#b45309', 16, 'center', true);
-    drawHandLabel(ctx, 'retângulo (hᵢ)', dLabelX, (eyeY + bBaseY) / 2 + 1, '#92400e', 14.5, 'center', false);
-    sketchLine(ctx, aimX - 12, eyeY, aimX - 12, eyeY - 12, rng, { color: '#c53b3b', width: 1.5, jitter: 0.4 });
-    sketchLine(ctx, aimX - 12, eyeY - 12, aimX, eyeY - 12, rng, { color: '#c53b3b', width: 1.5, jitter: 0.4 });
+    if (layers.geometry) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.08)';
+      ctx.fillRect(tx, eyeY, aimX - tx, bBaseY - eyeY);
+      ctx.restore();
+      sketchLine(ctx, aimX - 12, eyeY, aimX - 12, eyeY - 12, rng, { color: '#c53b3b', width: 1.5, jitter: 0.4 });
+      sketchLine(ctx, aimX - 12, eyeY - 12, aimX, eyeY - 12, rng, { color: '#c53b3b', width: 1.5, jitter: 0.4 });
+    }
+    if (layers.labels) {
+      drawHandLabel(ctx, `hᵢ = ${fmtBR(ex.hi, 2)} m`, tx - 58, (eyeY + bBaseY) / 2, '#b45309', 16, 'center', true);
+      if (!options.highlightSteps) {
+        drawHandLabel(ctx, 'retângulo (hᵢ)', dLabelX, (eyeY + bBaseY) / 2 + 1, '#92400e', 14.5, 'center', false);
+      }
+    }
   } else {
-    sketchLine(ctx, tx + 6, eyeY, aimX, bBaseY, rng, { color: '#2b4cc4', width: 2.4, jitter: 0.9 });
+    if (layers.geometry && ex.situation !== 'level_with_base') {
+      sketchLine(ctx, tx + 6, eyeY, aimX, bBaseY, rng, { color: '#2b4cc4', width: 2.4, jitter: 0.9 });
+    }
     const ang2 = Math.atan2(bBaseY - eyeY, aimX - tx);
 
-    // Z₁ sempre posicionado bem ACIMA (perto da vertical do zênite)
+    const z1Y = ex.situation === 'below_building' ? Math.max(30, eyeY - 94) : Math.max(34, eyeY - 58);
     drawZenithArcWithLeader(ctx, tx, eyeY, 34, aimX, bTopY, `Z₁ = ${fmtBR(ex.Z1, 1)}°`, {
-      arcAng: Math.min(ang1 - 0.12, -Math.PI / 2 + 0.36),
-      x: tx + 34,
-      y: Math.max(36, eyeY - 58),
+      arcAng: Math.min(ang1 - 0.12, -Math.PI / 2 + 0.42),
+      x: tx + 30,
+      y: z1Y,
       align: 'left',
-    }, '#1d4ed8');
+    }, '#1d4ed8', layers);
 
-    // Z₂ posicionado em faixa oposta/distinta de Z₁ para ZERO sobreposição em qualquer situação
+    // Z₂ posicionado fora do interior dos triângulos para ZERO sobreposição com α₁ / α₂ / β₁ / β₂
     const z2Pos = ex.situation === 'below_building'
-      ? { arcAng: (ang1 + ang2) * 0.5, x: tx + 84, y: eyeY - 16, align: 'left' }
-      : { arcAng: Math.max(0.06, ang2 * 0.55), x: tx + 78, y: eyeY + 26, align: 'left' };
+      ? { arcAng: -Math.PI / 2 + 0.34, x: tx + 18, y: Math.max(54, eyeY - 64), align: 'left' }
+      : ex.situation === 'level_with_base'
+        ? { arcAng: -0.18, x: tx + 34, y: Math.min(H - 16, eyeY + 22), align: 'left' }
+        : { arcAng: Math.max(0.14, ang2 * 0.85), x: tx + 34, y: Math.min(H - 18, eyeY + 56), align: 'left' };
 
-    drawZenithArcWithLeader(ctx, tx, eyeY, 64, aimX, bBaseY, `Z₂ = ${fmtBR(ex.Z2, 1)}°`, z2Pos, '#1e40af');
+    drawZenithArcWithLeader(ctx, tx, eyeY, 58, aimX, bBaseY, `Z₂ = ${fmtBR(ex.Z2, 1)}°`, z2Pos, '#1e40af', layers);
 
-    if (ex.situation === 'below_building') {
-      sketchDashed(ctx, aimX, bBaseY, aimX, eyeY, rng, { color: '#64748b', width: 1.4, dash: 7, gap: 6 });
-    } else if (ex.situation === 'above_building') {
-      sketchDashed(ctx, aimX, eyeY, aimX, bTopY, rng, { color: '#64748b', width: 1.4, dash: 7, gap: 6 });
+    if (layers.geometry) {
+      if (ex.situation === 'below_building') {
+        sketchDashed(ctx, aimX, bBaseY, aimX, eyeY, rng, { color: '#64748b', width: 1.4, dash: 7, gap: 6 });
+      } else if (ex.situation === 'above_building') {
+        sketchDashed(ctx, aimX, eyeY, aimX, bTopY, rng, { color: '#64748b', width: 1.4, dash: 7, gap: 6 });
+      }
+      const sqDir = (ex.situation === 'above_building' || ex.situation === 'level_with_top') ? 12 : -12;
+      sketchLine(ctx, aimX - 12, eyeY, aimX - 12, eyeY + sqDir, rng, { color: '#c53b3b', width: 1.4, jitter: 0.4 });
+      sketchLine(ctx, aimX - 12, eyeY + sqDir, aimX, eyeY + sqDir, rng, { color: '#c53b3b', width: 1.4, jitter: 0.4 });
     }
-    const sqDir = ex.situation === 'above_building' ? 12 : -12;
-    sketchLine(ctx, aimX - 12, eyeY, aimX - 12, eyeY + sqDir, rng, { color: '#c53b3b', width: 1.4, jitter: 0.4 });
-    sketchLine(ctx, aimX - 12, eyeY + sqDir, aimX, eyeY + sqDir, rng, { color: '#c53b3b', width: 1.4, jitter: 0.4 });
   }
 
-  // 5. Cota incógnita "H = ?" na lateral direita da estrutura
-  const rx = Math.min(W - 44, rightX + 18);
-  sketchLine(ctx, rx, bTopY, rx, bBaseY, rng, { color: '#0f172a', width: 1.6, jitter: 0.7 });
-  sketchLine(ctx, rx - 5, bTopY, rx + 5, bTopY, rng, { color: '#0f172a', width: 1.6, jitter: 0.4 });
-  sketchLine(ctx, rx - 5, bBaseY, rx + 5, bBaseY, rng, { color: '#0f172a', width: 1.6, jitter: 0.4 });
-  drawHandLabel(ctx, 'H = ?', rx + 24, (bTopY + bBaseY) / 2, '#0f172a', 19, 'center', true);
+  // 5. Cota incógnita "H = ?" (ou valor resolvido no TopoLab 3D) na lateral direita sem corte
+  const hText = ex.solvedLabel || 'H = ?';
+  const hFontSize = ex.solvedLabel ? 17 : 19;
+  ctx.save();
+  ctx.font = `700 ${hFontSize}px "Patrick Hand", "Segoe Print", cursive`;
+  const textW = ctx.measureText(hText).width;
+  ctx.restore();
+  const rx = Math.min(W - textW - 22, rightX + 16);
+  if (layers.geometry) {
+    sketchLine(ctx, rx, bTopY, rx, bBaseY, rng, { color: '#0f172a', width: 1.6, jitter: 0.7 });
+    sketchLine(ctx, rx - 5, bTopY, rx + 5, bTopY, rng, { color: '#0f172a', width: 1.6, jitter: 0.4 });
+    sketchLine(ctx, rx - 5, bBaseY, rx + 5, bBaseY, rng, { color: '#0f172a', width: 1.6, jitter: 0.4 });
+  }
+  if (layers.labels) {
+    drawHandLabel(ctx, hText, rx + 10, (bTopY + bBaseY) / 2, ex.solvedLabel ? '#047857' : '#0f172a', hFontSize, 'left', true);
+    if (options.highlightSteps) {
+      drawHighlightMarks(ctx, ex, metrics);
+    }
+  }
+  return { W, H, tx, bx, bw, groundY_T, eyeY, bTopY, bBaseY, rightX, rx, groundPts };
 }

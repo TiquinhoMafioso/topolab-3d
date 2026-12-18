@@ -49,6 +49,12 @@ html, body {
 }
 .ex-stat-pill.is-streak { border-color: rgba(251, 146, 60, 0.5); color: #fdba74; }
 .ex-stat-pill.is-score { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+.ex-stat-pill.is-practice { text-decoration: none; transition: all 0.15s ease; }
+.ex-stat-pill.is-practice.is-locked { color: #94a3b8; border-style: dashed; cursor: default; }
+.ex-stat-pill.is-practice:not(.is-locked) {
+  background: #047857; border-color: #34d399; color: #ffffff; cursor: pointer;
+}
+.ex-stat-pill.is-practice:not(.is-locked):hover { background: #059669; }
 
 @keyframes streakPop {
   0% { transform: scale(1); }
@@ -121,6 +127,17 @@ html, body {
 }
 #ex-sketch-canvas { display: block; width: 100%; height: 100%; }
 
+/* Animação dos chips de dados aparecendo após o desenho do croqui */
+.ex-data-chip {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.ex-data-chips.is-pending .ex-data-chip {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.ex-data-chips .ex-data-chip:nth-child(2) { transition-delay: 0.08s; }
+.ex-data-chips .ex-data-chip:nth-child(3) { transition-delay: 0.16s; }
+
 /* Rodapé da folha: Ajuda à esquerda + Caixa de resposta no canto inferior direito */
 .ex-bottom-grid {
   display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: end;
@@ -157,11 +174,18 @@ html, body {
 .ex-steps-btn:hover { background: #e2e8f0; }
 
 .ex-solution-box {
-  padding: 8px 11px; border-radius: 7px; background: rgba(255, 255, 255, 0.85);
+  padding: 9px 11px; border-radius: 7px; background: rgba(255, 255, 255, 0.9);
   border: 1px solid #cbd5e1; font-family: var(--hand-font); font-size: 16px;
-  line-height: 24px; color: #1e3a8a;
+  line-height: 26px; color: #1e3a8a; display: flex; flex-direction: column; gap: 5px;
 }
 .ex-solution-box[hidden] { display: none; }
+.hl-step { padding: 2px 8px; border-left: 3px solid transparent; border-radius: 4px; }
+.hl-step.is-t1 { border-left-color: #059669; background: rgba(16, 185, 129, 0.08); }
+.hl-step.is-t2 { border-left-color: #d97706; background: rgba(245, 158, 11, 0.1); }
+.hl-step.is-final { border-left-color: #047857; background: rgba(4, 120, 87, 0.08); color: #065f46; }
+.hl-chip { display: inline-block; padding: 0 6px; border-radius: 5px; font-weight: 700; }
+.hl-chip.is-t1 { background: rgba(16, 185, 129, 0.18); color: #047857; }
+.hl-chip.is-t2 { background: rgba(245, 158, 11, 0.22); color: #b45309; }
 
 /* Canto inferior direito: Resposta estilo caderneta + Carimbo */
 .ex-answer-box {
@@ -199,6 +223,7 @@ html, body {
 .ex-feedback[hidden] { display: none; }
 .ex-feedback.is-ok { background: #ecfdf5; border-color: #10b981; color: #065f46; }
 .ex-feedback.is-err { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+.ex-feedback.is-info { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 .ex-fb-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .ex-next-btn {
   padding: 6px 12px; border-radius: 6px; border: none; background: #047857; color: #fff;

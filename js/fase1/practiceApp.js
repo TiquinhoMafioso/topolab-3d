@@ -26,7 +26,7 @@ function isTypingInField() {
   return tag === 'INPUT' || tag === 'TEXTAREA';
 }
 
-export function createPracticeApp({ onReturnToOffice } = {}) {
+export function createPracticeApp({ onReturnToOffice, standalonePractice = false } = {}) {
   const $ = (id) => document.getElementById(id);
   const practiceShell = $('practice-shell');
   if (!practiceShell) return null;
@@ -199,6 +199,7 @@ export function createPracticeApp({ onReturnToOffice } = {}) {
     btnNewBuilding: $('btn-nb-new-building'), btnGuideNew: $('btn-nb-guide-new'),
   }, {
     getGroundTruth: () => ({ targetH: st.targetH, station: scene.station, hi: scene.hi, D: scene.getStationDistance() }),
+    standalonePractice,
     onNewBuilding: () => startNewExercise(),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => { if (isOpen) scene.keys.clear(); },

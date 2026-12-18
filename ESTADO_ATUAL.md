@@ -1,15 +1,15 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 18/12/2026 (Último commit Git: `73c290d` — Backup antes do Caderno de Exercícios da Fase 01)
+> Última atualização: 18/12/2026 (Último commit Git: `ee42aab` — Backup antes do redesign caderno/croqui do TopoLab 3D Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (210 linhas — Menu Principal em 2 Portais: TopoLab 3D vs. Escritório)
-├── escritorio.html               (345 linhas — Escritório de Topografia: Hub 3D 1ª Pessoa + Campo HD-2D)
-├── fase1-exercicios.html         (89 linhas — Fase 01 (1º acesso): Caderno Espiral de Exercícios Aleatórios)
-├── fase1-teodolito.html          (255 linhas — Fase 01 (opcional): Simulador TopoLab 3D em 2.5D)
+├── index.html                    (218 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + desbloqueio Prática Fase 01)
+├── escritorio.html               (345 linhas — Prática de Campo 3D ao vivo (?modo=pratica) + Hub Escritório em manutenção)
+├── fase1-exercicios.html         (163 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + progresso Prática)
+├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── server.ps1                    (83 linhas)
@@ -17,43 +17,50 @@ Terreno interativo/
 ├── css/
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── fase1.css                 (257 linhas — tema escuro ardósia unificado)
-│   ├── fase1Exercises.css        (218 linhas — folha de caderno espiral pautado e croqui da Fase 01)
+│   ├── exDeskTools.css           (228 linhas — calculadora científica LCD e bloco de notas lateral da Fase 01)
+│   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
+│   ├── fase1Exercises.css        (243 linhas — folha de caderno espiral pautado e croqui da Fase 01)
+│   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (233 linhas — tela cheia, HUD minimalista, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (186 linhas — 2 portais principais + trilha recolhível das 3 fases)
+│   ├── hub.css                   (215 linhas — 2 portais principais + trilha recolhível + botão de desbloqueio Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   └── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 └── js/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (138 linhas)
+    ├── hub.js                    (182 linhas)
     ├── office/
-    │   ├── officeApp.js          (303 linhas)
+    │   ├── officeApp.js          (335 linhas)
     │   ├── officeScene.js        (391 linhas)
     │   └── officeSprites.js      (192 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
-    │   ├── exerciseGenerator.js  (184 linhas)
-    │   ├── exercisesApp.js       (185 linhas)
-    │   ├── paperAudio.js         (330 linhas)
+    │   ├── exerciseGenerator.js  (274 linhas)
+    │   ├── exercisesApp.js       (279 linhas)
+    │   ├── paperAudio.js         (390 linhas)
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (318 linhas)
+    │   ├── practiceApp.js        (319 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (348 linhas)
+    │   ├── practiceNotebook.js   (380 linhas)
     │   ├── practicePlayer.js     (196 linhas)
     │   ├── practiceProps.js      (230 linhas)
     │   ├── practiceScene.js      (396 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
+    │   ├── sciCalc.js            (186 linhas)
     │   ├── scopeView.js          (40 linhas)
-    │   ├── sketchDraw.js         (260 linhas)
+    │   ├── sketchAnimator.js     (366 linhas)
+    │   ├── sketchDoodleActors.js (226 linhas)
+    │   ├── sketchDoodles.js      (361 linhas)
+    │   ├── sketchDraw.js         (341 linhas)
+    │   ├── sketchHighlights.js   (226 linhas)
     │   ├── sketchTargets.js      (206 linhas)
-    │   ├── theodoliteApp.js      (207 linhas)
+    │   ├── theodoliteApp.js      (240 linhas)
     │   ├── tribrach3d.js         (350 linhas)
     │   └── trigOverlay.js        (250 linhas)
     ├── fase2/
@@ -84,16 +91,21 @@ Terreno interativo/
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
 - `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo com suporte a `showRoofMarker: false` (platibanda flush exatamente em `y = targetH` para o Modo Prática).
 - `js/fase1/contracts.js`: Gerador de ordens de serviço da Fase 01 (cliente, título, descrição, pagamento base `R$ 180..360`, reputação `50..90` e contratos VIP `1,6×` quando `vip_license` comprado).
-- `js/fase1/exerciseGenerator.js`: Gerador aleatório das 4 situações zenitais da Fase 01 (Dois Triângulos no meio do prédio, Terreno Plano com retângulo `hᵢ`, Teodolito Abaixo e Teodolito Acima), diagnóstico específico de erros e resolução passo a passo.
+- `js/fase1/exerciseGenerator.js`: Gerador aleatório das 6 situações zenitais da Fase 01 (Dois Triângulos no meio, Terreno Plano com `hᵢ`, Teodolito Abaixo, Teodolito Acima, Nível do Topo `Z₁ = 90°` e Nível da Base `Z₂ = 90°`), diagnóstico específico de erros e resolução passo a passo.
 - `js/fase1/exercisesApp.js`: Controlador do Caderno de Exercícios (`fase1-exercicios.html`) com sequência de acertos (`streak`), recorde, pontuação (`localStorage['topolab_f1_exercises_v1']`) e atalho opcional ao TopoLab 3D liberado após a 1ª tentativa ou *"Preciso de ajuda"*.
-- `js/fase1/sketchDraw.js`: Desenhador 2D em estilo croqui feito à mão (lápis grafite + caneta azul/vermelha) sobre folha pautada, com arcos `Z₁`/`Z₂` e linhas-guia sem sobreposição.
+- `js/fase1/sketchAnimator.js`: Animador artesanal em 4 etapas do croqui no caderno: borracha escolar bicolor apagando o desenho anterior com farelos (no TopoLab 3D), lápis esboçando terreno/estrutura, caneta azul traçando linhas/arcos e escrita sequencial das cotas e dados com áudio sincronizado.
+- `js/fase1/sketchDoodleActors.js`: Atores em estilo croqui a lápis para as animações engraçadas dos exercícios (topógrafo de palito com pausa pro café, gato, pombo e auxiliares de relevo).
+- `js/fase1/sketchDoodles.js`: Loop ambiente raro (~1 vez por minuto) sobre o croqui dos exercícios com entradas/saídas naturais pelas bordas da folha (pombo chegando voando e gato escalando a torre pela lateral para dar o bote; pessoa entrando pela borda, tropeçando na ladeira e saindo andando; criança chegando com papelão, escorregando no barranco e saindo correndo).
+- `js/fase1/sketchDraw.js`: Desenhador 2D em estilo croqui feito à mão (lápis grafite + caneta azul/vermelha) sobre folha pautada em 3 camadas (`sketch`, `geometry`, `labels`), com arcos `Z₁`/`Z₂`, linhas-guia sem sobreposição e suporte a `solvedLabel`.
+- `js/fase1/sketchHighlights.js`: Destaques didáticos estilo marca-texto no croqui e no Passo a Passo — preenche os triângulos retângulos (verde/âmbar), desenha os arcos dos ângulos internos (`α₁`/`α₂` ou `β₁`/`β₂`), destaca os catetos opostos com seus valores em metros e formata os passos com tags de cores sincronizadas.
 - `js/fase1/sketchTargets.js`: 7 estruturas desenhadas a lápis em estilo croqui (Edifício, Torre Eólica, Moinho de Vento, Farol Costeiro, Torre de Castelo, Muralha Histórica e Torre de Observação).
-- `js/fase1/paperAudio.js`: Sintetizador Web Audio API para sons de escrita, risco, folha, trava de perna, clique da rosca, batente e carimbo/recompensa (`playRewardSound`).
+- `js/fase1/paperAudio.js`: Sintetizador Web Audio API para sons de escrita, risco, folha, lápis esboçando (`playPencilSketchSound`), borracha apagando (`playEraserSound`), trava de perna, rosca, batente e carimbo/recompensa.
 - `js/fase1/pixelCharacter.js`: Gerador/carregador de spritesheet pixel art `24×32` (4×3) com `NearestFilter` e troca ao vivo de skins (`default`, `skin_eng`, `skin_neon`).
 - `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) adaptado ao bioma ativo.
 - `js/fase1/pocketCalc.js`: Mini calculadora científica em graus (`+ − × ÷`, `sin`, `cos`, `tan`) desbloqueada na aba Anotações do caderno via `calc_pocket`.
 - `js/fase1/scene25dProps.js`: Céu em gradiente 3D real (`SkyDome`), 5 nuvens em blocos `BoxGeometry`, grama com ressalto sobre o barranco em camadas, árvores 3D em blocos (com sombra) e colinas atmosféricas por bioma.
 - `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves `PCFSoftShadowMap`, `THREE.Fog` calibrado no horizonte), segunda `PerspectiveCamera` (`FOV 10°`) renderizando a visão real da luneta em `#scope-canvas`, auto-enquadramento e raycasting em `Z = 0`.
+- `js/fase1/sciCalc.js`: Calculadora científica em graus (`DEG`: `sin`, `cos`, `tan`, `√`, `x²`, `π`, `Ans`, parênteses, atalhos `+ Anotar` e `Usar em H →`) + Bloco de Notas amarelo pautado persistido em `localStorage['topolab_f1_notepad_v1']`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra, 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
@@ -103,7 +115,7 @@ Terreno interativo/
 - `js/fase1/practiceProps.js`: Construtor HD-2D do pátio de campo (piso pixelado, grama `NearestFilter`, árvores e arbustos em sprites pixel art billboard, banco, tripé/teodolito 3D e trena graduada em pixel art — sem marcadores artificiais no solo).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com câmera orbital suave, billboarding dos sprites orgânicos, instalação/recolhimento livre do tripé, trena física acompanhando o jogador e Visão da Ocular (`Hz`, `Z`, `Zoom 1×–5×`).
 - `js/fase1/practiceApp.js`: Controlador standalone da página dedicada `escritorio.html` (badge/modal da empresa, contratos, prompts contextuais, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc`, nivelamento 3D, trena, ocular e caderno espiral).
-- `js/fase1/theodoliteApp.js`: Controlador exclusivo do Laboratório 2.5D em `fase1-teodolito.html` (seletor de biomas/sorteio, sidebar, Laboratório de Fórmulas exato `Δh + hᵢ = H`, `Scene25D` e `TrigOverlay`).
+- `js/fase1/theodoliteApp.js`: Controlador enxuto do TopoLab 3D em `fase1-teodolito.html` no estilo caderno + croqui: recebe `D`, `Z₁` e `Z₂` (ou `hᵢ`) na caderneta lateral, identifica automaticamente a situação topográfica (6 casos, incluindo `Z₁ = 90°` e `Z₂ = 90°`), renderiza o croqui ao vivo com `H` resolvido e exibe o passo a passo via `buildSolutionSteps`.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
@@ -124,16 +136,16 @@ Terreno interativo/
 - **Progresso do Hub (`localStorage['topolab_progress_v1']`)**: `{ visited: string[], lastVisited: 'fase1'|'fase2'|'fase3'|null }`.
 - **Escritório do Aluno (`localStorage['topolab_company_v1']`)**: `{ ownerName, name, isSetupDone, money, reputation, completedContracts, totalErrorSum, ownedItems: string[], equippedSkin, history: [], feedbacks: [{ client, service, rank, stars, errorCm, comment, unread }], hasUnreadCall }`, sincronizado ao vivo via evento `topolab:company-change`.
 - **Fase 01 (`state` em `js/fase1/theodoliteApp.js` + `st` em `js/fase1/practiceApp.js`)**:
-  - Laboratório: `{ D (5..80 m), H (4..60 m), hi (1.0..2.0 m), alphaDeg (0..82°), lockToRoof, showZenith, showTrig, showGrid, biomeMode, activeBiome }`.
+  - TopoLab 3D (Caderno + Croqui): `{ calcMode ('two_sights'|'flat'), D, Z1, Z2, hi }` → detecta automaticamente `mid_two_triangles`, `flat_rect_triangle`, `below_building`, `above_building`, `level_with_top` (`Z₁ = 90°`) ou `level_with_base` (`Z₂ = 90°`) e calcula `H` com passo a passo.
   - Prática de Campo (3ª pessoa): `{ activeMode ('lab'|'practice'), targetH (12..45 m), leveled, nearTripod, tapeMenuOpen, ocularAimInitialized }` + cena `{ mode ('walk'|'level'|'ocular'), station { x, z }, hi (1.30..1.75 m), tapeMode ('none'|'hi'|'D'), player { x, z, facingYaw } }`.
 - **Fase 02 (`state` em `js/fase2/planimetryApp.js`)**: `{ marco: { E, N }, points: [{ E, N }], selectedLegIdx, showAzimuths, showProjections, closePolygon, snapGrid }`.
   - Levantamento (`buildTraverseSurvey`): `{ vertices: [{ label, E, N, isMarco }], legs: [{ label, az, bearing, distance, dE, dN, isClosing }], isClosed, perimeter, gauss: { areaM2, areaHa, sumEN, sumNE, diff } }`.
 - **Fase 03 (`TerrainModel` & `BuildingLibrary`)**: `Float32Array(60 * 60)` (`120 × 120 m`, `[0, 42] m`), cortes `A-A'` (Oeste→Leste) e `B-B'` (Sul→Norte, `v: 1 → 0`), edificações com `supportMode`, `plateauMargin`, `slopeRatio` e `hasPlateau`.
 
 ## O que já está funcionando
-- **Menu Principal em 2 Portais (`index.html`)**: separa claramente **TopoLab 3D (Laboratório Didático)** — com seção recolhível das 3 fases anuais e barra `Fases exploradas: X/3` — e **Escritório de Topografia (Modo Carreira / Campo)** com resumo ao vivo da empresa (Nome, Patente, ⭐ Reputação, `R$` Saldo ou *Iniciar Escritório*) abrindo `escritorio.html`.
-- **Escritório de Topografia (`escritorio.html`)**: Abre no **Hub 3D em 1ª pessoa (HD-2D)** sentado à mesa com placa personalizada, janela panorâmica para rua viva (pedestres e carros pixel-art), 3 colegas trabalhando, cadastro inicial (`ownerName` + `companyName`) e 4 objetos clicáveis (*Papelada* com 3 contratos, *Telefone* animado com ligações/dicas/ofertas, *Pasta de Alvarás/Loja* e *Caixa de Entrada* com cartas de feedback + Ranking). Ao aceitar um contrato, alterna para o **Campo 3D em 3ª pessoa** (com `← Voltar à Mesa` na Top Bar e **Voltar ao Escritório** no recibo do caderno).
-- **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + Laboratório 2.5D Opcional (`fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e valores aleatórios com ângulos zenitais (`Z₁`/`Z₂`) em 4 situações (*1. Dois Triângulos — padrão inicial*, *2. Terreno Plano + Retângulo `hᵢ`*, *3. Teodolito Abaixo*, *4. Teodolito Acima* e *Aleatório*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho para o simulador **TopoLab 3D** (`fase1-teodolito.html`) fica oculto no início e só aparece após a 1ª tentativa ou clique em *"Preciso de ajuda"*.
+- **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha das 3 fases e **Escritório de Topografia (Modo Carreira)** bloqueado em *Manutenção / Em desenvolvimento*. No cartão da **Fase 01**, logo abaixo de *"Entrar na Fase 01"*, há o botão **"Começar Prática"** bloqueado (`0/10 exercícios`) que desbloqueia automaticamente ao concluir 10 exercícios na Fase 01, abrindo a medição ao vivo 3D (`escritorio.html?modo=pratica`).
+- **Prática de Campo ao Vivo da Fase 01 (`escritorio.html?modo=pratica`)**: Reaproveita diretamente o simulador 3D em 3ª pessoa (andar, montar/nivelar tripé 3D, trena física `hᵢ`/`D`, ocular e caderno espiral) sem UI de carreira/dinheiro, avaliando precisão em `cm` e estrelas; o acesso direto a `escritorio.html` sem `?modo=pratica` redireciona ao Menu enquanto o Modo Carreira está em manutenção.
+- **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + TopoLab 3D (Resolução Opcional: `fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e exercícios 100% aleatórios (4 situações zenitais + 7 estruturas variadas e botão *Pular*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho opcional **TopoLab 3D** (`fase1-teodolito.html`) agora segue a mesma estética limpa de folha de caderno espiral + croqui, exibindo apenas uma **caderneta lateral** para digitar `D`, `Z₁` e `Z₂` (ou `hᵢ`), detectando a situação automaticamente e apresentando o croqui resolvido + passo a passo matemático.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.
 

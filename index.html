@@ -81,24 +81,24 @@
         </button>
       </article>
 
-      <!-- PORTAL 2: ESCRITÓRIO DE TOPOGRAFIA (MODO CARREIRA / CAMPO) -->
-      <article class="portal-card portal-office">
+      <!-- PORTAL 2: ESCRITÓRIO DE TOPOGRAFIA (EM MANUTENÇÃO / DESENVOLVIMENTO) -->
+      <article class="portal-card portal-office is-maintenance">
         <div class="portal-top">
-          <span class="portal-badge badge-office">MODO CARREIRA / CAMPO</span>
-          <span class="portal-icon" aria-hidden="true">🧭</span>
+          <span class="portal-badge badge-office">MODO CARREIRA</span>
+          <span class="portal-maint-pill">🔧 Em desenvolvimento</span>
         </div>
         <h3>Escritório de Topografia</h3>
         <p class="portal-desc">
-          Aceite contratos de campo em 3ª pessoa, instale e nivele o teodolito 3D, faça medições reais
-          com trena e ocular, evolua seus equipamentos e suba no ranking regional.
+          Gerencie seu escritório, aceite contratos, evolua equipamentos e suba no ranking regional.
+          Este modo está em manutenção — a prática de campo ao vivo já está disponível na Fase 01!
         </p>
         <div class="portal-company-box" id="portal-company-summary">
-          <!-- Hidratado dinamicamente via js/company.js -->
+          <div class="pc-fresh"><strong>Em manutenção</strong> · Disponível em breve</div>
+          <div class="pc-stats"><span class="pc-rank">Conclua 10 exercícios na Fase 01 para liberar a Prática ao Vivo</span></div>
         </div>
-        <a href="escritorio.html" class="portal-cta cta-office">
-          <span>Entrar no Escritório</span>
-          <span aria-hidden="true">→</span>
-        </a>
+        <button type="button" class="portal-cta cta-office is-disabled" disabled aria-disabled="true">
+          <span>🔧 Modo Carreira em Manutenção</span>
+        </button>
       </article>
     </section>
 
@@ -138,6 +138,14 @@
             <span>Croqui &amp; Zênite</span><span>4 Situações</span><span>Trigonometria</span>
           </div>
           <a href="fase1-exercicios.html" class="phase-cta" data-enter="fase1">Entrar na Fase 01 <span aria-hidden="true">→</span></a>
+          <div class="phase-practice-wrap">
+            <a href="escritorio.html?modo=pratica" class="phase-practice-cta is-locked" id="btn-f1-practice" aria-disabled="true">
+              <span id="btn-f1-practice-label">🔒 Começar Prática (0/10 exercícios)</span>
+            </a>
+            <div class="phase-practice-bar" aria-hidden="true">
+              <div class="phase-practice-fill" id="f1-practice-fill" style="width: 0%"></div>
+            </div>
+          </div>
         </article>
 
         <!-- FASE 02 -->

@@ -1,207 +1,240 @@
 import { recordPhaseVisit } from '../hub.js';
-import { getBiome, pickRandomBiome } from './biomes.js';
-import { Scene25D } from './scene25d.js';
-import { TrigOverlay } from './trigOverlay.js';
-import { updateScopeHud } from './scopeView.js';
+import { fmtBR } from './exerciseGenerator.js';
+import { renderExerciseSketch } from './sketchDraw.js';
+import { animateSketch, cancelSketchAnimation } from './sketchAnimator.js';
+import { buildHighlightedStepsHtml } from './sketchHighlights.js';
 
 /**
- * Fase 01 — Controlador do Laboratório de Trigonometria & Teodolito (2.5D HD-2D).
- * Conecta o seletor de biomas temáticos, controles da sidebar, Laboratório de Fórmulas
- * exato (Δh + hᵢ = H), cena Three.js 2.5D e overlay técnico 3D→2D.
+ * TopoLab 3D (Fase 01) — Ferramenta prática de resolução em estilo folha de caderno + croqui.
+ * Recebe apenas os dados essenciais na caderneta lateral (D, Z₁ e Z₂ ou hᵢ), identifica
+ * automaticamente a situação topográfica, desenha o croqui ao vivo e exibe o passo a passo.
  */
 
 recordPhaseVisit('fase1');
 
-const DEFAULTS = {
-  D: 30.0,
-  H: 22.0,
-  hi: 1.5,
-  lockToRoof: true,
-  showZenith: false,
-  showTrig: true,
-  showGrid: true,
+const $ = (id) => document.getElementById(id);
+const toRad = (deg) => (deg * Math.PI) / 180;
+
+const ui = {
+  modeBtns: document.querySelectorAll('.tl-mode-btn[data-calc-mode]'),
+  inD: $('tl-in-d'),
+  inZ1: $('tl-in-z1'),
+  inZ2: $('tl-in-z2'),
+  inHi: $('tl-in-hi'),
+  rowZ2: $('tl-row-z2'),
+  rowHi: $('tl-row-hi'),
+  btnReset: $('btn-tl-reset'),
+  detectedPill: $('tl-detected-pill'),
+  resultVal: $('tl-result-val'),
+  sheetTitle: $('tl-sheet-title'),
+  sheetSub: $('tl-sheet-sub'),
+  canvas: $('tl-sketch-canvas'),
+  stepsList: $('tl-steps-list'),
 };
 
-function computeExactLockAngleDeg(D, H, hi) {
-  const dh = Math.max(0, H - hi);
-  const deg = (Math.atan2(dh, D) * 180) / Math.PI;
-  return Math.max(0, Math.min(82, deg));
-}
+let calcMode = 'two_sights'; // 'two_sights' | 'flat'
+let activeTargetId = 'building';
+let lastSolvedEx = null;
+let hasRenderedOnce = false;
+let debounceTimer = null;
+let lastCanvasW = 0;
 
-const state = {
-  ...DEFAULTS,
-  alphaDeg: computeExactLockAngleDeg(DEFAULTS.D, DEFAULTS.H, DEFAULTS.hi),
-  biomeMode: 'campus', // 'random' | 'campus' | 'lighthouse' | 'canyon' | 'ruins'
-  activeBiome: getBiome('campus'),
-};
-
-const el = {
-  biomePills: document.querySelectorAll('.biome-pill[data-biome]'),
-  btnRollBiome: document.getElementById('btn-roll-biome'),
-  biomeActiveMeta: document.getElementById('biome-active-meta'),
-  sliderDist: document.getElementById('slider-dist'),
-  valDist: document.getElementById('val-dist'),
-  sliderHeight: document.getElementById('slider-height'),
-  valHeight: document.getElementById('val-height'),
-  sliderHi: document.getElementById('slider-hi'),
-  valHi: document.getElementById('val-hi'),
-  sliderAlpha: document.getElementById('slider-alpha'),
-  valAlpha: document.getElementById('val-alpha'),
-  chkLockRoof: document.getElementById('chk-lock-roof'),
-  chkZenith: document.getElementById('chk-zenith'),
-  chkTrig: document.getElementById('chk-trig'),
-  chkGrid: document.getElementById('chk-grid'),
-  btnReset: document.getElementById('btn-f1-reset'),
-  aimStatusPill: document.getElementById('aim-status-pill'),
-  zenithPill: document.getElementById('formula-zenith-pill'),
-  scopeHud: document.getElementById('scope-hud'),
-  scopeStatusPill: document.getElementById('scope-status-pill'),
-  eqTanLive: document.getElementById('eq-tan-live'),
-  eqHtotalLive: document.getElementById('eq-htotal-live'),
-  eqRoofDiff: document.getElementById('eq-roof-diff'),
-  eqHypLive: document.getElementById('eq-hyp-live'),
-  eqSinCosLive: document.getElementById('eq-sincos-live'),
-};
-
-let latestMetrics = null;
-
-function computeMetrics() {
-  if (state.lockToRoof) {
-    state.alphaDeg = computeExactLockAngleDeg(state.D, state.H, state.hi);
+function applyQueryParams() {
+  const q = new URLSearchParams(window.location.search);
+  const mode = q.get('mode');
+  if (mode === 'flat' || mode === 'two_sights') {
+    calcMode = mode;
+    ui.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.calcMode === mode));
+    ui.rowZ2.hidden = mode === 'flat';
+    ui.rowHi.hidden = mode !== 'flat';
   }
-  const rad = (state.alphaDeg * Math.PI) / 180;
-  const tanA = state.lockToRoof && state.alphaDeg < 82
-    ? Math.max(0, state.H - state.hi) / state.D
-    : Math.tan(rad);
-  const deltaH = state.D * tanA;
-  const hTotal = deltaH + state.hi;
-  const L = Math.hypot(state.D, deltaH);
-  const sinA = L > 1e-9 ? deltaH / L : 0;
-  const cosA = L > 1e-9 ? state.D / L : 1;
-  const zenithDeg = 90 - state.alphaDeg;
-  const diffRoof = hTotal - state.H;
-  return { rad, tanA, sinA, cosA, deltaH, hTotal, L, zenithDeg, diffRoof };
+  const dVal = Number(q.get('D'));
+  const z1Val = Number(q.get('Z1'));
+  const z2Val = Number(q.get('Z2'));
+  const hiVal = Number(q.get('hi'));
+  if (q.has('D') && Number.isFinite(dVal) && dVal > 0) ui.inD.value = String(dVal).replace('.', ',');
+  if (q.has('Z1') && Number.isFinite(z1Val)) ui.inZ1.value = fmtBR(z1Val, 1);
+  if (q.has('Z2') && Number.isFinite(z2Val)) ui.inZ2.value = fmtBR(z2Val, 1);
+  if (q.has('hi') && Number.isFinite(hiVal)) ui.inHi.value = fmtBR(hiVal, 2);
+  const t = q.get('target');
+  if (t) activeTargetId = t;
 }
 
-const overlay = new TrigOverlay(document.getElementById('trig-overlay-canvas'));
-
-const scene25d = new Scene25D(
-  document.getElementById('scene-3d-mount'),
-  document.getElementById('scope-canvas'),
-  state.activeBiome,
-  {
-    onChangeDist: (d) => { state.D = d; syncAll(); },
-    onChangeHeight: (h) => { state.H = h; syncAll(); },
-    onChangeAngle: (deg) => { state.lockToRoof = false; state.alphaDeg = deg; syncAll(); },
-    onFrame: (scene) => {
-      if (latestMetrics) overlay.render(scene, state, latestMetrics);
-    },
-  }
-);
-
-function syncBiomeUI() {
-  el.biomePills.forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.biome === state.biomeMode);
-  });
-  const b = state.activeBiome;
-  el.biomeActiveMeta.textContent = `${b.name} · ${b.subtitle}`;
+function parseNum(inputEl) {
+  const raw = (inputEl.value || '').replace(',', '.').trim();
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
 }
 
-function applyBiomeSelection(mode) {
-  state.biomeMode = mode;
-  state.activeBiome = mode === 'random'
-    ? pickRandomBiome(state.activeBiome.id)
-    : getBiome(mode);
-  // Atualiza apenas cenário/texturas preservando D, H, hi e α intactos
-  scene25d.setBiome(state.activeBiome);
-  syncBiomeUI();
-  syncAll();
+function showInvalid(msg) {
+  ui.detectedPill.classList.add('is-warn');
+  ui.detectedPill.textContent = 'Verifique os valores';
+  ui.resultVal.textContent = 'H = —';
+  ui.stepsList.innerHTML = `<div class="is-err">${msg}</div>`;
 }
 
-function syncAll() {
-  const m = computeMetrics();
-  latestMetrics = m;
+function computeAndRender(useEraseAnim = false) {
+  const D = parseNum(ui.inD);
+  const Z1 = parseNum(ui.inZ1);
 
-  el.sliderDist.value = state.D.toFixed(1);
-  el.valDist.textContent = `${state.D.toFixed(1)} m`;
+  if (D === null || D <= 0) return showInvalid('Informe uma distância horizontal D maior que zero.');
+  if (Z1 === null || Z1 <= 5 || Z1 >= 175) return showInvalid('Informe um ângulo zenital Z₁ válido (entre 5° e 175°).');
 
-  el.sliderHeight.value = state.H.toFixed(1);
-  el.valHeight.textContent = `${state.H.toFixed(1)} m`;
+  let ex = null;
+  let pillLabel = '';
 
-  el.sliderHi.value = state.hi.toFixed(2);
-  el.valHi.textContent = `${state.hi.toFixed(2)} m`;
-
-  el.sliderAlpha.value = state.alphaDeg.toFixed(1);
-  el.valAlpha.textContent = `${state.alphaDeg.toFixed(1)}°`;
-  el.chkLockRoof.checked = state.lockToRoof;
-
-  el.aimStatusPill.classList.toggle('is-free', !state.lockToRoof);
-  el.aimStatusPill.textContent = state.lockToRoof
-    ? 'Mira travada no topo'
-    : `Mira livre (α = ${state.alphaDeg.toFixed(1)}°)`;
-
-  el.zenithPill.hidden = !state.showZenith;
-  el.zenithPill.textContent = `Ângulo Zenital: Z = 90° − ${state.alphaDeg.toFixed(1)}° = ${m.zenithDeg.toFixed(1)}°`;
-
-  el.eqTanLive.innerHTML =
-    `<span class="c-emerald">Δh</span> = <span class="c-blue">${state.D.toFixed(1)}</span> × tan(<span class="c-amber">${state.alphaDeg.toFixed(2)}°</span>) ` +
-    `= ${state.D.toFixed(1)} × ${m.tanA.toFixed(4)} = <strong class="c-emerald">${m.deltaH.toFixed(2)} m</strong>`;
-
-  el.eqHtotalLive.innerHTML =
-    `H<sub>total</sub> = <span class="c-emerald">${m.deltaH.toFixed(2)} m</span> + ` +
-    `<span class="c-rose hi-pill">${state.hi.toFixed(2)} m</span> = <strong class="c-dark">${m.hTotal.toFixed(2)} m</strong>`;
-
-  const tgt = state.activeBiome.targetLabel.toLowerCase();
-  if (Math.abs(m.diffRoof) <= 0.12) {
-    el.eqRoofDiff.textContent = `Visada alinhada ao topo (${tgt}: H real = ${state.H.toFixed(2)} m).`;
-  } else if (m.diffRoof > 0) {
-    el.eqRoofDiff.textContent = `Mira ${m.diffRoof.toFixed(2)} m acima do topo (${state.H.toFixed(1)} m).`;
+  if (calcMode === 'flat') {
+    const hi = parseNum(ui.inHi);
+    if (Z1 >= 90) return showInvalid('Em terreno plano, o topo do prédio fica acima da luneta (Z₁ deve ser menor que 90°).');
+    if (hi === null || hi < 0) return showInvalid('Informe a altura do instrumento hᵢ (ex.: 1,50 m).');
+    const dh = D * Math.tan(toRad(90 - Z1));
+    const H = dh + hi;
+    ex = {
+      seed: 101,
+      situation: 'flat_rect_triangle',
+      target: { id: activeTargetId },
+      D, Z1, Z2: null, hi, h1: dh, h2: hi, answerH: H,
+      solvedLabel: `H = ${fmtBR(H, 2)} m`,
+    };
+    pillLabel = 'Terreno Plano (Triângulo + Retângulo hᵢ)';
   } else {
-    el.eqRoofDiff.textContent = `Mira ${Math.abs(m.diffRoof).toFixed(2)} m abaixo do topo (${state.H.toFixed(1)} m).`;
+    const Z2 = parseNum(ui.inZ2);
+    if (Z2 === null || Z2 <= 5 || Z2 >= 175) return showInvalid('Informe um ângulo zenital da base Z₂ válido (entre 5° e 175°).');
+    if (Z2 <= Z1) return showInvalid('A base está abaixo do topo: o ângulo zenital Z₂ (base) deve ser maior que Z₁ (topo).');
+
+    if (Math.abs(Z1 - 90) < 1e-6) {
+      const H = D * Math.tan(toRad(Z2 - 90));
+      ex = {
+        seed: 505,
+        situation: 'level_with_top',
+        target: { id: activeTargetId },
+        D, Z1: 90, Z2, hi: null, h1: 0, h2: H, answerH: H,
+        solvedLabel: `H = ${fmtBR(H, 2)} m`,
+      };
+      pillLabel = 'Nível do Topo (Z₁ = 90° · Triângulo Único)';
+    } else if (Math.abs(Z2 - 90) < 1e-6) {
+      const H = D * Math.tan(toRad(90 - Z1));
+      ex = {
+        seed: 606,
+        situation: 'level_with_base',
+        target: { id: activeTargetId },
+        D, Z1, Z2: 90, hi: null, h1: H, h2: 0, answerH: H,
+        solvedLabel: `H = ${fmtBR(H, 2)} m`,
+      };
+      pillLabel = 'Nível da Base (Z₂ = 90° · Triângulo Único)';
+    } else if (Z1 < 90 && Z2 > 90) {
+      const h1 = D * Math.tan(toRad(90 - Z1));
+      const h2 = D * Math.tan(toRad(Z2 - 90));
+      const H = h1 + h2;
+      ex = {
+        seed: 202,
+        situation: 'mid_two_triangles',
+        target: { id: activeTargetId },
+        D, Z1, Z2, hi: null, h1, h2, answerH: H,
+        solvedLabel: `H = ${fmtBR(H, 2)} m`,
+      };
+      pillLabel = 'Dois Triângulos (H = h₁ + h₂)';
+    } else if (Z1 < 90 && Z2 < 90) {
+      const hTop = D * Math.tan(toRad(90 - Z1));
+      const hBase = D * Math.tan(toRad(90 - Z2));
+      const H = hTop - hBase;
+      ex = {
+        seed: 303,
+        situation: 'below_building',
+        target: { id: activeTargetId },
+        D, Z1, Z2, hi: null, h1: hTop, h2: hBase, answerH: H,
+        solvedLabel: `H = ${fmtBR(H, 2)} m`,
+      };
+      pillLabel = 'Teodolito Abaixo (H = h_topo − h_base)';
+    } else {
+      const dTop = D * Math.tan(toRad(Z1 - 90));
+      const dBase = D * Math.tan(toRad(Z2 - 90));
+      const H = dBase - dTop;
+      ex = {
+        seed: 404,
+        situation: 'above_building',
+        target: { id: activeTargetId },
+        D, Z1, Z2, hi: null, h1: dTop, h2: dBase, answerH: H,
+        solvedLabel: `H = ${fmtBR(H, 2)} m`,
+      };
+      pillLabel = 'Teodolito Acima (H = d_base − d_topo)';
+    }
   }
 
-  el.eqHypLive.innerHTML =
-    `<span class="c-amber">L</span> = √(<span class="c-blue">${state.D.toFixed(1)}²</span> + ` +
-    `<span class="c-emerald">${m.deltaH.toFixed(2)}²</span>) = <strong class="c-amber">${m.L.toFixed(2)} m</strong>`;
+  lastSolvedEx = ex;
+  ui.detectedPill.classList.remove('is-warn');
+  ui.detectedPill.textContent = pillLabel;
+  ui.sheetTitle.textContent = `Esquema — ${pillLabel}`;
+  ui.sheetSub.textContent = `D = ${fmtBR(D, 1)} m · Z₁ = ${fmtBR(Z1, 1)}°` +
+    (calcMode === 'flat' ? ` · hᵢ = ${fmtBR(ex.hi, 2)} m` : ` · Z₂ = ${fmtBR(ex.Z2, 1)}°`);
 
-  el.eqSinCosLive.innerHTML =
-    `<span>sen(α) = <b class="c-emerald">Δh</b>/<b class="c-amber">L</b> = ${m.sinA.toFixed(3)}</span>` +
-    `<span>cos(α) = <b class="c-blue">D</b>/<b class="c-amber">L</b> = ${m.cosA.toFixed(3)}</span>`;
+  const stepsHtml = buildHighlightedStepsHtml(ex);
 
-  updateScopeHud(el.scopeHud, el.scopeStatusPill, state, m);
-  scene25d.update(state, m);
+  const shouldErase = useEraseAnim && hasRenderedOnce;
+  hasRenderedOnce = true;
+
+  ui.stepsList.classList.add('is-updating');
+  if (!shouldErase) {
+    ui.resultVal.textContent = `H = ${fmtBR(ex.answerH, 2)} m`;
+    ui.stepsList.innerHTML = stepsHtml;
+  }
+
+  animateSketch(ui.canvas, ex, {
+    eraseFirst: shouldErase,
+    sound: true,
+    highlightSteps: true,
+    onLabelsStart: () => {
+      ui.resultVal.textContent = `H = ${fmtBR(ex.answerH, 2)} m`;
+      ui.stepsList.innerHTML = stepsHtml;
+      ui.stepsList.classList.remove('is-updating');
+    },
+  });
 }
 
-// Eventos de bioma
-el.biomePills.forEach((btn) => {
-  btn.addEventListener('click', () => applyBiomeSelection(btn.dataset.biome));
+function setCalcMode(mode) {
+  calcMode = mode;
+  clearTimeout(debounceTimer);
+  ui.modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.calcMode === mode));
+  ui.rowZ2.hidden = mode === 'flat';
+  ui.rowHi.hidden = mode !== 'flat';
+  computeAndRender(true);
+}
+
+ui.modeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setCalcMode(btn.dataset.calcMode));
 });
 
-el.btnRollBiome.addEventListener('click', () => {
-  state.activeBiome = pickRandomBiome(state.activeBiome.id);
-  state.biomeMode = 'random';
-  scene25d.setBiome(state.activeBiome);
-  syncBiomeUI();
-  syncAll();
+[ui.inD, ui.inZ1, ui.inZ2, ui.inHi].forEach((inp) => {
+  inp.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => computeAndRender(true), 280);
+  });
 });
 
-// Eventos dos controles trigonométricos
-el.sliderDist.addEventListener('input', (e) => { state.D = Number(e.target.value); syncAll(); });
-el.sliderHeight.addEventListener('input', (e) => { state.H = Number(e.target.value); syncAll(); });
-el.sliderHi.addEventListener('input', (e) => { state.hi = Number(e.target.value); syncAll(); });
-el.sliderAlpha.addEventListener('input', (e) => { state.lockToRoof = false; state.alphaDeg = Number(e.target.value); syncAll(); });
-el.chkLockRoof.addEventListener('change', (e) => { state.lockToRoof = e.target.checked; syncAll(); });
-el.chkZenith.addEventListener('change', (e) => { state.showZenith = e.target.checked; syncAll(); });
-el.chkTrig.addEventListener('change', (e) => { state.showTrig = e.target.checked; syncAll(); });
-el.chkGrid.addEventListener('change', (e) => { state.showGrid = e.target.checked; syncAll(); });
-
-el.btnReset.addEventListener('click', () => {
-  Object.assign(state, DEFAULTS);
-  el.chkZenith.checked = state.showZenith;
-  el.chkTrig.checked = state.showTrig;
-  el.chkGrid.checked = state.showGrid;
-  syncAll();
+ui.btnReset.addEventListener('click', () => {
+  clearTimeout(debounceTimer);
+  activeTargetId = 'building';
+  ui.inD.value = '30';
+  ui.inZ1.value = '64,0';
+  ui.inZ2.value = '108,0';
+  ui.inHi.value = '1,50';
+  computeAndRender(true);
 });
 
-syncBiomeUI();
-syncAll();
+const ro = new ResizeObserver(() => {
+  const w = ui.canvas.clientWidth;
+  if (!lastSolvedEx || !w || w === lastCanvasW) return;
+  lastCanvasW = w;
+  cancelSketchAnimation(ui.canvas);
+  ui.stepsList.classList.remove('is-updating');
+  renderExerciseSketch(ui.canvas, lastSolvedEx, { highlightSteps: true });
+});
+ro.observe(ui.canvas.parentElement);
+
+applyQueryParams();
+lastCanvasW = ui.canvas.clientWidth;
+(document.fonts?.ready || Promise.resolve()).then(() => {
+  lastCanvasW = ui.canvas.clientWidth;
+  computeAndRender(false);
+});

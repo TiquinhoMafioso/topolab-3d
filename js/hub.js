@@ -7,7 +7,20 @@ import { getCompany, getRankInfo } from './company.js';
  */
 
 const STORAGE_KEY = 'topolab_progress_v1';
+const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
+const PRACTICE_UNLOCK_TARGET = 10;
 const TOTAL_PHASES = 3;
+
+export function getPhase1SolvedCount() {
+  try {
+    const raw = localStorage.getItem(F1_EXERCISES_KEY);
+    if (!raw) return 0;
+    const n = Number(JSON.parse(raw)?.solved);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export function loadProgress() {
   try {
@@ -71,6 +84,30 @@ function renderOfficePortalSummary() {
   `;
 }
 
+function renderPhase1PracticeUnlock() {
+  const btn = document.getElementById('btn-f1-practice');
+  const lbl = document.getElementById('btn-f1-practice-label');
+  const fill = document.getElementById('f1-practice-fill');
+  if (!btn || !lbl) return;
+
+  const solved = getPhase1SolvedCount();
+  const clamped = Math.min(PRACTICE_UNLOCK_TARGET, solved);
+  const unlocked = solved >= PRACTICE_UNLOCK_TARGET;
+
+  if (fill) fill.style.width = `${(clamped / PRACTICE_UNLOCK_TARGET) * 100}%`;
+  btn.classList.toggle('is-locked', !unlocked);
+  btn.setAttribute('aria-disabled', String(!unlocked));
+  if (unlocked) {
+    btn.href = 'escritorio.html?modo=pratica';
+    lbl.textContent = '🧭 Começar Prática de Campo →';
+    btn.title = 'Desbloqueado! Abrir medição ao vivo em 3ª pessoa';
+  } else {
+    btn.removeAttribute('href');
+    lbl.textContent = `🔒 Começar Prática (${clamped}/${PRACTICE_UNLOCK_TARGET} exercícios)`;
+    btn.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) na Fase 01 para desbloquear`;
+  }
+}
+
 function renderHubState() {
   const root = document.getElementById('hub-root');
   if (!root) return;
@@ -93,7 +130,7 @@ function renderHubState() {
     if (visitedDot) visitedDot.hidden = !isVisited || isLast;
   });
 
-  renderOfficePortalSummary();
+  renderPhase1PracticeUnlock();
 }
 
 function initHubPage() {
@@ -124,6 +161,13 @@ function initHubPage() {
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));
   });
+
+  const f1PracticeBtn = document.getElementById('btn-f1-practice');
+  if (f1PracticeBtn) {
+    f1PracticeBtn.addEventListener('click', (e) => {
+      if (getPhase1SolvedCount() < PRACTICE_UNLOCK_TARGET) e.preventDefault();
+    });
+  }
 
   const resetBtn = document.getElementById('btn-reset-progress');
   if (resetBtn) {

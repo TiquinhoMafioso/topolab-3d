@@ -1,6 +1,9 @@
 import { recordPhaseVisit } from '../hub.js';
-import { generateExercise, diagnoseExerciseError, buildSolutionSteps, fmtBR } from './exerciseGenerator.js';
-import { renderExerciseSketch } from './sketchDraw.js';
+import { generateExercise, diagnoseExerciseError, fmtBR } from './exerciseGenerator.js';
+import { animateSketch, cancelSketchAnimation } from './sketchAnimator.js';
+import { buildHighlightedStepsHtml } from './sketchHighlights.js';
+import { createSketchDoodleLoop } from './sketchDoodles.js';
+import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
 
 /**
@@ -31,6 +34,7 @@ function saveStats(st) {
 const $ = (id) => document.getElementById(id);
 
 const ui = {
+  statPractice: $('ex-stat-practice'),
   statStreak: $('ex-stat-streak'),
   statBest: $('ex-stat-best'),
   statScore: $('ex-stat-score'),
@@ -41,6 +45,7 @@ const ui = {
   btnSkip: $('btn-ex-skip'),
   btnHelp: $('btn-ex-help'),
   helpPanel: $('ex-help-panel'),
+  linkTopolab: $('link-ex-topolab'),
   btnSteps: $('btn-ex-steps'),
   solutionBox: $('ex-solution-box'),
   inputAns: $('ex-input-ans'),
@@ -52,11 +57,31 @@ const ui = {
 };
 
 const stats = loadStats();
+const doodles = createSketchDoodleLoop();
 let currentEx = null;
 let attempts = 0;
 let solvedCurrent = false;
+let showingSteps = false;
+let usedStepHelp = false;
+
+const PRACTICE_UNLOCK_TARGET = 10;
 
 function renderStats(popStreak = false) {
+  const solved = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved || 0);
+  const unlocked = (stats.solved || 0) >= PRACTICE_UNLOCK_TARGET;
+  if (ui.statPractice) {
+    ui.statPractice.classList.toggle('is-locked', !unlocked);
+    ui.statPractice.setAttribute('aria-disabled', String(!unlocked));
+    if (unlocked) {
+      ui.statPractice.href = 'escritorio.html?modo=pratica';
+      ui.statPractice.textContent = '🧭 Começar Prática →';
+      ui.statPractice.title = 'Desbloqueado! Ir para a Prática de Campo ao vivo';
+    } else {
+      ui.statPractice.removeAttribute('href');
+      ui.statPractice.textContent = `🔒 Prática: ${solved}/${PRACTICE_UNLOCK_TARGET}`;
+      ui.statPractice.title = `Conclua ${PRACTICE_UNLOCK_TARGET - solved} exercício(s) para desbloquear a Prática de Campo 3D`;
+    }
+  }
   ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
   ui.statBest.textContent = `🏆 Recorde: ${stats.bestStreak}`;
   ui.statScore.textContent = `⭐ ${stats.score} pts`;
@@ -76,20 +101,36 @@ function startExercise(playFlip = false) {
   currentEx = generateExercise();
   attempts = 0;
   solvedCurrent = false;
+  showingSteps = false;
+  usedStepHelp = false;
 
   if (playFlip) playPageFlipSound();
 
   ui.title.textContent = currentEx.meta.title;
   ui.prompt.textContent = currentEx.meta.prompt;
+  ui.dataChips.classList.add('is-pending');
   ui.dataChips.innerHTML = currentEx.dataChips
     .map((txt) => `<span class="ex-data-chip">${txt}</span>`)
     .join('');
+
+  // Atualiza o link do TopoLab 3D levando exatamente os dados e a estrutura do exercício atual
+  if (ui.linkTopolab) {
+    const q = new URLSearchParams();
+    q.set('mode', currentEx.situation === 'flat_rect_triangle' ? 'flat' : 'two_sights');
+    q.set('D', String(currentEx.D));
+    q.set('Z1', String(currentEx.Z1));
+    if (currentEx.Z2 !== null && currentEx.Z2 !== undefined) q.set('Z2', String(currentEx.Z2));
+    if (currentEx.hi !== null && currentEx.hi !== undefined) q.set('hi', String(currentEx.hi));
+    if (currentEx.target?.id) q.set('target', currentEx.target.id);
+    ui.linkTopolab.href = `fase1-teodolito.html?${q.toString()}`;
+  }
 
   // Esconde ajuda/TopoLab 3D no início de cada exercício (só libera após 1ª tentativa ou "Preciso de ajuda")
   ui.btnHelp.hidden = false;
   ui.helpPanel.hidden = true;
   ui.solutionBox.hidden = true;
-  ui.solutionBox.innerHTML = buildSolutionSteps(currentEx).map((line) => `<div>${line}</div>`).join('');
+  ui.btnSteps.textContent = '📝 Ver Passo a Passo';
+  ui.solutionBox.innerHTML = buildHighlightedStepsHtml(currentEx);
 
   ui.inputAns.value = '';
   ui.inputAns.disabled = false;
@@ -98,12 +139,20 @@ function startExercise(playFlip = false) {
   ui.feedback.hidden = true;
   ui.feedback.className = 'ex-feedback';
 
-  renderExerciseSketch(ui.canvas, currentEx);
+  doodles.stop();
+  animateSketch(ui.canvas, currentEx, {
+    eraseFirst: false,
+    sound: true,
+    onLabelsStart: () => ui.dataChips.classList.remove('is-pending'),
+    onDone: () => {
+      if (currentEx) doodles.start(ui.canvas, currentEx, { highlightSteps: showingSteps });
+    },
+  });
   ui.inputAns.focus();
 }
 
 function evaluateAnswer() {
-  if (solvedCurrent || !currentEx) return;
+  if (solvedCurrent || usedStepHelp || !currentEx) return;
   const raw = ui.inputAns.value.replace(',', '.').trim();
   const ans = Number(raw);
   if (!raw || !Number.isFinite(ans) || ans <= 0) {
@@ -141,10 +190,15 @@ function evaluateAnswer() {
     playRewardSound();
 
     ui.feedback.className = 'ex-feedback is-ok';
-    ui.fbTitle.textContent = `Excelente! H = ${fmtBR(currentEx.answerH, 2)} m (+${gained} pts)`;
-    ui.fbDetail.textContent = firstTry
-      ? `Acertou de primeira! Sequência atual: ${stats.streak} acerto(s) seguido(s).`
-      : 'Resposta correta! Clique em "Próximo Exercício" para tentar acertar de primeira e aumentar sua sequência.';
+    const justUnlocked = stats.solved === PRACTICE_UNLOCK_TARGET;
+    ui.fbTitle.textContent = justUnlocked
+      ? `🎉 Prática de Campo Desbloqueada! H = ${fmtBR(currentEx.answerH, 2)} m (+${gained} pts)`
+      : `Excelente! H = ${fmtBR(currentEx.answerH, 2)} m (+${gained} pts)`;
+    ui.fbDetail.textContent = justUnlocked
+      ? 'Você concluiu 10 exercícios! O botão "Começar Prática" já está liberado no topo e no Menu da Fase 01.'
+      : firstTry
+        ? `Acertou de primeira! Sequência atual: ${stats.streak} acerto(s) seguido(s).`
+        : 'Resposta correta! Clique em "Próximo Exercício" para tentar acertar de primeira e aumentar sua sequência.';
     return;
   }
 
@@ -169,17 +223,57 @@ ui.btnHelp.addEventListener('click', () => {
   revealHelpShortcut();
 });
 ui.btnSteps.addEventListener('click', () => {
-  ui.solutionBox.hidden = !ui.solutionBox.hidden;
-  ui.btnSteps.textContent = ui.solutionBox.hidden ? '📝 Ver Passo a Passo' : '📝 Ocultar Passo a Passo';
+  showingSteps = ui.solutionBox.hidden;
+  ui.solutionBox.hidden = !showingSteps;
+  ui.btnSteps.textContent = showingSteps ? '📝 Ocultar Passo a Passo' : '📝 Ver Passo a Passo';
+
+  // Consultar o passo a passo antes de acertar trava o exercício: não pontua e não vale para sequência
+  if (showingSteps && !solvedCurrent && !usedStepHelp) {
+    usedStepHelp = true;
+    ui.inputAns.disabled = true;
+    ui.btnCheck.disabled = true;
+    ui.btnCheck.textContent = 'Bloqueado';
+    if (stats.streak > 0) {
+      stats.streak = 0;
+      saveStats(stats);
+      renderStats(false);
+    }
+    ui.feedback.hidden = false;
+    ui.feedback.className = 'ex-feedback is-info';
+    ui.fbTitle.textContent = 'Passo a passo consultado (sem pontuação)';
+    ui.fbDetail.textContent = 'Este exercício não pontua nem conta para a sequência. Avance para o próximo exercício para continuar pontuando.';
+  }
+
+  if (currentEx) {
+    if (showingSteps) playWriteSound();
+    cancelSketchAnimation(ui.canvas);
+    ui.dataChips.classList.remove('is-pending');
+    doodles.refreshBase(ui.canvas, currentEx, { highlightSteps: showingSteps });
+  }
 });
 
+let lastCanvasW = 0;
 const ro = new ResizeObserver(() => {
-  if (currentEx) renderExerciseSketch(ui.canvas, currentEx);
+  const w = ui.canvas.clientWidth;
+  if (!currentEx || !w || w === lastCanvasW) return;
+  lastCanvasW = w;
+  cancelSketchAnimation(ui.canvas);
+  ui.dataChips.classList.remove('is-pending');
+  doodles.refreshBase(ui.canvas, currentEx, { highlightSteps: showingSteps });
 });
 ro.observe(ui.canvas.parentElement);
 
 renderStats(false);
-startExercise(false);
-document.fonts?.ready.then(() => {
-  if (currentEx) renderExerciseSketch(ui.canvas, currentEx);
+initDeskTools({
+  onSendToAnswer: (valStr) => {
+    if (!ui.inputAns.disabled) {
+      ui.inputAns.value = valStr;
+      ui.inputAns.focus();
+    }
+  },
+});
+lastCanvasW = ui.canvas.clientWidth;
+(document.fonts?.ready || Promise.resolve()).then(() => {
+  lastCanvasW = ui.canvas.clientWidth;
+  startExercise(false);
 });

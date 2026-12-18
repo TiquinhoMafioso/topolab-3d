@@ -66,9 +66,29 @@ const RIVAL_OFFICES = [
   { name: 'Horizonte Geodésia Nacional', reputation: 1760, completedContracts: 38 },
 ];
 
+const FEEDBACK_COMMENTS = {
+  S: [
+    'Precisão impressionante! O laudo bateu na casa dos centímetros com o projeto executivo. Recomendo sem hesitar!',
+    'Trabalho impecável em campo — entrega limpa, rápida e com rigor técnico exemplar. Já estamos separando novos contratos.',
+    'Excelente levantamento altimétrico! Nossa equipe de engenharia aprovou de primeira sem nenhuma ressalva.',
+  ],
+  A: [
+    'Muito bom serviço! A medição ficou bem dentro das normas técnicas e o relatório foi entregue com clareza.',
+    'Atendimento profissional e medição confiável. Com certeza voltaremos a contratar seu escritório nas próximas obras.',
+    'Ótimo resultado no levantamento da fachada. Cumpriu o prazo e os parâmetros de precisão solicitados.',
+  ],
+  B: [
+    'Laudo aprovado dentro da tolerância, mas notamos uma pequena folga na precisão. Um ajuste mais fino na ocular ajudaria na próxima.',
+    'Serviço entregue dentro do limite aceitável para o processo. Para obras críticas, busque reduzir ainda mais a margem de erro.',
+    'Atendeu ao escopo mínimo da vistoria e foi liberado, embora haja espaço para melhorar a precisão angular.',
+  ],
+};
+
 function defaultState() {
   return {
+    ownerName: '',
     name: 'Meu Escritório Topográfico',
+    isSetupDone: false,
     money: 0,
     reputation: 0,
     completedContracts: 0,
@@ -76,6 +96,8 @@ function defaultState() {
     ownedItems: [],
     equippedSkin: 'default',
     history: [],
+    feedbacks: [],
+    hasUnreadCall: false,
   };
 }
 
@@ -89,6 +111,7 @@ export function getCompany() {
       ...parsed,
       ownedItems: Array.isArray(parsed.ownedItems) ? parsed.ownedItems : [],
       history: Array.isArray(parsed.history) ? parsed.history : [],
+      feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
     };
   } catch {
     return defaultState();
@@ -128,6 +151,38 @@ export function setCompanyName(name) {
   const st = getCompany();
   st.name = clean;
   return saveCompany(st, { reason: 'rename' });
+}
+
+export function completeSetup(ownerName, companyName) {
+  const cleanOwner = String(ownerName || '').trim().slice(0, 36);
+  const cleanCompany = String(companyName || '').trim().slice(0, 42);
+  const st = getCompany();
+  if (cleanOwner) st.ownerName = cleanOwner;
+  if (cleanCompany) st.name = cleanCompany;
+  st.isSetupDone = true;
+  st.hasUnreadCall = true; // ligação de boas-vindas ao abrir o escritório
+  return saveCompany(st, { reason: 'setup' });
+}
+
+export function markFeedbacksRead() {
+  const st = getCompany();
+  let changed = false;
+  st.feedbacks.forEach((fb) => {
+    if (fb.unread) { fb.unread = false; changed = true; }
+  });
+  if (changed) saveCompany(st, { reason: 'feedback-read' });
+  return st;
+}
+
+export function getUnreadFeedbackCount(st = getCompany()) {
+  return st.feedbacks.filter((f) => f.unread).length;
+}
+
+export function clearUnreadCall() {
+  const st = getCompany();
+  if (!st.hasUnreadCall) return st;
+  st.hasUnreadCall = false;
+  return saveCompany(st, { reason: 'call-read' });
 }
 
 export function buyItem(itemId) {
@@ -218,6 +273,22 @@ export function completeContract({ contract, errorMeters, attempts = 1 }) {
     date: new Date().toLocaleDateString('pt-BR'),
   });
   st.history = st.history.slice(0, 15);
+
+  const pool = FEEDBACK_COMMENTS[result.rank] || FEEDBACK_COMMENTS.A;
+  const comment = pool[Math.floor(Math.random() * pool.length)];
+  st.feedbacks.unshift({
+    id: `FB-${Date.now().toString(36)}`,
+    client: contract.client,
+    service: contract.title,
+    rank: result.rank,
+    stars: result.stars,
+    errorCm: result.errorCm,
+    comment,
+    date: new Date().toLocaleDateString('pt-BR'),
+    unread: true,
+  });
+  st.feedbacks = st.feedbacks.slice(0, 20);
+  st.hasUnreadCall = true;
 
   const newRankInfo = getRankInfo(st.reputation);
   const promoted = newRankInfo.current.id !== prevRank.id;

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/fase1Practice.css" />
   <link rel="stylesheet" href="css/notebook.css" />
   <link rel="stylesheet" href="css/company.css" />
+  <link rel="stylesheet" href="css/office.css" />
 
   <!-- Three.js via CDN (ES Modules Import Map) -->
   <script type="importmap">
@@ -23,15 +24,18 @@
     }
   </script>
 </head>
-<body class="is-practice-mode">
+<body>
   <div class="f1-shell">
     <!-- BARRA SUPERIOR DO ESCRITÓRIO -->
     <header class="f1-topbar">
       <div class="f1-top-left">
         <a href="index.html" class="back-link" title="Voltar ao Menu Principal">← Menu Principal</a>
+        <button type="button" class="top-btn" id="btn-back-to-desk" hidden title="Voltar para a mesa do escritório">
+          <span>← Voltar à Mesa</span>
+        </button>
         <div class="f1-title-group">
           <span class="f1-badge">ESCRITÓRIO</span>
-          <h1>Escritório de Topografia | Campo — Altimetria</h1>
+          <h1 id="esc-page-title">Escritório de Topografia | Minha Mesa</h1>
         </div>
       </div>
 
@@ -42,8 +46,102 @@
       </div>
     </header>
 
+    <!-- HUB 3D EM 1ª PESSOA DA MESA DO ESCRITÓRIO -->
+    <section class="office-shell" id="office-shell" aria-label="Mesa do Escritório 3D">
+      <div id="office-3d-mount"></div>
+      <div class="off-hint-top">Clique nos objetos da sua mesa para gerenciar contratos, ligações, alvarás e feedbacks</div>
+      <div class="off-tooltip" id="off-tooltip" hidden></div>
+
+      <!-- Barra de atalhos dos 4 objetos da mesa -->
+      <div class="off-desk-dock" role="toolbar" aria-label="Objetos da mesa">
+        <button type="button" class="off-dock-btn" data-desk="contracts">📄 Ordens de Serviço</button>
+        <button type="button" class="off-dock-btn" data-desk="phone">
+          📞 Telefone <span class="off-dock-badge is-ring" id="off-dock-phone-badge" hidden>!</span>
+        </button>
+        <button type="button" class="off-dock-btn" data-desk="permits">📁 Alvarás &amp; Loja</button>
+        <button type="button" class="off-dock-btn" data-desk="feedback">
+          📥 Feedbacks <span class="off-dock-badge" id="off-dock-fb-badge" hidden>0</span>
+        </button>
+      </div>
+
+      <!-- Modal de Cadastro Inicial (!isSetupDone) -->
+      <div class="off-backdrop" id="off-setup-modal" hidden>
+        <div class="off-card is-narrow" role="dialog" aria-modal="true" aria-label="Registro do Escritório">
+          <div class="off-card-head">
+            <h2>Abertura do Escritório de Topografia</h2>
+          </div>
+          <div class="off-card-body">
+            <p class="off-setup-intro">
+              Bem-vindo(a)! Antes de assumir sua mesa e aceitar os primeiros contratos em campo, registre o responsável técnico e o nome do seu escritório.
+            </p>
+            <div class="off-field">
+              <label for="off-in-owner">Seu Nome (Responsável Técnico)</label>
+              <input type="text" id="off-in-owner" class="off-input" maxlength="36" placeholder="Ex.: Ana Silva" />
+            </div>
+            <div class="off-field">
+              <label for="off-in-company">Nome do Escritório</label>
+              <input type="text" id="off-in-company" class="off-input" maxlength="42" placeholder="Ex.: Silva Topografia & Projetos" />
+            </div>
+            <button type="button" class="pr-btn pr-btn-primary" id="btn-off-save-setup">Assumir Minha Mesa →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Mural de Contratos (Papelada) -->
+      <div class="off-backdrop" id="off-contracts-modal" hidden>
+        <div class="off-card" role="dialog" aria-modal="true" aria-label="Ordens de Serviço disponíveis">
+          <div class="off-card-head">
+            <h2>📄 Ordens de Serviço Disponíveis</h2>
+            <button type="button" class="off-card-close" data-close-off>×</button>
+          </div>
+          <div class="off-card-body">
+            <div class="off-contract-grid" id="off-contracts-list"></div>
+            <div class="off-modal-foot">
+              <span style="font-size:11px;color:#94a3b8;">Rank S (erro ≤ 5 cm) paga 130% + bônus de precisão.</span>
+              <button type="button" class="pr-btn" style="width:auto;" id="btn-off-reroll-contracts">Atualizar Mural 🎲</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Telefone -->
+      <div class="off-backdrop" id="off-phone-modal" hidden>
+        <div class="off-card is-narrow" role="dialog" aria-modal="true" aria-label="Ligação Telefônica">
+          <div class="off-card-head">
+            <h2>📞 Telefone do Escritório</h2>
+            <button type="button" class="off-card-close" data-close-off>×</button>
+          </div>
+          <div class="off-card-body">
+            <div class="off-phone-bubble">
+              <div class="off-phone-caller" id="off-phone-caller"></div>
+              <p class="off-phone-msg" id="off-phone-msg"></p>
+            </div>
+            <div id="off-phone-offer-box"></div>
+            <button type="button" class="pr-btn" data-close-off>Desligar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Caixa de Entrada (Feedbacks + Ranking) -->
+      <div class="off-backdrop" id="off-feedback-modal" hidden>
+        <div class="off-card" role="dialog" aria-modal="true" aria-label="Feedbacks dos Clientes">
+          <div class="off-card-head">
+            <h2>📥 Caixa de Entrada — Feedbacks dos Clientes</h2>
+            <button type="button" class="off-card-close" data-close-off>×</button>
+          </div>
+          <div class="off-card-body">
+            <div class="off-fb-list" id="off-fb-list"></div>
+            <div class="off-modal-foot">
+              <button type="button" class="pr-btn pr-btn-primary" style="width:auto;" id="btn-off-open-ranking">Ver Ranking Regional 🏆</button>
+              <button type="button" class="pr-btn" style="width:auto;" data-close-off>Fechar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PALCO 3D EM TELA CHEIA (3ª PESSOA HD-2D + CADERNO ESPIRAL) -->
-    <div class="practice-shell" id="practice-shell">
+    <div class="practice-shell" id="practice-shell" hidden>
       <div id="practice-3d-mount"></div>
 
       <!-- Indicador discreto de controles (canto superior esquerdo) -->
@@ -232,7 +330,8 @@
               <div class="nb-feedback-diag" id="nb-feedback-diag"></div>
               <div class="nb-feedback-actions">
                 <button type="button" class="nb-paper-btn" id="btn-nb-back-field">Voltar ao Terreno</button>
-                <button type="button" class="nb-paper-btn is-accent" id="btn-nb-new-building">Novo Contrato 🎲</button>
+                <button type="button" class="nb-paper-btn is-accent" id="btn-nb-back-office" hidden>Voltar ao Escritório</button>
+                <button type="button" class="nb-paper-btn" id="btn-nb-new-building">Próximo Serviço 🎲</button>
               </div>
             </div>
           </div>
@@ -241,6 +340,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/fase1/practiceApp.js"></script>
+  <script type="module" src="js/office/officeApp.js"></script>
 </body>
 </html>

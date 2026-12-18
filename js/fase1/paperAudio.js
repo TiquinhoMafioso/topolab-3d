@@ -264,3 +264,67 @@ export function playRewardSound() {
     // Silencioso
   }
 }
+
+/**
+ * Toque discreto de telefone de mesa (duplo trinado suave).
+ */
+export function playPhoneRingSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.22].forEach((offset) => {
+      const t0 = now + offset;
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      const g = ctx.createGain();
+      oscA.type = 'sine';
+      oscB.type = 'sine';
+      oscA.frequency.setValueAtTime(660, t0);
+      oscB.frequency.setValueAtTime(880, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.06, t0 + 0.015);
+      g.gain.linearRampToValueAtTime(0.045, t0 + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      oscA.connect(g);
+      oscB.connect(g);
+      g.connect(ctx.destination);
+      oscA.start(t0);
+      oscB.start(t0);
+      oscA.stop(t0 + 0.19);
+      oscB.stop(t0 + 0.19);
+    });
+  } catch {
+    // Silencioso
+  }
+}
+
+/**
+ * Som suave de pilha de papéis sendo folheados na mesa.
+ */
+export function playPaperRustleSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.24;
+    const src = ctx.createBufferSource();
+    src.buffer = getPaperNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(1.4, now);
+    bp.frequency.setValueAtTime(950, now);
+    bp.frequency.exponentialRampToValueAtTime(2100, now + 0.1);
+    bp.frequency.exponentialRampToValueAtTime(750, now + dur);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now, Math.random() * 0.15, dur + 0.02);
+  } catch {
+    // Silencioso
+  }
+}

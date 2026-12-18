@@ -3,12 +3,10 @@ import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
 import { generatePhase1Contract } from './contracts.js';
 import { hasItem } from '../company.js';
-import { mountCompanyUi } from '../companyUi.js';
 
 /**
- * PracticeApp — Controlador principal da página dedicada `escritorio.html` (Modo Carreira / Campo).
- * Inicializa diretamente a cena 3D HD-2D em 3ª pessoa, nivelamento 3D unificado,
- * trena física, ocular/LCD, caderno espiral manuscrito e badge/modal do Escritório.
+ * PracticeApp — Controlador do simulador de Campo 3D (Altimetria) em `escritorio.html`.
+ * Exporta createPracticeApp({ onReturnToOffice }) acionado por officeApp.js ao aceitar um contrato.
  */
 
 function formatDMS(deg) {
@@ -28,12 +26,10 @@ function isTypingInField() {
   return tag === 'INPUT' || tag === 'TEXTAREA';
 }
 
-function initOfficeFieldApp() {
+export function createPracticeApp({ onReturnToOffice } = {}) {
   const $ = (id) => document.getElementById(id);
   const practiceShell = $('practice-shell');
-  if (!practiceShell) return;
-
-  mountCompanyUi($('esc-top-actions'), 'prepend');
+  if (!practiceShell) return null;
 
   const ui = {
     controlsHint: $('pr-controls-hint'), promptsBar: $('pr-prompts-bar'),
@@ -49,7 +45,7 @@ function initOfficeFieldApp() {
   };
 
   const st = {
-    targetH: 22, contract: null, leveled: false, nearTripod: false,
+    active: false, targetH: 22, contract: null, leveled: false, nearTripod: false,
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
   };
 
@@ -144,8 +140,8 @@ function initOfficeFieldApp() {
     }
   }
 
-  function startNewExercise() {
-    st.contract = generatePhase1Contract();
+  function startNewExercise(specificContract = null) {
+    st.contract = specificContract || generatePhase1Contract();
     st.targetH = st.contract.targetH;
     st.leveled = false;
     st.tapeMenuOpen = false;
@@ -154,10 +150,11 @@ function initOfficeFieldApp() {
     ui.ocularOverlay.hidden = true;
     ui.tapeBadge.hidden = true;
     leveling.stop();
+    notebook.resetForNewBuilding();
     scene.setupExercise(st.targetH);
     notebook.setContract(st.contract);
     renderPrompts();
-    const tag = st.contract.isVip ? '⭐ Contrato VIP' : 'Nova Ordem de Serviço';
+    const tag = st.contract.isVip ? '⭐ Contrato VIP' : 'Ordem de Serviço';
     showToast(`${tag}: ${st.contract.title} (abra [C] para detalhes).`);
   }
 
@@ -198,11 +195,12 @@ function initOfficeFieldApp() {
     contractCard: $('nb-contract-card'), notesList: $('nb-notes-list'), notesEmpty: $('nb-notes-empty'),
     calcToggle: $('nb-calc-toggle'), calcBox: $('nb-calc-box'), inScratch: $('nb-in-scratch'), inTotal: $('nb-in-total'),
     btnSubmit: $('btn-nb-submit'), receipt: $('nb-receipt'), feedbackBox: $('nb-feedback'), feedbackMsg: $('nb-feedback-msg'),
-    feedbackDiag: $('nb-feedback-diag'), btnBackField: $('btn-nb-back-field'), btnNewBuilding: $('btn-nb-new-building'),
-    btnGuideNew: $('btn-nb-guide-new'),
+    feedbackDiag: $('nb-feedback-diag'), btnBackField: $('btn-nb-back-field'), btnBackOffice: $('btn-nb-back-office'),
+    btnNewBuilding: $('btn-nb-new-building'), btnGuideNew: $('btn-nb-guide-new'),
   }, {
     getGroundTruth: () => ({ targetH: st.targetH, station: scene.station, hi: scene.hi, D: scene.getStationDistance() }),
     onNewBuilding: () => startNewExercise(),
+    onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => { if (isOpen) scene.keys.clear(); },
     onToast: (msg) => showToast(msg),
   });
@@ -245,6 +243,7 @@ function initOfficeFieldApp() {
   ui.btnJotOcular.addEventListener('click', jotLive);
 
   window.addEventListener('keydown', (e) => {
+    if (!st.active) return;
     scene.shiftDown = e.shiftKey;
     const k = e.key.toLowerCase();
     const officeOpen = !document.getElementById('co-modal-backdrop')?.hidden;
@@ -299,8 +298,21 @@ function initOfficeFieldApp() {
   });
   window.addEventListener('blur', () => scene.keys.clear());
 
-  scene.setActive(true);
-  startNewExercise();
+  return {
+    enterWithContract(contract) {
+      st.active = true;
+      practiceShell.scrollTop = 0;
+      scene.setActive(true);
+      startNewExercise(contract);
+    },
+    pause() {
+      st.active = false;
+      leveling.stop();
+      notebook.close();
+      ui.levelOverlay.hidden = true;
+      ui.ocularOverlay.hidden = true;
+      ui.tapeBadge.hidden = true;
+      scene.setActive(false);
+    },
+  };
 }
-
-initOfficeFieldApp();

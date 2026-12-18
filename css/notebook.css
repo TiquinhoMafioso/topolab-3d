@@ -222,6 +222,7 @@
   background: #faf6ee; color: #1e293b; font-family: 'Inter', sans-serif;
   font-size: 11px; font-weight: 700; cursor: pointer;
 }
+.nb-paper-btn[hidden] { display: none; }
 .nb-paper-btn:hover { background: #e2e8f0; }
 .nb-paper-btn.is-accent { background: #1e293b; border-color: #1e293b; color: #fef08a; }
 .nb-paper-btn.is-accent:hover { background: #0f172a; }

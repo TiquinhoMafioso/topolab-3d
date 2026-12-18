@@ -221,6 +221,12 @@ export class PracticeNotebook {
     };
     this.els.btnNewBuilding.addEventListener('click', startNext);
     this.els.btnGuideNew.addEventListener('click', startNext);
+    if (this.els.btnBackOffice) {
+      this.els.btnBackOffice.addEventListener('click', () => {
+        this.close();
+        if (this.callbacks.onReturnToOffice) this.callbacks.onReturnToOffice();
+      });
+    }
   }
 
   _renderReceipt(res, Hreal) {
@@ -285,6 +291,7 @@ export class PracticeNotebook {
       this.els.feedbackMsg.textContent = 'Serviço aprovado e pago ao seu escritório!';
       this.els.feedbackDiag.hidden = true;
       this.els.btnBackField.hidden = true;
+      if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = false;
 
       const contract = this.contract || { id: 'OS-000', client: 'Cliente', title: 'Levantamento', basePay: 220, baseRep: 60, isVip: false };
       const reward = completeContract({ contract, errorMeters: absErr, attempts: this.attempts });
@@ -299,6 +306,7 @@ export class PracticeNotebook {
       `Altura informada (${fmtBR(ans)} m) fora da tolerância (±0,35 m). Volte ao terreno ou revise suas contas.`;
     this.els.feedbackDiag.textContent = this._diagnoseError(ans, truth, noteD, noteHi, noteZ);
     this.els.btnBackField.hidden = false;
+    if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = true;
   }
 
   _diagnoseError(ans, truth, noteD, noteHi, noteZ) {

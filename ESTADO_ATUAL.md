@@ -1,13 +1,13 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 14/12/2026 (Último commit Git: `6a21ca7` — Backup antes da separação Menu Principal: TopoLab vs Escritório)
+> Última atualização: 14/12/2026 (Último commit Git: `37bc695` — Backup antes do Hub 3D do Escritório)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (210 linhas — Menu Principal em 2 Portais: TopoLab 3D vs. Escritório)
-├── escritorio.html               (246 linhas — Escritório de Topografia: Campo HD-2D, Loja e Ranking)
+├── escritorio.html               (345 linhas — Escritório de Topografia: Hub 3D 1ª Pessoa + Campo HD-2D)
 ├── fase1-teodolito.html          (255 linhas — Fase 01: Laboratório 2.5D de Trigonometria & Teodolito)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
@@ -20,22 +20,27 @@ Terreno interativo/
 │   ├── fase1Practice.css         (233 linhas — tela cheia, HUD minimalista, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (186 linhas — 2 portais principais + trilha recolhível das 3 fases)
-│   └── notebook.css              (308 linhas — caderno espiral pautado, recibo e mini calculadora)
+│   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
+│   └── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 └── js/
-    ├── company.js                (273 linhas)
+    ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (138 linhas)
+    ├── office/
+    │   ├── officeApp.js          (303 linhas)
+    │   ├── officeScene.js        (391 linhas)
+    │   └── officeSprites.js      (192 linhas)
     ├── fase1/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
-    │   ├── paperAudio.js         (266 linhas)
+    │   ├── paperAudio.js         (330 linhas)
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (306 linhas)
+    │   ├── practiceApp.js        (318 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (340 linhas)
+    │   ├── practiceNotebook.js   (348 linhas)
     │   ├── practicePlayer.js     (196 linhas)
     │   ├── practiceProps.js      (230 linhas)
     │   ├── practiceScene.js      (396 linhas)
@@ -64,9 +69,12 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
-- `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), 5 patentes por reputação, catálogo de 5 itens (`calc_pocket`, `ocular_8x`, `vip_license`, `skin_eng`, `skin_neon`), cálculo de recompensa (Ranks S/A/B + penalidade por tentativas), ranking regional e resumo copiável.
+- `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/hub.js`: Menu Principal em 2 portais (alternância da seção recolhível das 3 fases didáticas, persistência `recordPhaseVisit` e resumo dinâmico do escritório via `js/company.js`).
+- `js/office/officeSprites.js`: Gerador procedural de texturas e sprites 2D pixel-art (`NearestFilter`) para a mesa de madeira, piso, monitores, placa personalizada do escritório, plantas, 3 colegas trabalhando e pedestres/carros na rua.
+- `js/office/officeScene.js`: Cena Three.js HD-2D em 1ª pessoa sentado na mesa com paralaxe suave no mouse, 4 objetos clicáveis (Papelada, Telefone com tremor/LED, Pasta de Alvarás e Caixa de Entrada com badge), colegas animados e janela panorâmica para a rua viva.
+- `js/office/officeApp.js`: Controlador do Hub do Escritório em `escritorio.html` (modal de cadastro inicial, mural com 3 contratos, diálogo de ligação telefônica, abertura da Loja/Ranking, cartas de feedback e alternância limpa Mesa ↔ Campo 3D).
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
 - `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo com suporte a `showRoofMarker: false` (platibanda flush exatamente em `y = targetH` para o Modo Prática).
 - `js/fase1/contracts.js`: Gerador de ordens de serviço da Fase 01 (cliente, título, descrição, pagamento base `R$ 180..360`, reputação `50..90` e contratos VIP `1,6×` quando `vip_license` comprado).
@@ -104,7 +112,7 @@ Terreno interativo/
 
 ## Estruturas de Dados Compartilhadas
 - **Progresso do Hub (`localStorage['topolab_progress_v1']`)**: `{ visited: string[], lastVisited: 'fase1'|'fase2'|'fase3'|null }`.
-- **Escritório do Aluno (`localStorage['topolab_company_v1']`)**: `{ name, money, reputation, completedContracts, totalErrorSum, ownedItems: string[], equippedSkin ('default'|'skin_eng'|'skin_neon'), history: [] }`, sincronizado ao vivo via evento `topolab:company-change`.
+- **Escritório do Aluno (`localStorage['topolab_company_v1']`)**: `{ ownerName, name, isSetupDone, money, reputation, completedContracts, totalErrorSum, ownedItems: string[], equippedSkin, history: [], feedbacks: [{ client, service, rank, stars, errorCm, comment, unread }], hasUnreadCall }`, sincronizado ao vivo via evento `topolab:company-change`.
 - **Fase 01 (`state` em `js/fase1/theodoliteApp.js` + `st` em `js/fase1/practiceApp.js`)**:
   - Laboratório: `{ D (5..80 m), H (4..60 m), hi (1.0..2.0 m), alphaDeg (0..82°), lockToRoof, showZenith, showTrig, showGrid, biomeMode, activeBiome }`.
   - Prática de Campo (3ª pessoa): `{ activeMode ('lab'|'practice'), targetH (12..45 m), leveled, nearTripod, tapeMenuOpen, ocularAimInitialized }` + cena `{ mode ('walk'|'level'|'ocular'), station { x, z }, hi (1.30..1.75 m), tapeMode ('none'|'hi'|'D'), player { x, z, facingYaw } }`.
@@ -114,7 +122,7 @@ Terreno interativo/
 
 ## O que já está funcionando
 - **Menu Principal em 2 Portais (`index.html`)**: separa claramente **TopoLab 3D (Laboratório Didático)** — com seção recolhível das 3 fases anuais e barra `Fases exploradas: X/3` — e **Escritório de Topografia (Modo Carreira / Campo)** com resumo ao vivo da empresa (Nome, Patente, ⭐ Reputação, `R$` Saldo ou *Iniciar Escritório*) abrindo `escritorio.html`.
-- **Escritório de Topografia (`escritorio.html`)**: Página dedicada ao Modo Carreira / Campo em 3ª pessoa HD-2D com Top Bar própria (`← Menu Principal`, badge interativo abrindo Perfil/Loja/Ranking e link `📐 Consultar TopoLab`), personagem pixel art com skins equipáveis, nivelamento 3D unificado com randomização por estação e `hᵢ` oculto, trena física nas bordas/quinas reais, ocular `5×/8×`, caderno espiral manuscrito com `[F]`, calculadora `🧮 Calc`, contratos VIP `1,6×` e recibo de recompensa anti-farm.
+- **Escritório de Topografia (`escritorio.html`)**: Abre no **Hub 3D em 1ª pessoa (HD-2D)** sentado à mesa com placa personalizada, janela panorâmica para rua viva (pedestres e carros pixel-art), 3 colegas trabalhando, cadastro inicial (`ownerName` + `companyName`) e 4 objetos clicáveis (*Papelada* com 3 contratos, *Telefone* animado com ligações/dicas/ofertas, *Pasta de Alvarás/Loja* e *Caixa de Entrada* com cartas de feedback + Ranking). Ao aceitar um contrato, alterna para o **Campo 3D em 3ª pessoa** (com `← Voltar à Mesa` na Top Bar e **Voltar ao Escritório** no recibo do caderno).
 - **Fase 01 — Laboratório Didático (`fase1-teodolito.html`)**: 100% dedicada à cena 2.5D HD-2D (4 biomas, prédio modular em relevo, **VISTA DA LUNETA 🔭 com segunda `PerspectiveCamera` 3D real** e Laboratório de Fórmulas exato `Δh + hᵢ = H`), sem elementos de gamificação.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.

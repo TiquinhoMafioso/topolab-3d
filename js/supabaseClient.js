@@ -14,7 +14,7 @@ const ADM_SESSION_KEY = 'topolab_adm_session_v1';
 let clientInstance = null;
 let cachedProfile = null;
 
-function getClient() {
+export function getClient() {
   if (clientInstance) return clientInstance;
   const lib = window.supabase;
   if (!lib || typeof lib.createClient !== 'function') return null;

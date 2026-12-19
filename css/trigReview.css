@@ -49,12 +49,19 @@
 
 /* ---- Palco SVG do exercício ---- */
 .dr-svg-wrap {
+  position: relative;
   background: rgba(255, 255, 255, 0.56);
   border: 1.5px dashed rgba(100, 116, 139, 0.36);
   border-radius: 10px;
   padding: 10px;
   margin: 8px 0 14px;
   min-height: 270px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dr-svg-content {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,4 +198,83 @@
   content: '• ';
   color: #1d4ed8;
   font-weight: 700;
+}
+
+/* ---- Sinalização e Carimbo de Exercício DESAFIO ---- */
+.dr-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dr-hard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(184, 80, 66, 0.13);
+  border: 1.5px solid #B85042;
+  color: #9A3B2E;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.dr-hard-pill[hidden],
+.dr-challenge-stamp[hidden] { display: none !important; }
+
+.dr-challenge-stamp {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 6;
+  pointer-events: none;
+  padding: 4px 11px;
+  border: 3px double #B85042;
+  border-radius: 6px;
+  background: rgba(250, 246, 238, 0.88);
+  color: #B85042;
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(199, 125, 43, 0.45);
+  transform: rotate(-6deg);
+  opacity: 0.92;
+}
+.dr-challenge-stamp.is-slamming {
+  animation: stampSlam 320ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
+.ex-sheet.sheet-challenge {
+  border-color: #C77D2B;
+  animation: sheetChallengePulse 2.2s ease-in-out infinite;
+}
+.ex-sheet.sheet-challenge.is-impact {
+  animation: sheetImpact 180ms ease-out, sheetChallengePulse 2.2s ease-in-out infinite 200ms;
+}
+
+@keyframes stampSlam {
+  0% { opacity: 0; transform: rotate(-11deg) scale(1.8); }
+  70% { opacity: 0.96; transform: rotate(-5.5deg) scale(0.95); }
+  100% { opacity: 0.92; transform: rotate(-6deg) scale(1); }
+}
+
+@keyframes sheetImpact {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1.5px); }
+  55% { transform: translate(2px, -1.5px); }
+  80% { transform: translate(-1px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes sheetChallengePulse {
+  0%, 100% {
+    box-shadow: -4px 5px 0 #e6ddc9, -8px 10px 0 #d5cab2, 0 14px 32px rgba(10, 22, 20, 0.35), 0 0 0 2px rgba(199, 125, 43, 0.32);
+  }
+  50% {
+    box-shadow: -4px 5px 0 #e6ddc9, -8px 10px 0 #d5cab2, 0 14px 34px rgba(10, 22, 20, 0.38), 0 0 0 4px rgba(199, 125, 43, 0.58);
+  }
 }

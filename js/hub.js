@@ -1,6 +1,7 @@
 import { getCompany, getRankInfo } from './company.js';
 import { initAuthUi } from './authUi.js';
 import { isAdminSession } from './supabaseClient.js';
+import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -129,6 +130,45 @@ function renderPhase1PracticeUnlock() {
   }
 }
 
+let phaseLocks = getCachedPhaseLocks();
+
+function renderPhaseLocks() {
+  const isAdm = isAdminSession();
+  ['fase2', 'fase3'].forEach((id) => {
+    const card = document.querySelector(`.phase-card[data-phase="${id}"]`);
+    if (!card) return;
+    const locked = Boolean(phaseLocks[id]);
+    const blockCard = locked && !isAdm;
+    card.classList.toggle('is-phase-locked', blockCard);
+
+    card.querySelectorAll(`[data-phase-link="${id}"]`).forEach((link) => {
+      if (!link.dataset.origLabel) link.dataset.origLabel = link.innerHTML;
+      if (!link.dataset.origHref) link.dataset.origHref = link.getAttribute('href') || '';
+      if (blockCard) {
+        link.removeAttribute('href');
+        link.setAttribute('aria-disabled', 'true');
+        link.innerHTML = link.classList.contains('phase-cta')
+          ? '🔒 Bloqueada temporariamente'
+          : '🔒 Revisão bloqueada';
+      } else {
+        link.setAttribute('href', link.dataset.origHref);
+        link.removeAttribute('aria-disabled');
+        link.innerHTML = link.dataset.origLabel;
+      }
+    });
+
+    const bar = card.querySelector(`[data-adm-lock-bar="${id}"]`);
+    const btn = card.querySelector(`[data-toggle-lock="${id}"]`);
+    if (bar) bar.hidden = !isAdm;
+    if (btn) {
+      btn.classList.toggle('is-locked-state', locked);
+      btn.textContent = locked
+        ? '🔒 Bloqueada p/ alunos · Clique para liberar'
+        : '🔓 Liberada p/ alunos · Clique para bloquear';
+    }
+  });
+}
+
 function renderHubState() {
   const root = document.getElementById('hub-root');
   if (!root) return;
@@ -152,6 +192,7 @@ function renderHubState() {
   });
 
   renderPhase1PracticeUnlock();
+  renderPhaseLocks();
 }
 
 function initHubPage() {
@@ -196,14 +237,21 @@ function initHubPage() {
     });
   }
 
-  const resetBtn = document.getElementById('btn-reset-progress');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      saveProgress({ visited: [], lastVisited: null });
-      renderHubState();
+  document.querySelectorAll('[data-toggle-lock]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.toggleLock;
+      btn.disabled = true;
+      const res = await setPhaseLock(id, !phaseLocks[id]);
+      phaseLocks = res.locks;
+      btn.disabled = false;
+      renderPhaseLocks();
     });
-  }
+  });
+
+  fetchPhaseLocks().then((locks) => {
+    phaseLocks = locks;
+    renderPhaseLocks();
+  });
 }
 
 initHubPage();

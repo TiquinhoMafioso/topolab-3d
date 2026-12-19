@@ -264,10 +264,106 @@ function genTrigRatio() {
   };
 }
 
+function genOverlappingAngles() {
+  const isRight90 = Math.random() < 0.35;
+
+  if (!isRight90) {
+    // Variação principal — Sobreposição na Reta Rasa (180°): a + x + b = 180
+    const x = rndInt(15, 50);
+    const minA = Math.max(25, 95 - x);
+    const maxA = Math.min(85, 155 - x);
+    const a = rndInt(minA, maxA);
+    const b = 180 - a - x;
+    const angEsq = a + x;
+    const angDir = b + x;
+
+    const cx = 270, cy = 216, rayLen = 152;
+    const deg1 = -180 + a; // semirreta esquerda
+    const deg2 = -b;       // semirreta direita
+    const r1x = cx + rayLen * Math.cos(deg1 * DEG), r1y = cy + rayLen * Math.sin(deg1 * DEG);
+    const r2x = cx + rayLen * Math.cos(deg2 * DEG), r2y = cy + rayLen * Math.sin(deg2 * DEG);
+    const pt = (r, deg) => [cx + r * Math.cos(deg * DEG), cy + r * Math.sin(deg * DEG)];
+    const [e1x, e1y] = pt(56, deg2);
+    const [d1x, d1y] = pt(72, deg1);
+    const [qMidX, qMidY] = pt(134, (deg1 + deg2) / 2);
+    const [lEsqX, lEsqY] = pt(86, -180 + a * 0.52);
+    const [lDirX, lDirY] = pt(102, -b * 0.52);
+
+    return {
+      type: 'overlap', category: 'angles', isChallenge: true, title: 'Ângulos Sobrepostos (180°)',
+      prompt: 'Os dois arcos se sobrepõem sobre a reta rasa. Descubra o ângulo central ?.',
+      unit: '°', answer: x, tol: 0, isDecimal: false,
+      svg: `<svg viewBox="0 0 540 265" aria-label="Desafio ângulos sobrepostos na reta rasa">
+        <line x1="58" y1="${cy}" x2="482" y2="${cy}" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="${cx}" y1="${cy}" x2="${r1x.toFixed(1)}" y2="${r1y.toFixed(1)}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="${cx}" y1="${cy}" x2="${r2x.toFixed(1)}" y2="${r2y.toFixed(1)}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- Arco angEsq (azul, r=56) -->
+        <path d="${arcPath(cx, cy, 56, -180, deg2)}" fill="none" stroke="#1d4ed8" stroke-width="3.1"/>
+        <circle cx="${cx - 56}" cy="${cy}" r="3.2" fill="#1d4ed8"/><circle cx="${e1x.toFixed(1)}" cy="${e1y.toFixed(1)}" r="3.2" fill="#1d4ed8"/>
+        <text x="${(lEsqX - 24).toFixed(1)}" y="${(lEsqY + 4).toFixed(1)}" fill="#1d4ed8" font-size="22" font-weight="700">${angEsq}°</text>
+        <!-- Arco angDir (petróleo, r=72) -->
+        <path d="${arcPath(cx, cy, 72, deg1, 0)}" fill="none" stroke="#0f5257" stroke-width="3.1"/>
+        <circle cx="${cx + 72}" cy="${cy}" r="3.2" fill="#0f5257"/><circle cx="${d1x.toFixed(1)}" cy="${d1y.toFixed(1)}" r="3.2" fill="#0f5257"/>
+        <text x="${(lDirX - 10).toFixed(1)}" y="${(lDirY + 4).toFixed(1)}" fill="#0f5257" font-size="22" font-weight="700">${angDir}°</text>
+        <!-- Arco central sobreposto ? (vermelho, r=112) -->
+        <path d="${arcPath(cx, cy, 112, deg1, deg2)}" fill="none" stroke="#dc2626" stroke-width="3.6"/>
+        <text x="${(qMidX - 8).toFixed(1)}" y="${(qMidY + 6).toFixed(1)}" fill="#dc2626" font-size="27" font-weight="700">?</text>
+        <circle cx="${cx}" cy="${cy}" r="4.4" fill="#0f172a"/>
+      </svg>`,
+    };
+  }
+
+  // Variação secundária — Sobreposição no Ângulo Reto (90°): a + x + b = 90
+  const x = rndInt(12, 32);
+  const a = rndInt(18, Math.min(52, 90 - x - 18));
+  const b = 90 - a - x;
+  const ang1 = a + x; // do eixo vertical até a 2ª semirreta
+  const ang2 = b + x; // da 1ª semirreta até o eixo horizontal
+
+  const cx = 180, cy = 220, rayLen = 162;
+  const deg1 = -90 + a; // semirreta superior
+  const deg2 = -b;      // semirreta inferior
+  const r1x = cx + rayLen * Math.cos(deg1 * DEG), r1y = cy + rayLen * Math.sin(deg1 * DEG);
+  const r2x = cx + rayLen * Math.cos(deg2 * DEG), r2y = cy + rayLen * Math.sin(deg2 * DEG);
+  const pt = (r, deg) => [cx + r * Math.cos(deg * DEG), cy + r * Math.sin(deg * DEG)];
+  const [e1x, e1y] = pt(56, deg2);
+  const [d1x, d1y] = pt(74, deg1);
+  const [qMidX, qMidY] = pt(138, (deg1 + deg2) / 2);
+  const [l1x, l1y] = pt(86, -90 + a * 0.45);
+  const [l2x, l2y] = pt(106, -b * 0.45);
+
+  return {
+    type: 'overlap', category: 'angles', isChallenge: true, title: 'Ângulos Sobrepostos (90°)',
+    prompt: 'Os dois arcos se sobrepõem dentro do ângulo reto. Descubra o ângulo central ?.',
+    unit: '°', answer: x, tol: 0, isDecimal: false,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Desafio ângulos sobrepostos no ângulo reto">
+      <line x1="${cx}" y1="${cy}" x2="${cx + 215}" y2="${cy}" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${cy}" x2="${cx}" y2="38" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M ${cx} ${cy - 20} L ${cx + 20} ${cy - 20} L ${cx + 20} ${cy}" fill="none" stroke="#475569" stroke-width="2"/>
+      <circle cx="${cx + 10}" cy="${cy - 10}" r="2" fill="#475569"/>
+      <line x1="${cx}" y1="${cy}" x2="${r1x.toFixed(1)}" y2="${r1y.toFixed(1)}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${cy}" x2="${r2x.toFixed(1)}" y2="${r2y.toFixed(1)}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- Arco ang1 (azul, r=56) -->
+      <path d="${arcPath(cx, cy, 56, -90, deg2)}" fill="none" stroke="#1d4ed8" stroke-width="3.1"/>
+      <circle cx="${cx}" cy="${cy - 56}" r="3.2" fill="#1d4ed8"/><circle cx="${e1x.toFixed(1)}" cy="${e1y.toFixed(1)}" r="3.2" fill="#1d4ed8"/>
+      <text x="${(l1x - 8).toFixed(1)}" y="${(l1y - 4).toFixed(1)}" fill="#1d4ed8" font-size="21" font-weight="700">${ang1}°</text>
+      <!-- Arco ang2 (petróleo, r=74) -->
+      <path d="${arcPath(cx, cy, 74, deg1, 0)}" fill="none" stroke="#0f5257" stroke-width="3.1"/>
+      <circle cx="${cx + 74}" cy="${cy}" r="3.2" fill="#0f5257"/><circle cx="${d1x.toFixed(1)}" cy="${d1y.toFixed(1)}" r="3.2" fill="#0f5257"/>
+      <text x="${(l2x + 6).toFixed(1)}" y="${(l2y + 4).toFixed(1)}" fill="#0f5257" font-size="21" font-weight="700">${ang2}°</text>
+      <!-- Arco central ? (vermelho, r=114) -->
+      <path d="${arcPath(cx, cy, 114, deg1, deg2)}" fill="none" stroke="#dc2626" stroke-width="3.6"/>
+      <text x="${(qMidX + 4).toFixed(1)}" y="${(qMidY + 5).toFixed(1)}" fill="#dc2626" font-size="27" font-weight="700">?</text>
+      <circle cx="${cx}" cy="${cy}" r="4.4" fill="#0f172a"/>
+    </svg>`,
+  };
+}
+
 const GENERATORS = [
   { type: 'comp', category: 'angles', fn: genComplementary },
   { type: 'supp', category: 'angles', fn: genSupplementary },
   { type: 'parallel', category: 'angles', fn: genParallel },
+  { type: 'overlap', category: 'angles', isChallenge: true, fn: genOverlappingAngles },
   { type: 'tri_sum', category: 'polygons', fn: genTriangleSum },
   { type: 'quad_sum', category: 'polygons', fn: genQuadSum },
   { type: 'pythagoras', category: 'pyth_trig', fn: genPythagoras },
@@ -277,11 +373,16 @@ const GENERATORS = [
 let lastType = null;
 let drillCounter = 0;
 
-export function generateTrigDrill(category = 'all') {
-  const pool = category === 'all' ? GENERATORS : GENERATORS.filter((g) => g.category === category);
-  const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
-  const chosen = pick(candidates);
+export function generateTrigDrill({ allowChallenge = false } = {}) {
+  let chosen = null;
+  if (allowChallenge && lastType !== 'overlap' && Math.random() < 0.2) {
+    chosen = GENERATORS.find((g) => g.type === 'overlap');
+  } else {
+    const pool = GENERATORS.filter((g) => !g.isChallenge);
+    const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
+    chosen = pick(candidates);
+  }
   lastType = chosen.type;
   drillCounter += 1;
-  return { ...chosen.fn(), number: drillCounter };
+  return { isChallenge: false, ...chosen.fn(), number: drillCounter };
 }

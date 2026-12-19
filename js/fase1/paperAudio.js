@@ -217,28 +217,19 @@ export function playPencilSketchSound(dur = 0.52) {
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = getPaperNoiseBuffer(ctx);
-    src.loop = true;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(950, now);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.setValueAtTime(1.9, now);
-    bp.frequency.setValueAtTime(2100, now);
-    bp.frequency.linearRampToValueAtTime(2950, now + dur * 0.45);
+    const now = ctx.currentTime, src = ctx.createBufferSource();
+    src.buffer = getPaperNoiseBuffer(ctx); src.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(950, now);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(1.9, now);
+    bp.frequency.setValueAtTime(2100, now); bp.frequency.linearRampToValueAtTime(2950, now + dur * 0.45);
     bp.frequency.linearRampToValueAtTime(2250, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
+    const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, now);
     for (let i = 0; i < 5; i++) {
       gain.gain.linearRampToValueAtTime(0.09 + (i % 2) * 0.025, now + ((i + 0.45) / 5) * dur);
       gain.gain.linearRampToValueAtTime(i === 4 ? 0.0001 : 0.022, now + Math.min(dur, ((i + 0.92) / 5) * dur));
     }
     src.connect(hp); hp.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
-    src.start(now, Math.random() * 0.2);
-    src.stop(now + dur + 0.03);
+    src.start(now, Math.random() * 0.2); src.stop(now + dur + 0.03);
   } catch { /* silencioso */ }
 }
 
@@ -377,5 +368,25 @@ export function playRadioVoiceBlip(basePitch = 300, char = 'a', isQuestion = fal
     bp1.connect(lp); bp2.connect(lp);
     lp.connect(g); g.connect(ctx.destination);
     osc.start(now); osc.stop(now + dur + 0.008);
+  } catch { /* silencioso */ }
+}
+
+/** Batida grave suave de carimbo + dois bipes harmônicos ascendentes (alerta de Desafio). */
+export function playChallengeStampSound() {
+  try {
+    if (localStorage.getItem('topolab_audio_muted') === '1') return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const thud = ctx.createOscillator(), tg = ctx.createGain();
+    thud.type = 'triangle'; thud.frequency.setValueAtTime(145, now); thud.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+    tg.gain.setValueAtTime(0.0001, now); tg.gain.linearRampToValueAtTime(0.18, now + 0.01); tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    thud.connect(tg); tg.connect(ctx.destination); thud.start(now); thud.stop(now + 0.12);
+    [587.33, 880].forEach((freq, i) => {
+      const t0 = now + 0.09 + i * 0.085, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.085, t0 + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.24);
+    });
   } catch { /* silencioso */ }
 }

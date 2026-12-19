@@ -74,7 +74,6 @@
         <div class="portal-meta-box">
           <div class="progress-meta">
             <span id="hub-progress-label">Fases exploradas: 0/3</span>
-            <button type="button" class="progress-reset" id="btn-reset-progress" title="Zerar histórico de exploração">Limpar</button>
           </div>
           <div class="progress-track">
             <div class="progress-fill" id="hub-progress-fill" style="width: 0%"></div>
@@ -181,8 +180,11 @@
           <div class="phase-tags">
             <span>Marco M₀</span><span>Azimute</span><span>Coordenadas</span><span>Área</span>
           </div>
-          <a href="fase2-planimetria.html" class="phase-cta" data-enter="fase2">Entrar na Fase 02 <span aria-hidden="true">→</span></a>
-          <a href="fase2-revisao.html" class="phase-review-cta is-blue">📖 Revisão de Planimetria <span aria-hidden="true">→</span></a>
+          <a href="fase2-planimetria.html" class="phase-cta" data-enter="fase2" data-phase-link="fase2">Entrar na Fase 02 <span aria-hidden="true">→</span></a>
+          <a href="fase2-revisao.html" class="phase-review-cta is-blue" data-phase-link="fase2">📖 Revisão de Planimetria <span aria-hidden="true">→</span></a>
+          <div class="adm-lock-bar" data-adm-lock-bar="fase2" hidden>
+            <button type="button" class="adm-lock-btn" data-toggle-lock="fase2">🔓 Liberada p/ alunos · Bloquear</button>
+          </div>
         </article>
 
         <!-- FASE 03 -->
@@ -209,7 +211,10 @@
           <div class="phase-tags">
             <span>Curvas de Nível</span><span>Cortes A-A'/B-B'</span><span>Terraplenagem</span><span>Edificações</span>
           </div>
-          <a href="fase3-planialtimetria.html" class="phase-cta" data-enter="fase3">Entrar na Fase 03 <span aria-hidden="true">→</span></a>
+          <a href="fase3-planialtimetria.html" class="phase-cta" data-enter="fase3" data-phase-link="fase3">Entrar na Fase 03 <span aria-hidden="true">→</span></a>
+          <div class="adm-lock-bar" data-adm-lock-bar="fase3" hidden>
+            <button type="button" class="adm-lock-btn" data-toggle-lock="fase3">🔓 Liberada p/ alunos · Bloquear</button>
+          </div>
         </article>
       </div>
     </main>

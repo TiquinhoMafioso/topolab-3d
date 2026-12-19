@@ -2,7 +2,11 @@ import { generatePlanimetryDrill, fmtBR } from './planimetryDrillGenerator.js';
 import { PLANIMETRY_HELP_TABS } from './planimetryReviewData.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
+import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
 import { addBonusScore } from '../supabaseClient.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
+
+enforcePhaseAccess('fase2');
 
 /**
  * PlanimetryReviewApp — Treino Rápido Minimalista de Planimetria (`fase2-revisao.html`).
@@ -84,17 +88,16 @@ function renderStats(pop = false) {
   }
 }
 
-function startDrill(withFlip = false) {
+function startDrill(withErase = false) {
   currentDrill = generatePlanimetryDrill(activeCategory);
   solvedCurrent = false;
   usedHelp = false;
-  if (withFlip) playPageFlipSound();
 
   const numStr = String(currentDrill.number).padStart(2, '0');
   ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
   ui.prompt.textContent = currentDrill.prompt;
-  ui.svgWrap.innerHTML = currentDrill.svg;
   ui.unit.textContent = currentDrill.unit;
+  animateSvgSketch(ui.svgWrap, currentDrill.svg, { erasePrev: withErase });
 
   ui.inputAns.value = '';
   ui.inputAns.disabled = false;

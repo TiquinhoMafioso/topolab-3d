@@ -8,8 +8,9 @@ import { BuildingLibrary, getSectionBuildingSlices } from './buildings.js';
 import { BuildingEditor } from './buildingEditor.js';
 import { applyBuildingPlateau } from './implantation.js';
 import { recordPhaseVisit } from './hub.js';
+import { enforcePhaseAccess } from './phaseLocks.js';
 
-recordPhaseVisit('fase3');
+enforcePhaseAccess('fase3').then((ok) => { if (ok) recordPhaseVisit('fase3'); });
 
 /**
  * Estado global sincronizado entre Top Bar, Sidebar, Desafios e os 4 painéis.

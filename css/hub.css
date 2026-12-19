@@ -212,6 +212,46 @@ html, body {
   transition: width 0.3s ease;
 }
 
+/* Controle ADM de bloqueio temporário das Fases 02 e 03 */
+.phase-card.is-phase-locked {
+  opacity: 0.78;
+  border-style: dashed;
+}
+.phase-card.is-phase-locked .phase-cta,
+.phase-card.is-phase-locked .phase-review-cta {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  border: 1px dashed #cbd5e1 !important;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.adm-lock-bar {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}
+.adm-lock-bar[hidden] { display: none !important; }
+.adm-lock-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #ddd6fe;
+  background: #f5f3ff;
+  color: #5b21b6;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.adm-lock-btn:hover { background: #ede9fe; border-color: #a78bfa; }
+.adm-lock-btn.is-locked-state {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.adm-lock-btn.is-locked-state:hover { background: #fee2e2; border-color: #f87171; }
+
 .hub-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 11.5px; color: var(--text-muted); flex-wrap: wrap;

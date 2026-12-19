@@ -1,7 +1,8 @@
 import { generateTrigDrill, fmtBR } from './trigDrillGenerator.js';
 import { HELP_TABS } from './trigReviewData.js';
 import { initDeskTools } from './sciCalc.js';
-import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
+import { playWriteSound, playPageFlipSound, playRewardSound, playChallengeStampSound } from './paperAudio.js';
+import { animateSvgSketch } from './svgSketchAnimator.js';
 import { addBonusScore } from '../supabaseClient.js';
 
 /**
@@ -31,23 +32,32 @@ function addSharedLocalScore(points) {
   } catch { return readSharedScore() + points; }
 }
 
-function readDrillStreak() {
-  try { return Math.max(0, Number(JSON.parse(localStorage.getItem(DRILL_STREAK_KEY) || '{}').streak) || 0); }
-  catch { return 0; }
+const CHALLENGE_UNLOCK_COUNT = 10;
+
+function readDrillProgress() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DRILL_STREAK_KEY) || '{}');
+    return {
+      streak: Math.max(0, Number(parsed.streak) || 0),
+      solved: Math.max(0, Number(parsed.solved) || 0),
+    };
+  } catch { return { streak: 0, solved: 0 }; }
 }
-function saveDrillStreak(streak) {
-  try { localStorage.setItem(DRILL_STREAK_KEY, JSON.stringify({ streak })); } catch { /* silencioso */ }
+function saveDrillProgress(streak, solved) {
+  try { localStorage.setItem(DRILL_STREAK_KEY, JSON.stringify({ streak, solved })); } catch { /* silencioso */ }
 }
 
 const $ = (id) => document.getElementById(id);
 
 const ui = {
+  sheet: $('dr-sheet'),
+  stamp: $('dr-challenge-stamp'),
+  hardPill: $('dr-hard-pill'),
   statStreak: $('dr-stat-streak'),
   statScore: $('dr-stat-score'),
-  filterBar: $('dr-filter-bar'),
   title: $('dr-title'),
   prompt: $('dr-prompt'),
-  svgWrap: $('dr-svg-wrap'),
+  svgContent: $('dr-svg-content'),
   btnSkip: $('btn-dr-skip'),
   btnHelp: $('btn-dr-help'),
   inputAns: $('dr-input-ans'),
@@ -65,11 +75,12 @@ const ui = {
   helpRules: $('dr-help-rules'),
 };
 
-let activeCategory = 'all';
 let currentDrill = null;
 let solvedCurrent = false;
 let usedHelp = false;
-let drillStreak = readDrillStreak();
+const drillProgress = readDrillProgress();
+let drillStreak = drillProgress.streak;
+let drillSolved = drillProgress.solved;
 let totalScore = readSharedScore();
 let activeHelpIdx = 0;
 
@@ -83,17 +94,49 @@ function renderStats(pop = false) {
   }
 }
 
-function startDrill(withFlip = false) {
-  currentDrill = generateTrigDrill(activeCategory);
+function applyChallengeEffects(isChallenge) {
+  ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+  ui.stamp?.classList.remove('is-slamming');
+  if (ui.hardPill) ui.hardPill.hidden = !isChallenge;
+  if (!isChallenge) {
+    if (ui.stamp) ui.stamp.hidden = true;
+    return;
+  }
+  if (ui.stamp) {
+    ui.stamp.hidden = false;
+    void ui.stamp.offsetWidth;
+    ui.stamp.classList.add('is-slamming');
+  }
+  if (ui.sheet) {
+    void ui.sheet.offsetWidth;
+    ui.sheet.classList.add('sheet-challenge', 'is-impact');
+  }
+  playChallengeStampSound();
+}
+
+function startDrill(withErase = false) {
+  currentDrill = generateTrigDrill({ allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT });
   solvedCurrent = false;
   usedHelp = false;
-  if (withFlip) playPageFlipSound();
 
   const numStr = String(currentDrill.number).padStart(2, '0');
   ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
   ui.prompt.textContent = currentDrill.prompt;
-  ui.svgWrap.innerHTML = currentDrill.svg;
   ui.unit.textContent = currentDrill.unit;
+
+  const isChal = Boolean(currentDrill.isChallenge);
+  // Oculta carimbo enquanto apaga/desenha e bate o carimbo no impacto ao terminar
+  if (!isChal) applyChallengeEffects(false);
+  else {
+    ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+    if (ui.stamp) ui.stamp.hidden = true;
+    if (ui.hardPill) ui.hardPill.hidden = false;
+  }
+
+  animateSvgSketch(ui.svgContent, currentDrill.svg, {
+    erasePrev: withErase,
+    onDone: () => { if (isChal) applyChallengeEffects(true); },
+  });
 
   ui.inputAns.value = '';
   ui.inputAns.disabled = false;
@@ -126,9 +169,11 @@ function checkAnswer() {
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Correto ✓';
 
-    const pts = usedHelp ? 5 : 15;
+    const isHard = Boolean(currentDrill.isChallenge);
+    const pts = isHard ? (usedHelp ? 15 : 35) : (usedHelp ? 5 : 15);
     drillStreak += 1;
-    saveDrillStreak(drillStreak);
+    drillSolved += 1;
+    saveDrillProgress(drillStreak, drillSolved);
     totalScore = addSharedLocalScore(pts);
     addBonusScore(pts);
     renderStats(true);
@@ -137,14 +182,18 @@ function checkAnswer() {
     const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
     ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
-    ui.fbDetail.textContent = usedHelp
-      ? 'Acertou após consultar a folha de ajuda (+5 pts).'
-      : 'Acerto direto sem ajuda (+15 pts)!';
+    ui.fbDetail.textContent = drillSolved === CHALLENGE_UNLOCK_COUNT
+      ? '🎉 10 exercícios concluídos! Exercícios Desafio (+35 pts) agora podem aparecer no sorteio!'
+      : usedHelp
+        ? `Acertou após consultar a folha de ajuda (+${pts} pts).`
+        : isHard
+          ? `★ Desafio resolvido sem ajuda (+${pts} pts)!`
+          : `Acerto direto sem ajuda (+${pts} pts)!`;
     return;
   }
 
   drillStreak = 0;
-  saveDrillStreak(0);
+  saveDrillProgress(0, drillSolved);
   renderStats(false);
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
@@ -169,7 +218,7 @@ function openHelpModal() {
   usedHelp = true;
   playPageFlipSound();
   // Abre na aba mais relevante para o tipo atual
-  const mapIdx = { comp: 0, supp: 0, parallel: 0, tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3 };
+  const mapIdx = { comp: 0, supp: 0, parallel: 0, overlap: 0, tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3 };
   renderHelpTab(mapIdx[currentDrill?.type] ?? activeHelpIdx);
   ui.helpBackdrop.hidden = false;
 }
@@ -190,14 +239,6 @@ ui.btnHelp.addEventListener('click', openHelpModal);
 ui.btnHelpClose.addEventListener('click', closeHelpModal);
 ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
-
-ui.filterBar.addEventListener('click', (e) => {
-  const btn = e.target.closest('.dr-filter-pill[data-cat]');
-  if (!btn) return;
-  activeCategory = btn.dataset.cat;
-  ui.filterBar.querySelectorAll('.dr-filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
-  startDrill(true);
-});
 
 ui.btnSkip.addEventListener('click', () => startDrill(true));
 ui.btnNext.addEventListener('click', () => startDrill(true));

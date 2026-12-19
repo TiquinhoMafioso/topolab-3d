@@ -1,4 +1,5 @@
 import { recordPhaseVisit } from '../hub.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
 import {
   EXAMPLE_OFFSETS,
   transportPoint,
@@ -12,7 +13,7 @@ import { PlanimetryCanvas } from './planimetryCanvas.js';
  * caderneta de campo clicável, box de fórmulas (Transporte & Gauss) e Canvas 2D.
  */
 
-recordPhaseVisit('fase2');
+enforcePhaseAccess('fase2').then((ok) => { if (ok) recordPhaseVisit('fase2'); });
 
 const state = {
   marco: { E: 100, N: 100 },

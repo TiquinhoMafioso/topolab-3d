@@ -30,27 +30,27 @@
 
   <!-- LAYOUT 2 COLUNAS: CADERNO ESPIRAL + TOPOCALC FX & BLOCO DE NOTAS -->
   <main class="ex-stage">
-    <article class="ex-sheet">
+    <article class="ex-sheet" id="dr-sheet">
       <div class="ex-spiral" aria-hidden="true"></div>
 
       <div class="ex-paper-inner">
-        <!-- Filtro discreto de tema -->
-        <div class="dr-filter-bar" id="dr-filter-bar" role="group" aria-label="Filtrar tema do treino">
-          <button type="button" class="dr-filter-pill active" data-cat="all">Aleatório (Todos)</button>
-          <button type="button" class="dr-filter-pill" data-cat="angles">Ângulos</button>
-          <button type="button" class="dr-filter-pill" data-cat="polygons">Polígonos</button>
-          <button type="button" class="dr-filter-pill" data-cat="pyth_trig">Pitágoras &amp; Trig</button>
-        </div>
-
         <div class="ex-head-row">
-          <h2 id="dr-title">Treino #01 — Carregando...</h2>
+          <div class="dr-title-group">
+            <h2 id="dr-title">Treino #01 — Carregando...</h2>
+            <span class="dr-hard-pill" id="dr-hard-pill" hidden>⚡ Nível Difícil</span>
+          </div>
           <button type="button" class="ex-new-btn" id="btn-dr-skip" title="Pular este exercício e sortear outro">Pular exercício →</button>
         </div>
 
         <p class="ex-prompt" id="dr-prompt">Encontre o valor de ? no croqui abaixo.</p>
 
         <!-- Croqui SVG limpo em estilo caneta no caderno -->
-        <div class="dr-svg-wrap" id="dr-svg-wrap"></div>
+        <div class="dr-svg-wrap" id="dr-svg-wrap">
+          <div class="dr-challenge-stamp" id="dr-challenge-stamp" hidden aria-live="polite">
+            <span>★ DESAFIO • +35 PTS</span>
+          </div>
+          <div class="dr-svg-content" id="dr-svg-content"></div>
+        </div>
 
         <!-- Rodapé: Preciso de ajuda? à esquerda + Resposta à direita -->
         <div class="ex-bottom-grid">

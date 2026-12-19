@@ -1,0 +1,230 @@
+import { generatePlanimetryDrill, fmtBR } from './planimetryDrillGenerator.js';
+import { PLANIMETRY_HELP_TABS } from './planimetryReviewData.js';
+import { initDeskTools } from '../fase1/sciCalc.js';
+import { playWriteSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
+import { addBonusScore } from '../supabaseClient.js';
+
+/**
+ * PlanimetryReviewApp — Treino Rápido Minimalista de Planimetria (`fase2-revisao.html`).
+ * Sorteia exercícios de 360°, poligonais (Sᵢ/Sₑ), azimutes, rumos e coordenadas (ΔX/ΔY),
+ * aceita valores negativos, aplica pontuação reduzida (+15 sem ajuda / +5 com ajuda)
+ * sem interferir nos desbloqueios da Fase 01, e oferece consulta rápida em modal.
+ */
+
+const SHARED_SCORE_KEY = 'topolab_f1_exercises_v1';
+const F2_DRILL_STREAK_KEY = 'topolab_f2_drill_v1';
+
+function readSharedScore() {
+  try {
+    const raw = localStorage.getItem(SHARED_SCORE_KEY);
+    return raw ? Math.max(0, Number(JSON.parse(raw)?.score) || 0) : 0;
+  } catch { return 0; }
+}
+
+function addSharedLocalScore(points) {
+  try {
+    const raw = localStorage.getItem(SHARED_SCORE_KEY);
+    const parsed = raw ? JSON.parse(raw) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
+    // Soma apenas ao placar geral de pontos, sem tocar em parsed.solved (desbloqueio Fase 01)
+    parsed.score = (Number(parsed.score) || 0) + points;
+    localStorage.setItem(SHARED_SCORE_KEY, JSON.stringify(parsed));
+    return parsed.score;
+  } catch { return readSharedScore() + points; }
+}
+
+function readStreak() {
+  try { return Math.max(0, Number(JSON.parse(localStorage.getItem(F2_DRILL_STREAK_KEY) || '{}').streak) || 0); }
+  catch { return 0; }
+}
+function saveStreak(streak) {
+  try { localStorage.setItem(F2_DRILL_STREAK_KEY, JSON.stringify({ streak })); } catch { /* silencioso */ }
+}
+
+const $ = (id) => document.getElementById(id);
+
+const ui = {
+  statStreak: $('p2-stat-streak'),
+  statScore: $('p2-stat-score'),
+  filterBar: $('p2-filter-bar'),
+  title: $('p2-title'),
+  prompt: $('p2-prompt'),
+  svgWrap: $('p2-svg-wrap'),
+  btnSkip: $('btn-p2-skip'),
+  btnHelp: $('btn-p2-help'),
+  inputAns: $('p2-input-ans'),
+  unit: $('p2-unit'),
+  btnCheck: $('btn-p2-check'),
+  feedback: $('p2-feedback'),
+  fbTitle: $('p2-fb-title'),
+  fbDetail: $('p2-fb-detail'),
+  btnNext: $('btn-p2-next'),
+  helpBackdrop: $('p2-help-backdrop'),
+  btnHelpClose: $('btn-p2-help-close'),
+  helpTabs: $('p2-help-tabs'),
+  helpSvg: $('p2-help-svg'),
+  helpTitle: $('p2-help-title'),
+  helpRules: $('p2-help-rules'),
+};
+
+let activeCategory = 'all';
+let currentDrill = null;
+let solvedCurrent = false;
+let usedHelp = false;
+let streak = readStreak();
+let totalScore = readSharedScore();
+let activeHelpIdx = 0;
+
+function renderStats(pop = false) {
+  ui.statStreak.textContent = `🔥 Sequência: ${streak}`;
+  ui.statScore.textContent = `⭐ ${totalScore} pts`;
+  if (pop) {
+    ui.statStreak.classList.remove('is-pop');
+    void ui.statStreak.offsetWidth;
+    ui.statStreak.classList.add('is-pop');
+  }
+}
+
+function startDrill(withFlip = false) {
+  currentDrill = generatePlanimetryDrill(activeCategory);
+  solvedCurrent = false;
+  usedHelp = false;
+  if (withFlip) playPageFlipSound();
+
+  const numStr = String(currentDrill.number).padStart(2, '0');
+  ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
+  ui.prompt.textContent = currentDrill.prompt;
+  ui.svgWrap.innerHTML = currentDrill.svg;
+  ui.unit.textContent = currentDrill.unit;
+
+  ui.inputAns.value = '';
+  ui.inputAns.disabled = false;
+  ui.btnCheck.disabled = false;
+  ui.btnCheck.textContent = 'Corrigir';
+  ui.feedback.hidden = true;
+  ui.feedback.className = 'ex-feedback';
+  ui.inputAns.focus();
+}
+
+function parseSignedNumber(text) {
+  const cleaned = String(text || '')
+    .trim()
+    .replace(/−/g, '-')
+    .replace(/,/g, '.')
+    .replace(/\s+/g, '');
+  if (!cleaned) return null;
+  const val = Number(cleaned);
+  return Number.isFinite(val) ? val : null;
+}
+
+function checkAnswer() {
+  if (!currentDrill || solvedCurrent) return;
+  const val = parseSignedNumber(ui.inputAns.value);
+  ui.feedback.hidden = false;
+
+  if (val === null) {
+    ui.feedback.className = 'ex-feedback is-err';
+    ui.fbTitle.textContent = 'Digite um número válido (pode usar sinal negativo quando necessário).';
+    ui.fbDetail.textContent = '';
+    return;
+  }
+
+  const diff = Math.abs(val - currentDrill.answer);
+  const ok = currentDrill.tol === 0 ? diff < 1e-6 : diff <= currentDrill.tol;
+
+  if (ok) {
+    solvedCurrent = true;
+    ui.inputAns.disabled = true;
+    ui.btnCheck.disabled = true;
+    ui.btnCheck.textContent = 'Correto ✓';
+
+    const pts = usedHelp ? 5 : 15;
+    streak += 1;
+    saveStreak(streak);
+    totalScore = addSharedLocalScore(pts);
+    addBonusScore(pts);
+    renderStats(true);
+    playRewardSound();
+
+    const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
+    ui.feedback.className = 'ex-feedback is-ok';
+    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
+    ui.fbDetail.textContent = usedHelp
+      ? 'Acertou após consultar a folha de ajuda (+5 pts).'
+      : 'Acerto direto sem ajuda (+15 pts)!';
+    return;
+  }
+
+  streak = 0;
+  saveStreak(0);
+  renderStats(false);
+  ui.feedback.className = 'ex-feedback is-err';
+  ui.fbTitle.textContent = '✗ Não bateu.';
+  ui.fbDetail.textContent = currentDrill.isDecimal
+    ? 'Verifique o sinal (+/−), mantenha a calculadora em DEG (±0,1 m) ou abra "Preciso de ajuda?".'
+    : 'Revise o cálculo angular ou clique em "Preciso de ajuda?".';
+}
+
+// --- Modal de Ajuda Minimalista (5 abas secas) ---
+function renderHelpTab(idx) {
+  activeHelpIdx = idx;
+  const tab = PLANIMETRY_HELP_TABS[idx];
+  ui.helpTabs.querySelectorAll('.dr-help-tab').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.idx) === idx);
+  });
+  ui.helpSvg.innerHTML = tab.svg;
+  ui.helpTitle.textContent = tab.title;
+  ui.helpRules.innerHTML = tab.rules.map((r) => `<li>${r}</li>`).join('');
+}
+
+function openHelpModal() {
+  usedHelp = true;
+  playPageFlipSound();
+  const mapIdx = {
+    full_circle: 0, polygon_sum: 1, back_azimuth: 2,
+    bearing_az: 3, delta_xy: 4, coord_transport: 4,
+  };
+  renderHelpTab(mapIdx[currentDrill?.type] ?? activeHelpIdx);
+  ui.helpBackdrop.hidden = false;
+}
+
+function closeHelpModal() {
+  ui.helpBackdrop.hidden = true;
+}
+
+ui.helpTabs.innerHTML = PLANIMETRY_HELP_TABS
+  .map((t, i) => `<button type="button" class="dr-help-tab" data-idx="${i}">${t.tabLabel}</button>`)
+  .join('');
+ui.helpTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('.dr-help-tab[data-idx]');
+  if (btn) { playWriteSound(); renderHelpTab(Number(btn.dataset.idx)); }
+});
+
+ui.btnHelp.addEventListener('click', openHelpModal);
+ui.btnHelpClose.addEventListener('click', closeHelpModal);
+ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
+
+ui.filterBar.addEventListener('click', (e) => {
+  const btn = e.target.closest('.dr-filter-pill[data-cat]');
+  if (!btn) return;
+  activeCategory = btn.dataset.cat;
+  ui.filterBar.querySelectorAll('.dr-filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+  startDrill(true);
+});
+
+ui.btnSkip.addEventListener('click', () => startDrill(true));
+ui.btnNext.addEventListener('click', () => startDrill(true));
+ui.btnCheck.addEventListener('click', checkAnswer);
+ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+
+initDeskTools({
+  onSendToAnswer: (valStr) => {
+    if (!ui.inputAns.disabled) {
+      ui.inputAns.value = valStr;
+      ui.inputAns.focus();
+    }
+  },
+});
+
+renderStats(false);
+startDrill(false);

@@ -1,18 +1,19 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `f464430` — Backup antes de converter Revisão em Treino Rápido Minimalista)
+> Última atualização: 19/12/2026 (Último commit Git: `fa823ca` — Backup antes do Treino de Revisão da Fase 02 - Planimetria)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (225 linhas — Menu Principal: TopoLab 3D + Revisão Trig. + Escritório + Perfil/Ranking + botão ADM Pesquisa)
+├── index.html                    (226 linhas — Menu Principal: TopoLab 3D + Revisões F1/F2 + Escritório + Perfil/Ranking + ADM Pesquisa)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
 ├── fase1-revisao.html            (167 linhas — Fase 01: Treino Rápido de Trigonometria com TopoCalc FX, Bloco de Notas e Modal de Ajuda)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
+├── fase2-revisao.html            (167 linhas — Fase 02: Treino Rápido de Planimetria com TopoCalc FX, Bloco de Notas e Consulta Rápida)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
@@ -27,7 +28,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (223 linhas — 2 portais principais + trilha recolhível + atalho Revisão + botão Prática)
+│   ├── hub.css                   (225 linhas — 2 portais principais + trilha recolhível + atalhos Revisão F1/F2 + botão Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -83,10 +84,13 @@ Terreno interativo/
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (371 linhas)
     ├── fase2/
-    │   ├── planimetryApp.js      (274 linhas)
-    │   ├── planimetryCanvas.js   (248 linhas)
-    │   ├── planimetryDraw.js     (320 linhas)
-    │   └── planimetryMath.js     (168 linhas)
+    │   ├── planimetryApp.js           (274 linhas)
+    │   ├── planimetryCanvas.js        (248 linhas)
+    │   ├── planimetryDraw.js          (320 linhas)
+    │   ├── planimetryDrillGenerator.js (284 linhas)
+    │   ├── planimetryMath.js          (168 linhas)
+    │   ├── planimetryReviewApp.js     (230 linhas)
+    │   └── planimetryReviewData.js    (110 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
     ├── challenges.js             (181 linhas)
@@ -151,6 +155,9 @@ Terreno interativo/
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
 - `js/fase2/planimetryApp.js`: Controlador da Fase 02 (Marco `M₀`, formulário Azimute/Distância, caderneta clicável e box de fórmulas Transporte/Gauss).
+- `js/fase2/planimetryDrillGenerator.js`: Gerador procedural de exercícios de Planimetria (Volta 360° e replementar, Soma de vértices `Sᵢ`/`Sₑ` e ângulo faltante, Azimute/Contra-Azimute `±180°`, Rumo ↔ Azimute nos 4 quadrantes, projeções `ΔX`/`ΔY` com sinal e transporte de coordenadas) com croquis SVG + seta do Norte `N`.
+- `js/fase2/planimetryReviewData.js`: Folha de consulta rápida enxuta (5 abas secas: Volta 360°, Poligonais, Azimute/Contra, Quadrantes e Coordenadas) para o modal *"Preciso de ajuda?"*.
+- `js/fase2/planimetryReviewApp.js`: Controlador do Treino Rápido de Planimetria (`fase2-revisao.html`) com filtros de tema, entrada de valores negativos (`ΔX`/`ΔY`), `TopoCalc FX` + Bloco de Notas e pontuação reduzida (`+15` sem ajuda / `+5` com ajuda).
 - `js/terrain.js`: Modelo altimétrico 60×60 da Fase 03, presets, escultura, perfis `A-A'`/`B-B'`, volumes e rampa hipsométrica.
 - `js/marchingSquares.js`: Extração de isolinhas (curvas mestras encadeadas e intermediárias) sobre a matriz de altitudes.
 - `js/challenges.js`: Regras e avaliação em tempo real dos desafios didáticos da Fase 03 (Platô e Rampa).

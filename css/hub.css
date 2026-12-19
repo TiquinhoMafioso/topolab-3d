@@ -190,6 +190,8 @@ html, body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .phase-review-cta:hover { background: #fef3c7; border-color: #d97706; }
+.phase-review-cta.is-blue { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+.phase-review-cta.is-blue:hover { background: #dbeafe; border-color: #2563eb; }
 .phase-practice-wrap { display: flex; flex-direction: column; gap: 5px; }
 .phase-practice-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

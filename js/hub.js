@@ -12,7 +12,7 @@ import { F1_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson }
  */
 
 const PRACTICE_UNLOCK_TARGET = 10;
-const TOTAL_PHASES = 3;
+const TOTAL_PHASES = 4;
 
 export function isPracticeUnlocked() {
   return isAdminSession() || getPhase1SolvedCount() >= PRACTICE_UNLOCK_TARGET;
@@ -118,7 +118,7 @@ let phaseLocks = getCachedPhaseLocks();
 
 function renderPhaseLocks() {
   const isAdm = isAdminSession();
-  ['fase2', 'fase3'].forEach((id) => {
+  ['altimetria', 'fase2', 'fase3'].forEach((id) => {
     const card = document.querySelector(`.phase-card[data-phase="${id}"]`);
     if (!card) return;
     const locked = Boolean(phaseLocks[id]);
@@ -126,6 +126,7 @@ function renderPhaseLocks() {
     card.classList.toggle('is-phase-locked', blockCard);
 
     card.querySelectorAll(`[data-phase-link="${id}"]`).forEach((link) => {
+      if (link.classList.contains('is-wip')) return;
       if (!link.dataset.origLabel) link.dataset.origLabel = link.innerHTML;
       if (!link.dataset.origHref) link.dataset.origHref = link.getAttribute('href') || '';
       if (blockCard) {
@@ -205,7 +206,7 @@ function initHubPage() {
       phasesSec.hidden = !opening;
       toggleBtn.setAttribute('aria-expanded', String(opening));
       labCard?.classList.toggle('is-expanded', opening);
-      if (btnLbl) btnLbl.textContent = opening ? 'Ocultar Fases Didáticas' : 'Abrir Fases Didáticas (3 Fases)';
+      if (btnLbl) btnLbl.textContent = opening ? 'Ocultar Fases Didáticas' : 'Abrir Fases Didáticas (4 Fases)';
       if (btnArr) btnArr.textContent = opening ? '↑' : '↓';
       if (opening) phasesSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });

@@ -1,20 +1,20 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `e4adbfd` — Backup antes da chamada obrigatória de briefing no Walkie-Talkie)
+> Última atualização: 19/12/2026 (Último commit Git: `ac748a9` — Backup antes da reestruturação para 4 fases e prática plana na Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (220 linhas — Menu Principal: fundo cartográfico real + controle ADM F2/F3 + Perfil/Ranking)
+├── index.html                    (251 linhas — Menu Principal: 4 Fases didáticas + fundo cartográfico + controle ADM F2/F3/F4 + Perfil/Ranking)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (248 linhas — Fase 01: Ilhas 3D Bad North + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
+├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D em terreno plano + Biomas + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
 ├── fase1-revisao.html            (174 linhas — Fase 01: Treino Rápido aleatório + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
-├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
-├── fase2-revisao.html            (167 linhas — Fase 02: Treino Rápido aleatório + Desafios Senos/Cossenos após 10 acertos + Consulta 6 abas)
-├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
+├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
+├── fase2-revisao.html            (167 linhas — Fase 03 (visual): Treino Rápido aleatório + Desafios Senos/Cossenos após 10 acertos + Consulta 6 abas)
+├── fase3-planialtimetria.html    (618 linhas — Fase 04 (visual): Planialtimetria 3D; arquivo mantido sem renomear)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
@@ -28,7 +28,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (270 linhas — papel cartográfico #F3F2ED + máscara radial + controle ADM F2/F3)
+│   ├── hub.css                   (284 linhas — papel cartográfico #F3F2ED + grade responsiva 4/2/1 colunas + paleta violeta Fase 02 + controle ADM)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -38,7 +38,7 @@ Terreno interativo/
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (242 linhas)
+    ├── hub.js                    (243 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── supabaseClient.js         (394 linhas)
@@ -61,7 +61,7 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (398 linhas)
+    │   ├── practiceApp.js        (399 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePauseMenu.js  (261 linhas)
@@ -120,8 +120,8 @@ Terreno interativo/
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
-- `js/hub.js`: Menu Principal em 2 portais (trilha recolhível das 3 fases didáticas, persistência `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03 e resumo do escritório).
-- `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente as Fases 02 e 03 para alunos.
+- `js/hub.js`: Menu Principal em 2 portais com trilha recolhível de **4 Fases** (`0/4` exploradas: F1 Trigonometria, F2 Altimetria em construção, F3 Planimetria, F4 Planialtimetria), `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03/04 e resumo do escritório.
+- `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente F2 (`altimetria`), F3 (`fase2`) e F4 (`fase3`), preservando total compatibilidade com chaves legadas.
 - `js/topoBg.js`: Gerador cartográfico procedural em Canvas (`Marching Squares` + suavização Chaikin) que renderiza curvas de nível reais sem cruzamentos em verde-ardósia (mestras e intermediárias) com cotas de altitude discretas nas bordas do Menu Principal.
 - `js/userStorage.js`: Namespace isolado por usuário ativo (`::${userId}` ou `::guest` via `sessionStorage['topolab_active_uid_v1']`) para pontuações, sequências, desbloqueios e progresso do Hub, evitando qualquer empilhamento entre perfis no mesmo navegador.
 - `js/office/officeSprites.js`: Gerador procedural de texturas e sprites 2D pixel-art (`NearestFilter`) para a mesa de madeira, piso, monitores, placa personalizada do escritório, plantas, 3 colegas trabalhando e pedestres/carros na rua.
@@ -164,7 +164,7 @@ Terreno interativo/
 - `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` (paleta verde-ardósia TopoLab) com botão Continuar, toggle opcional de Pointer Lock (*Modo Câmera Livre*), Tela Cheia (`Fullscreen` + ícone `⛶` na Top Bar), slider de Sensibilidade da Câmera (`0.5×–2.0×`, salvo em `localStorage`), resumo de controles e `bindSceneCameraInput` (bloqueio de `contextmenu` + arraste com botão esquerdo/direito).
 - `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D, trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
-- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e gatilho de briefing obrigatório ao carregar/trocar mapa).
+- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (restrito ao terreno plano `flat` para trena horizontal fiel + troca de biomas, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` e gatilho de briefing obrigatório; terrenos elevados preservados em `practiceTerrains.js` para a Fase 02).
 - `js/fase1/walkieBriefings.js`: Banco de chamadas obrigatórias de Briefing de Missão (`pickMissionBriefing(terrainId)`) com 3 remetentes do escritório (Chefe, Cliente e Estagiário) e orientações sob medida para cada ilha (`flat`, `mid`, `below`, `above`).
 - `js/fase1/walkieDialogues.js`: Banco de diálogos bem-humorados de escritório real de topografia & arquitetura (chefe, arquiteta, clientes, estagiários, vizinhos intrometidos e família — 12 chamadas normais + 4 bravas/insistentes) com timbres vocais individuais e sorteio *shuffle bag* sem repetição.
 - `js/fase1/walkieTalkie.js`: Controlador e interface do Walkie-Talkie em campo: chamada obrigatória de briefing (`triggerMissionBriefing`, atraso de 5 s, ignora modo silencioso visualmente, sem botão `[X]`, sem expiração, limite de 2 toques curtos, bloqueio de `Esc` até escolher `[1]`/`[2]`) + temporizador inteligente (`55–85 s`) reiniciado após o briefing, chamadas insistentes após `2+` ignoradas e voz estilo *Animal Crossing*.
@@ -201,8 +201,8 @@ Terreno interativo/
 - **Fase 03 (`TerrainModel` & `BuildingLibrary`)**: `Float32Array(60 * 60)` (`120 × 120 m`, `[0, 42] m`), cortes `A-A'` (Oeste→Leste) e `B-B'` (Sul→Norte, `v: 1 → 0`), edificações com `supportMode`, `plateauMargin`, `slopeRatio` e `hasPlateau`.
 
 ## O que já está funcionando
-- **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha das 3 fases e **Escritório de Topografia (Modo Carreira)** bloqueado em *Manutenção / Em desenvolvimento*. No cartão da **Fase 01**, logo abaixo de *"Entrar na Fase 01"*, há o botão **"Começar Prática"** bloqueado (`0/10 exercícios`) que desbloqueia automaticamente ao concluir 10 exercícios na Fase 01, abrindo `fase1-pratica.html`.
-- **Prática de Campo 3D — Ilhas estilo Bad North (`fase1-pratica.html`)**: Totalmente desvinculada do escritório/carreira, com 4 ilhas em falésias escalonadas (*Plana*, *Dois Platôs*, *Acrópole*, *Mirante*) + 4 biomas nórdicos (*Falésia Branca*, *Charneca & Pinheiros*, *Ardósia em Camadas*, *Ilha do Norte*), árvores low-poly procedurais regeneradas aleatoriamente por mapa/bioma com copas generosas (2–3 árvores grandes à frente do prédio sem bloqueio total + colisão apenas no tronco), acesso restrito a degraus naturais de rocha, câmera livre com botão esquerdo/direito + Menu ESC (Tela Cheia, Pointer Lock e sensibilidade) e teodolito 3D detalhado.
+- **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha responsiva de **4 fases** (`0/4`: F01 Trigonometria & Teodolito, F02 Altimetria & Mira Falante em construção, F03 Planimetria & Marco, F04 Planialtimetria 3D) com bloqueios ADM independentes e **Escritório de Topografia (Modo Carreira)** em manutenção.
+- **Prática de Campo 3D — Fase 01 Terreno Plano (`fase1-pratica.html`)**: Focada no terreno plano (`flat`) para garantir medição de distância horizontal real com a trena física + 4 biomas nórdicos, árvores low-poly procedurais regeneradas aleatoriamente, Walkie-Talkie com Briefing obrigatório de missão, câmera livre + Menu ESC e teodolito 3D detalhado (os mapas elevados `mid`, `below`, `above` seguem preservados em `practiceTerrains.js` para a Fase 02 Altimetria).
 - **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + TopoLab 3D (Resolução Opcional: `fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e exercícios 100% aleatórios (4 situações zenitais + 7 estruturas variadas e botão *Pular*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho opcional **TopoLab 3D** (`fase1-teodolito.html`) agora segue a mesma estética limpa de folha de caderno espiral + croqui, exibindo apenas uma **caderneta lateral** para digitar `D`, `Z₁` e `Z₂` (ou `hᵢ`), detectando a situação automaticamente e apresentando o croqui resolvido + passo a passo matemático.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.

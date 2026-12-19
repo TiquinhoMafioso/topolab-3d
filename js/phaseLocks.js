@@ -2,24 +2,30 @@ import { getClient, getCurrentProfile, isAdminSession } from './supabaseClient.j
 
 /**
  * PhaseLocks — Controle administrativo para bloquear/liberar temporariamente
- * as Fases 02 e 03 para alunos, persistido na tabela `app_settings` do Supabase
- * (com espelho em localStorage como fallback).
+ * as Fases 02 (Altimetria), 03 (Planimetria) e 04 (Planialtimetria) para alunos,
+ * persistido na tabela `app_settings` do Supabase (espelho em localStorage).
+ * Mantém compatibilidade com chaves legadas (`fase2` = Planimetria, `fase3` = Planialtimetria).
  */
 
 const STORAGE_KEY = 'topolab_phase_locks_v1';
 const SETTING_ROW_KEY = 'phase_locks';
 
-const DEFAULT_LOCKS = { fase2: false, fase3: false };
+const LOCKABLE_PHASES = ['altimetria', 'fase2', 'fase3'];
+const DEFAULT_LOCKS = { altimetria: false, fase2: false, fase3: false };
+
+function normalizeLocks(raw) {
+  return {
+    altimetria: Boolean(raw?.altimetria),
+    fase2: Boolean(raw?.fase2),
+    fase3: Boolean(raw?.fase3),
+  };
+}
 
 export function getCachedPhaseLocks() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_LOCKS };
-    const parsed = JSON.parse(raw);
-    return {
-      fase2: Boolean(parsed?.fase2),
-      fase3: Boolean(parsed?.fase3),
-    };
+    return normalizeLocks(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_LOCKS };
   }
@@ -27,10 +33,7 @@ export function getCachedPhaseLocks() {
 
 function saveLocalLocks(locks) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      fase2: Boolean(locks.fase2),
-      fase3: Boolean(locks.fase3),
-    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeLocks(locks)));
   } catch { /* modo privado */ }
 }
 
@@ -46,10 +49,7 @@ export async function fetchPhaseLocks() {
       .maybeSingle();
 
     if (error || !data?.value) return local;
-    const synced = {
-      fase2: Boolean(data.value.fase2),
-      fase3: Boolean(data.value.fase3),
-    };
+    const synced = normalizeLocks(data.value);
     saveLocalLocks(synced);
     return synced;
   } catch {
@@ -58,7 +58,7 @@ export async function fetchPhaseLocks() {
 }
 
 export async function setPhaseLock(phaseId, locked) {
-  if (phaseId !== 'fase2' && phaseId !== 'fase3') {
+  if (!LOCKABLE_PHASES.includes(phaseId)) {
     return { ok: false, locks: getCachedPhaseLocks() };
   }
   const current = await fetchPhaseLocks();

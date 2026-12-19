@@ -43,7 +43,7 @@
       <span class="hero-kicker">ESCOLHA COMO DESEJA COMEÇAR</span>
       <h2>Laboratório Didático em Aula ou Prática Real de Campo</h2>
       <p>
-        Explore a teoria visualmente nas 3 fases interativas do TopoLab 3D ou gerencie seu próprio Escritório de Topografia executando levantamentos reais em 3ª pessoa.
+        Explore a teoria visualmente nas 4 fases interativas do TopoLab 3D ou gerencie seu próprio Escritório de Topografia executando levantamentos reais em 3ª pessoa.
       </p>
     </section>
 
@@ -58,18 +58,18 @@
         <h3>TopoLab 3D</h3>
         <p class="portal-desc">
           Ferramentas interativas para visualização teórica em aula: trigonometria no teodolito,
-          planimetria por azimute/Gauss e modelagem planialtimétrica 3D.
+          altimetria com mira falante, planimetria por azimute/Gauss e modelagem planialtimétrica 3D.
         </p>
         <div class="portal-meta-box">
           <div class="progress-meta">
-            <span id="hub-progress-label">Fases exploradas: 0/3</span>
+            <span id="hub-progress-label">Fases exploradas: 0/4</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" id="hub-progress-fill" style="width: 0%"></div>
           </div>
         </div>
         <button type="button" class="portal-cta cta-lab" id="btn-toggle-lab" aria-expanded="false" aria-controls="topolab-phases-section">
-          <span id="btn-toggle-lab-label">Abrir Fases Didáticas (3 Fases)</span>
+          <span id="btn-toggle-lab-label">Abrir Fases Didáticas (4 Fases)</span>
           <span aria-hidden="true" id="btn-toggle-lab-arrow">↓</span>
         </button>
       </article>
@@ -95,10 +95,10 @@
       </article>
     </section>
 
-    <!-- SEÇÃO RECOLHÍVEL DAS 3 FASES DIDÁTICAS DO TOPOLAB 3D -->
+    <!-- SEÇÃO RECOLHÍVEL DAS 4 FASES DIDÁTICAS DO TOPOLAB 3D -->
     <main class="trail-section" id="topolab-phases-section" aria-label="Fases didáticas do TopoLab 3D" hidden>
       <div class="trail-header">
-        <span>TRILHA DIDÁTICA · 3 FASES ANUAIS</span>
+        <span>TRILHA DIDÁTICA · 4 FASES DE TOPOGRAFIA</span>
       </div>
       <div class="trail-line" aria-hidden="true"></div>
 
@@ -124,11 +124,10 @@
           </div>
           <h3>Trigonometria &amp; Teodolito</h3>
           <p class="phase-desc">
-            Resolva croquis em folha de caderno com ângulos zenitais em 4 situações reais de terreno,
-            acumule sequência de acertos e consulte o simulador TopoLab 3D quando precisar.
+            Resolva croquis em folha de caderno com ângulos zenitais e pratique em campo 3D no terreno plano com teodolito e trena horizontal.
           </p>
           <div class="phase-tags">
-            <span>Croqui &amp; Zênite</span><span>4 Situações</span><span>Trigonometria</span>
+            <span>Croqui &amp; Zênite</span><span>Terreno Plano</span><span>Trena Horizontal</span>
           </div>
           <a href="fase1-exercicios.html" class="phase-cta" data-enter="fase1">Entrar na Fase 01 <span aria-hidden="true">→</span></a>
           <a href="fase1-revisao.html" class="phase-review-cta">📖 Revisão de Trigonometria <span aria-hidden="true">→</span></a>
@@ -142,11 +141,43 @@
           </div>
         </article>
 
-        <!-- FASE 02 -->
-        <article class="phase-card phase-blue" data-phase="fase2">
+        <!-- FASE 02 (NOVA: ALTIMETRIA & MIRA FALANTE) -->
+        <article class="phase-card phase-violet" data-phase="altimetria">
           <div class="phase-node" aria-hidden="true">02</div>
           <div class="card-top">
             <span class="phase-code">FASE 02</span>
+            <span class="phase-wip-badge">Em construção</span>
+            <span class="last-badge" data-last-badge="altimetria" hidden>Última visitada</span>
+            <span class="visited-dot" data-visited-dot="altimetria" hidden title="Fase explorada">✓</span>
+          </div>
+          <div class="phase-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M8 50 L28 50 L36 38 L56 38" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="44" y="10" width="7" height="28" rx="1.5" fill="#ffffff" stroke="#6d28d9" stroke-width="2"/>
+              <path d="M44 16 H51 M44 22 H51 M44 28 H51 M44 33 H51" stroke="#dc2626" stroke-width="2"/>
+              <path d="M16 42 L44 18 M16 42 L44 25 M16 42 L44 32" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="3 2.5"/>
+              <path d="M16 42 L12 52 M16 42 L16 52 M16 42 L20 52" stroke="#334155" stroke-width="1.9" stroke-linecap="round"/>
+              <rect x="12.5" y="38" width="7" height="5" rx="1.2" fill="#0f172a"/>
+            </svg>
+          </div>
+          <h3>Altimetria &amp; Mira Falante</h3>
+          <p class="phase-desc">
+            Levantamento em terrenos com desnível usando mira falante, taqueometria (FS, FM, FI) para distância horizontal e nivelamento geométrico.
+          </p>
+          <div class="phase-tags">
+            <span>Mira Falante</span><span>FS / FM / FI</span><span>Taqueometria</span><span>Desnível</span>
+          </div>
+          <a href="altimetria-pratica.html" class="phase-cta is-wip" data-enter="altimetria" data-phase-link="altimetria" aria-disabled="true" tabindex="-1">🚧 Em construção</a>
+          <div class="adm-lock-bar" data-adm-lock-bar="altimetria" hidden>
+            <button type="button" class="adm-lock-btn" data-toggle-lock="altimetria">🔓 Liberada p/ alunos · Bloquear</button>
+          </div>
+        </article>
+
+        <!-- FASE 03 (PLANIMETRIA & MARCO — mantém arquivos fase2-*.html) -->
+        <article class="phase-card phase-blue" data-phase="fase2">
+          <div class="phase-node" aria-hidden="true">03</div>
+          <div class="card-top">
+            <span class="phase-code">FASE 03</span>
             <span class="last-badge" data-last-badge="fase2" hidden>Última visitada</span>
             <span class="visited-dot" data-visited-dot="fase2" hidden title="Fase explorada">✓</span>
           </div>
@@ -169,18 +200,18 @@
           <div class="phase-tags">
             <span>Marco M₀</span><span>Azimute</span><span>Coordenadas</span><span>Área</span>
           </div>
-          <a href="fase2-planimetria.html" class="phase-cta" data-enter="fase2" data-phase-link="fase2">Entrar na Fase 02 <span aria-hidden="true">→</span></a>
+          <a href="fase2-planimetria.html" class="phase-cta" data-enter="fase2" data-phase-link="fase2">Entrar na Fase 03 <span aria-hidden="true">→</span></a>
           <a href="fase2-revisao.html" class="phase-review-cta is-blue" data-phase-link="fase2">📖 Revisão de Planimetria <span aria-hidden="true">→</span></a>
           <div class="adm-lock-bar" data-adm-lock-bar="fase2" hidden>
             <button type="button" class="adm-lock-btn" data-toggle-lock="fase2">🔓 Liberada p/ alunos · Bloquear</button>
           </div>
         </article>
 
-        <!-- FASE 03 -->
+        <!-- FASE 04 (PLANIALTIMETRIA 3D — mantém fase3-planialtimetria.html) -->
         <article class="phase-card phase-emerald" data-phase="fase3">
-          <div class="phase-node" aria-hidden="true">03</div>
+          <div class="phase-node" aria-hidden="true">04</div>
           <div class="card-top">
-            <span class="phase-code">FASE 03</span>
+            <span class="phase-code">FASE 04</span>
             <span class="last-badge" data-last-badge="fase3" hidden>Última visitada</span>
             <span class="visited-dot" data-visited-dot="fase3" hidden title="Fase explorada">✓</span>
           </div>
@@ -200,7 +231,7 @@
           <div class="phase-tags">
             <span>Curvas de Nível</span><span>Cortes A-A'/B-B'</span><span>Terraplenagem</span><span>Edificações</span>
           </div>
-          <a href="fase3-planialtimetria.html" class="phase-cta" data-enter="fase3" data-phase-link="fase3">Entrar na Fase 03 <span aria-hidden="true">→</span></a>
+          <a href="fase3-planialtimetria.html" class="phase-cta" data-enter="fase3" data-phase-link="fase3">Entrar na Fase 04 <span aria-hidden="true">→</span></a>
           <div class="adm-lock-bar" data-adm-lock-bar="fase3" hidden>
             <button type="button" class="adm-lock-btn" data-toggle-lock="fase3">🔓 Liberada p/ alunos · Bloquear</button>
           </div>

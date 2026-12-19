@@ -11,8 +11,8 @@ import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../
 
 /**
  * PracticeApp — Controlador independente da Prática de Campo 3D (Fase 01) em `fase1-pratica.html`.
- * Totalmente desvinculado do Escritório/Carreira, com 4 relevos reais (Plano, Encosta & Lago,
- * Vale & Morro e Mirante Alto) espelhando as situações dos exercícios de croqui.
+ * Restrito ao terreno plano (`flat`) para garantir medição real de distância horizontal na trena;
+ * os terrenos elevados (`mid`, `below`, `above`) ficam preservados em `practiceTerrains.js` para a Fase 02 (Altimetria).
  */
 
 function formatDMS(deg) {
@@ -156,8 +156,9 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     }
   }
 
-  function startNewScenario(kind = null, biomeId = null) {
-    st.scenario = createPracticeScenario(kind === 'random' ? null : kind, biomeId);
+  function startNewScenario(kind = 'flat', biomeId = null) {
+    const resolvedKind = standalonePractice ? 'flat' : (kind === 'random' ? null : kind);
+    st.scenario = createPracticeScenario(resolvedKind, biomeId);
     st.targetH = st.scenario.targetH;
     st.leveled = false;
     st.tapeMenuOpen = false;
@@ -237,7 +238,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       logResearchAttempt(report);
       if (report.isApproved) saveProgressAndScore({ unlockedLevel: 1, errorMeters: report.errorM });
     },
-    onNewBuilding: () => startNewScenario('random'),
+    onNewBuilding: () => startNewScenario('flat'),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => {
       if (isOpen) { scene.releasePointerLock(); scene.keys.clear(); scene.triggerPlayerAction('write', 0.85); }
@@ -253,7 +254,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     btnCycleBiome.addEventListener('click', () => {
       const curIdx = BIOME_IDS.indexOf(st.scenario?.biome?.id || 'chalk');
       const nextBiome = BIOME_IDS[(curIdx + 1) % BIOME_IDS.length];
-      startNewScenario(st.scenario?.id || 'mid', nextBiome);
+      startNewScenario(standalonePractice ? 'flat' : (st.scenario?.id || 'flat'), nextBiome);
     });
   }
 
@@ -392,7 +393,7 @@ if (document.getElementById('pr-standalone-root')) {
       window.location.replace('fase1-exercicios.html');
     } else {
       const app = createPracticeApp({ standalonePractice: true });
-      app?.enterWithScenario('random');
+      app?.enterWithScenario('flat');
     }
   })();
 }

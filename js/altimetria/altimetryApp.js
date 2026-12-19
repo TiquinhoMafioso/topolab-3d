@@ -70,6 +70,11 @@ function initAltimetryApp() {
     btnJotOcular: $('btn-pr-jot-ocular'),
     hairFs: $('alt-hair-fs'),
     hairFi: $('alt-hair-fi'),
+    internBubble: $('alt-intern-bubble'),
+    btnShout: $('btn-alt-shout'),
+    btnInternMira: $('btn-intern-mira'),
+    btnInternLevel: $('btn-intern-level'),
+    internBar: $('alt-intern-bar'),
   };
 
   const st = {
@@ -110,22 +115,20 @@ function initAltimetryApp() {
   function renderPrompts() {
     if (!scene) return;
     if (scene.mode === 'level') {
-      ui.promptsBar.innerHTML = '';
-      ui.equipBar.hidden = true;
+      ui.promptsBar.innerHTML = ''; ui.equipBar.hidden = true; ui.internBar.hidden = true;
       return;
     }
     if (scene.mode === 'ocular') {
-      ui.equipBar.hidden = true;
+      ui.equipBar.hidden = true; ui.internBar.hidden = true;
       ui.controlsHint.textContent = scene.equipment === 'level'
-        ? 'Arrastar / A-D: Girar 360° (Z=90° travado) | Shift: Fino | Scroll: Zoom 12× | C: Caderneta | Esc: Sair'
-        : 'Arrastar / WASD: Mirar | Shift: Fino | Scroll: Zoom 12× | F: Anotar Z | C: Caderneta | Esc: Sair';
-      ui.promptsBar.innerHTML =
-        '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
+        ? 'Arrastar / A-D: Girar 360° (Z=90°) | Scroll: Zoom 12× | G: Gritar | C: Caderneta | Esc: Sair'
+        : 'Arrastar / WASD: Mirar | Scroll: Zoom 12× | F: Anotar | G: Gritar | C: Caderneta | Esc: Sair';
+      ui.promptsBar.innerHTML = '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
       return;
     }
-
-    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Arrastar Mouse: Câmera | M: Mira Falante | C: Caderneta | ESC: Menu';
+    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Q: Estagiário Mira | N: Nivelar | M: Mira | C: Caderneta | ESC: Menu';
     ui.equipBar.hidden = Boolean(scene.station) && !st.nearTripod;
+    ui.internBar.hidden = false;
 
     const parts = [];
     if (!scene.station) {
@@ -226,6 +229,24 @@ function initAltimetryApp() {
     onPointerLockEsc: () => {
       if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
     },
+    onToast: showToast,
+    onInternLeveled: () => { st.leveled = true; renderPrompts(); showToast('Estagiário nivelou o equipamento! Bolha centralizada.'); },
+    onInternPrank: (prank) => {
+      if (!ui.btnShout) return;
+      ui.btnShout.hidden = !prank;
+      ui.btnShout.classList.toggle('is-urgent', Boolean(prank));
+    },
+    onInternBubble: (pos, txt, isOcular) => {
+      if (!ui.internBubble) return;
+      if (!txt || (!pos && !isOcular)) { ui.internBubble.hidden = true; return; }
+      ui.internBubble.hidden = false;
+      ui.internBubble.textContent = `🎒 ${txt}`;
+      ui.internBubble.classList.toggle('is-ocular-pos', isOcular);
+      if (!isOcular && pos) {
+        ui.internBubble.style.left = `${Math.max(70, Math.min(shell.clientWidth - 70, pos.x))}px`;
+        ui.internBubble.style.top = `${Math.max(54, Math.min(shell.clientHeight - 80, pos.y))}px`;
+      }
+    },
   });
 
   pauseMenu = createPracticePauseMenu({ container: shell, topFullscreenBtn: $('btn-pr-fullscreen'), scene });
@@ -291,6 +312,9 @@ function initAltimetryApp() {
   });
   ui.sliderZoom.addEventListener('input', (e) => scene.setOcularZoom(Number(e.target.value)));
   ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));
+  ui.btnShout?.addEventListener('click', () => scene.shoutAtIntern());
+  ui.btnInternMira?.addEventListener('click', () => scene.commandInternHoldMira());
+  ui.btnInternLevel?.addEventListener('click', () => scene.commandInternLevel(st.leveled));
   ui.btnJotOcular.addEventListener('click', () => {
     if (scene.mode === 'ocular') notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz, scene.equipment);
   });
@@ -327,11 +351,14 @@ function initAltimetryApp() {
     }
     if (scene.mode === 'ocular') {
       if (k === 'e') handleAction('exit-ocular');
+      else if (k === 'g') { e.preventDefault(); scene.shoutAtIntern(); }
       else if (k === '+' || k === '=') scene.setOcularZoom(scene.zoom + 0.8);
       else if (k === '-') scene.setOcularZoom(scene.zoom - 0.8);
       return;
     }
-    if (k === 'm') handleAction('mira');
+    if (k === 'q') scene.commandInternHoldMira();
+    else if (k === 'n') scene.commandInternLevel(st.leveled);
+    else if (k === 'm') handleAction('mira');
     else if (k === 'e') {
       if (!scene.station) handleAction('install');
       else if (st.nearTripod) handleAction(st.leveled ? 'ocular' : 'level');

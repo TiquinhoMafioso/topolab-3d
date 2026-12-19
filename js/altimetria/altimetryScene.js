@@ -5,6 +5,7 @@ import { createPracticeScenario, buildScenarioEnvironment } from '../fase1/pract
 import { PracticePlayer } from '../fase1/practicePlayer.js';
 import { bindSceneCameraInput } from '../fase1/practicePauseMenu.js';
 import { createMiraRod3D, createLevelingStakes, buildOpticalLevelHead } from './miraRod3d.js';
+import { InternAI } from './internAi.js';
 
 /**
  * AltimetryScene — Cena 3D da Fase 02 (Altimetria & Mira Falante) nos 3 mapas elevados,
@@ -50,6 +51,11 @@ export class AltimetryScene {
     this.mira = createMiraRod3D(this.scene, this.renderer.capabilities.getMaxAnisotropy());
     this.stakes = createLevelingStakes(this.scene);
     this.player = new PracticePlayer(this.scene);
+    this.intern = new InternAI(this.scene, {
+      onToast: (msg) => this.callbacks.onToast?.(msg),
+      onPrankChange: (p) => this.callbacks.onInternPrank?.(p),
+      onAutoLeveled: () => this.callbacks.onInternLeveled?.(),
+    });
 
     bindSceneCameraInput(this);
     this._ro = new ResizeObserver(() => this.resize());
@@ -128,6 +134,7 @@ export class AltimetryScene {
 
     const sx = scenario.spawn.x, sz = scenario.spawn.z, sy = scenario.getGroundY(sx, sz);
     this.player.reset(sx, sz, sy); this.player.setVisible(true);
+    this.intern.resetNearSpawn(scenario);
     this.camYaw = -Math.PI / 2; this.camPitch = 0.42; this.camDist = 11.5;
     this.camPos.set(sx - 10.5, sy + 6.5, sz); this.camLook.set(sx, sy + 1.6, sz);
     this.camera.fov = 44; this.camera.updateProjectionMatrix();
@@ -205,30 +212,40 @@ export class AltimetryScene {
 
   setInstrumentHeight(hi) { this.hi = hi; if (this.station) this._updateInstrumentPose(); }
 
-  /** Posiciona/move a Mira Falante na frente do jogador (snap nas Estacas A/B ou fachada). */
-  placeMiraAtPlayer() {
-    if (!this.player.isGrounded) return { ok: false, reason: 'Aterrisse no solo para fincar a Mira Falante.' };
+  _resolveMiraTarget() {
     let tx = this.player.x + Math.sin(this.player.facingYaw) * 0.9;
     let tz = this.player.z + Math.cos(this.player.facingYaw) * 0.9;
     let ty = this.scenario.getGroundY(tx, tz);
     if (ty < 0.45) { tx = this.player.x; tz = this.player.z; ty = this.player.y; }
-
     let snappedTo = null;
     if (this.mission?.stakes) {
       const { a, b } = this.mission.stakes;
-      if (Math.hypot(this.player.x - a.x, this.player.z - a.z) < 2.1) {
-        tx = a.x; ty = a.y; tz = a.z; snappedTo = 'Estaca A (100,00 m)';
-      } else if (Math.hypot(this.player.x - b.x, this.player.z - b.z) < 2.1) {
-        tx = b.x; ty = b.y; tz = b.z; snappedTo = 'Estaca B';
-      }
+      if (Math.hypot(this.player.x - a.x, this.player.z - a.z) < 2.1) { tx = a.x; ty = a.y; tz = a.z; snappedTo = 'Estaca A (100,00 m)'; }
+      else if (Math.hypot(this.player.x - b.x, this.player.z - b.z) < 2.1) { tx = b.x; ty = b.y; tz = b.z; snappedTo = 'Estaca B'; }
     } else if (tx > -1.8 && tx < 0.8 && Math.abs(tz) <= 4.0) {
       tx = -0.6; ty = this.scenario.getGroundY(tx, tz); snappedTo = 'base da fachada';
     }
-
-    this.mira.placeAt(tx, ty, tz, this.station || { x: this.player.x, z: this.player.z });
-    this.player.triggerAction('install', 0.55);
-    return { ok: true, snappedTo, pos: { x: tx, y: ty, z: tz } };
+    return { pos: { x: tx, y: ty, z: tz }, snappedTo };
   }
+
+  /** Posiciona/move a Mira Falante na frente do jogador (snap nas Estacas A/B ou fachada). */
+  placeMiraAtPlayer() {
+    if (!this.player.isGrounded) return { ok: false, reason: 'Aterrisse no solo para fincar a Mira Falante.' };
+    const { pos, snappedTo } = this._resolveMiraTarget();
+    this.intern.releaseFromMira();
+    this.mira.setTilt(0, 0);
+    this.mira.placeAt(pos.x, pos.y, pos.z, this.station || { x: this.player.x, z: this.player.z });
+    this.player.triggerAction('install', 0.55);
+    return { ok: true, snappedTo, pos };
+  }
+
+  commandInternHoldMira() {
+    const { pos, snappedTo } = this._resolveMiraTarget();
+    this.intern.commandHoldMira(pos, snappedTo);
+    return snappedTo;
+  }
+  commandInternLevel(isAlreadyLeveled) { return this.intern.commandLevelTripod(this.station, isAlreadyLeveled); }
+  shoutAtIntern() { return this.intern.shoutAtIntern(this.mira, this.station); }
 
   isNearTripod() {
     return Boolean(this.station) && Math.hypot(this.player.x - this.station.x, this.player.z - this.station.z) <= 3.1;
@@ -361,6 +378,13 @@ export class AltimetryScene {
       if (this.keys.has('arrowright') || this.keys.has('d')) dHz += spd * dt;
       if (dHz || dZ) this.nudgeOcular(dHz, dZ);
     }
+
+    this.intern.update(dt, {
+      mode: this.mode, scenario: this.scenario, obstacles: this.obstacles,
+      player: this.player, station: this.station, hi: this.hi, mira: this.mira,
+    });
+    const bPos = this.intern.getBubbleScreenPos(this.camera, this.mountEl.clientWidth, this.mountEl.clientHeight);
+    this.callbacks.onInternBubble?.(bPos, this.intern.bubbleText, this.mode === 'ocular');
 
     if (this.envUpdate) this.envUpdate(now / 1000);
     this.renderer.render(this.scene, this.camera);

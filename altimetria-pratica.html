@@ -56,13 +56,20 @@
       </div>
 
       <div class="pr-toast" id="pr-toast" hidden></div>
+      <div class="alt-intern-bubble" id="alt-intern-bubble" hidden></div>
 
-      <!-- HUD INFERIOR: SELETOR DE EQUIPAMENTO + PROMPTS CONTEXTUAIS -->
+      <!-- HUD INFERIOR: EQUIPAMENTO + COMANDOS DO ESTAGIÁRIO + PROMPTS -->
       <div class="pr-bottom-center">
-        <div class="alt-equip-bar" id="alt-equip-bar" role="group" aria-label="Escolher equipamento do tripé">
-          <span class="alt-equip-lbl">Aparelho:</span>
-          <button type="button" class="alt-equip-btn active" data-equip="theodolite">📐 Teodolito</button>
-          <button type="button" class="alt-equip-btn" data-equip="level">🔭 Nível Óptico</button>
+        <div class="alt-hud-row">
+          <div class="alt-equip-bar" id="alt-equip-bar" role="group" aria-label="Escolher equipamento do tripé">
+            <span class="alt-equip-lbl">Aparelho:</span>
+            <button type="button" class="alt-equip-btn active" data-equip="theodolite">📐 Teodolito</button>
+            <button type="button" class="alt-equip-btn" data-equip="level">🔭 Nível Óptico</button>
+          </div>
+          <div class="alt-intern-bar" id="alt-intern-bar" role="group" aria-label="Comandos para o Estagiário">
+            <button type="button" class="alt-intern-btn" id="btn-intern-mira" title="Chamar o estagiário para segurar a Mira aqui"><kbd>Q</kbd> Estagiário: Mira</button>
+            <button type="button" class="alt-intern-btn" id="btn-intern-level" title="Mandar o estagiário nivelar o equipamento"><kbd>N</kbd> Estagiário: Nivelar</button>
+          </div>
         </div>
         <div class="pr-prompts-bar" id="pr-prompts-bar"></div>
       </div>
@@ -130,6 +137,10 @@
           </div>
           <button type="button" class="pr-btn" id="btn-pr-exit-ocular">Sair da Ocular (E / Esc)</button>
         </div>
+
+        <button type="button" class="alt-shout-btn" id="btn-alt-shout" hidden>
+          📢 <kbd>G</kbd> Gritar para o estagiário!
+        </button>
       </div>
 
       <!-- CADERNO ESPIRAL PAUTADO MANUSCRITO (FASE 02 — ALTIMETRIA) -->

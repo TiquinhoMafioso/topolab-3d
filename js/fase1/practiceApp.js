@@ -127,6 +127,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       leveling.start();
       renderPrompts();
     } else if (act === 'ocular') {
+      const check = scene.isStationValid();
+      if (!check.valid) { showToast(check.reason); return; }
       st.tapeMenuOpen = false;
       scene.setTapeMode('none');
       scene.setMode('ocular');
@@ -174,7 +176,9 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (scenTitleEl) scenTitleEl.textContent = `Prática de Campo | ${st.scenario.title}`;
     scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
     renderPrompts();
-    showToast(`Cenário: ${st.scenario.title} — caminhe com WASD e pressione [E] para instalar o tripé.`);
+    showToast(st.scenario.validStationZone
+      ? `${st.scenario.title}: Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas.`
+      : `Cenário: ${st.scenario.title} — caminhe com WASD e pressione [E] para instalar o tripé.`);
   }
 
   scene = new PracticeScene($('practice-3d-mount'), {
@@ -280,8 +284,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));
 
   const jotLive = () => {
-    if (scene.mode === 'ocular') notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
-    else if (st.liveTape) {
+    if (scene.mode === 'ocular') {
+      const check = scene.isStationValid();
+      if (!check.valid) { showToast(check.reason); return; }
+      notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
+    } else if (st.liveTape) {
       notebook.addTapeNote(st.liveTape);
       scene.triggerPlayerAction('write', 0.9);
     }

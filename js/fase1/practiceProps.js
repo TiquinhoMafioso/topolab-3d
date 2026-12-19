@@ -291,8 +291,8 @@ export function buildPracticeTheodolite(scene) {
 
 export function buildPracticeMarkersAndTapes(scene) {
   const hoverRing = addMesh(
-    scene, new THREE.RingGeometry(0.55, 0.85, 24),
-    new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide }), 0, 0.14, 0
+    scene, new THREE.RingGeometry(0.46, 0.72, 28),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), 0, 0.14, 0
   );
   hoverRing.rotation.x = -Math.PI / 2;
   hoverRing.visible = false;
@@ -311,4 +311,32 @@ export function buildPracticeMarkersAndTapes(scene) {
   tapeDMesh.visible = false;
 
   return { hoverRing, previewSight, tapeHiMesh, tapeDMesh };
+}
+
+/** Calcula o ponto alvo à frente do personagem (com fallback nos pés junto à borda) e valida a zona. */
+export function resolveTripodPlacement(player, scenario, obstacles = []) {
+  const fx = player.x + Math.sin(player.facingYaw) * 0.95;
+  const fz = player.z + Math.cos(player.facingYaw) * 0.95;
+  const fy = scenario.getGroundY(fx, fz);
+  const py = scenario.getGroundY(player.x, player.z);
+  const useFront = fy > 0.4 && Math.abs(fy - py) <= 0.25;
+  const x = useFront ? fx : player.x;
+  const z = useFront ? fz : player.z;
+  const y = useFront ? fy : py;
+
+  const blockedByObs = obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < (o.r || 1.4) + 0.55);
+  if (blockedByObs) return { x, y, z, valid: false, reason: 'Há um obstáculo neste ponto. Desloque-se um pouco para armar o tripé.' };
+  const zoneCheck = scenario.isPointInValidStationZone ? scenario.isPointInValidStationZone(x, z, y) : { valid: true, reason: '' };
+  return { x, y, z, valid: zoneCheck.valid, reason: zoneCheck.reason };
+}
+
+/** Atualiza posição, cor (verde = válido / vermelho = bloqueado) e pulso discreto do anel no chão. */
+export function updatePlacementRing(hoverRing, placement, visible, tSec) {
+  if (!hoverRing) return;
+  hoverRing.visible = Boolean(visible && placement && placement.y > 0.35);
+  if (!hoverRing.visible) return;
+  hoverRing.position.set(placement.x, placement.y + 0.06, placement.z);
+  hoverRing.material.color.setHex(placement.valid ? 0x22c55e : 0xef4444);
+  const pulse = 1 + Math.sin(tSec * 4.5) * 0.055;
+  hoverRing.scale.set(pulse, pulse, 1);
 }

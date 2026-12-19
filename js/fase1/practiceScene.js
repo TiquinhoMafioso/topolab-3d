@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildBadNorthTarget } from './islandBiomes.js';
-import { buildPracticeTheodolite, buildPracticeMarkersAndTapes } from './practiceProps.js';
+import { buildPracticeTheodolite, buildPracticeMarkersAndTapes, resolveTripodPlacement, updatePlacementRing } from './practiceProps.js';
 import { createPracticeScenario, buildScenarioEnvironment } from './practiceTerrains.js';
 import { PracticePlayer } from './practicePlayer.js';
 
@@ -48,10 +48,8 @@ export class PracticeScene {
     this.scene.background = new THREE.Color(this.scenario.biome.fogHex);
     this.scene.fog = new THREE.Fog(this.scenario.biome.fogHex, 44, 138);
 
-    const w = this.mountEl.clientWidth || 800;
-    const h = this.mountEl.clientHeight || 500;
+    const w = this.mountEl.clientWidth || 800, h = this.mountEl.clientHeight || 500;
     this.camera = new THREE.PerspectiveCamera(44, w / h, 0.25, 280);
-
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
@@ -60,14 +58,9 @@ export class PracticeScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.mountEl.appendChild(this.renderer.domElement);
-
-    // Iluminação difusa suave e luminosa estilo diorama Bad North
     this.scene.add(new THREE.HemisphereLight(0xf2f7f7, 0x8a9999, 1.15));
     const sun = new THREE.DirectionalLight(0xfffaf0, 1.25);
-    sun.position.set(-42, 68, 44);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.bias = -0.0005;
+    sun.position.set(-42, 68, 44); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005;
     Object.assign(sun.shadow.camera, { near: 10, far: 190, left: -70, right: 35, top: 60, bottom: -30 });
     this.scene.add(sun);
   }
@@ -99,18 +92,13 @@ export class PracticeScene {
     buildBadNorthTarget(this.buildingGroup, scenario.biome, scenario.targetH);
     this.buildingGroup.position.set(0, scenario.buildingBaseY, 0);
 
-    const sx = scenario.spawn.x;
-    const sz = scenario.spawn.z;
-    const sy = scenario.getGroundY(sx, sz);
+    const sx = scenario.spawn.x, sz = scenario.spawn.z, sy = scenario.getGroundY(sx, sz);
     this.player.reset(sx, sz, sy);
     this.player.setVisible(true);
-    this.camYaw = -Math.PI / 2;
-    this.camPitch = 0.42;
-    this.camDist = 11.5;
+    this.camYaw = -Math.PI / 2; this.camPitch = 0.42; this.camDist = 11.5;
     this.camPos.set(sx - 10.5, sy + 6.5, sz);
     this.camLook.set(sx, sy + 1.6, sz);
-    this.camera.fov = 44;
-    this.camera.updateProjectionMatrix();
+    this.camera.fov = 44; this.camera.updateProjectionMatrix();
     this._emitProximity(true);
   }
 
@@ -121,12 +109,13 @@ export class PracticeScene {
   }
 
   setMode(mode) {
+    if (mode === 'ocular' && (!this.station || !this.isStationValid().valid)) return;
     this.mode = mode;
     this.keys.clear();
     if (mode === 'ocular' && this.station) {
       this.player.setVisible(false);
       this.theo.group.visible = false;
-      this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
+      this.hoverRing.visible = this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
       this._applyOcularCamera();
       this.renderer.domElement.style.cursor = 'grab';
       return;
@@ -146,24 +135,30 @@ export class PracticeScene {
   requestJump() { if (this.mode === 'walk') this.player.requestJump(); }
   triggerPlayerAction(name, dur) { this.player.triggerAction(name, dur); }
 
+  isStationValid() {
+    if (!this.station) return { valid: false, reason: 'Monte o tripé antes de operar o teodolito.' };
+    return this.scenario.isPointInValidStationZone
+      ? this.scenario.isPointInValidStationZone(this.station.x, this.station.z, this.station.y)
+      : { valid: true, reason: '' };
+  }
+
   installTripodAtPlayer() {
     if (!this.player.isGrounded) return { ok: false, reason: 'Aterrisse no solo antes de montar o tripé.' };
-    const x = this.player.x;
-    const z = this.player.z;
-    if (x > 16 || x < -56 || Math.abs(z) > 21) {
-      return { ok: false, reason: 'Aproxime-se um pouco mais para dentro da área de medição para abrir o tripé.' };
-    }
-    const y = this.scenario.getGroundY(x, z);
+    const place = resolveTripodPlacement(this.player, this.scenario, this.obstacles);
+    if (!place.valid) return { ok: false, reason: place.reason };
+    const { x, y, z } = place;
     this.station = { x, y, z };
     this.hi = Math.round((1.35 + Math.random() * 0.27) * 100) / 100;
     this._updateTheodolitePose();
     this.theo.group.visible = true;
-    const offsets = [[-1.15, 0], [1.15, 0], [0, 1.15], [0, -1.15]];
-    for (const [ox, oz] of offsets) {
-      if (this.scenario.canStepTo(x, z, x + ox, z + oz)) { this.player.x = x + ox; this.player.z = z + oz; break; }
+    this.hoverRing.visible = false;
+    if (Math.hypot(this.player.x - x, this.player.z - z) < 0.7) {
+      for (const [ox, oz] of [[-1.15, 0], [1.15, 0], [0, 1.15], [0, -1.15]]) {
+        if (this.scenario.canStepTo(x, z, x + ox, z + oz)) { this.player.x = x + ox; this.player.z = z + oz; break; }
+      }
+      this.player.y = this.scenario.getGroundY(this.player.x, this.player.z);
+      this.player.group.position.set(this.player.x, this.player.y, this.player.z);
     }
-    this.player.y = this.scenario.getGroundY(this.player.x, this.player.z);
-    this.player.group.position.set(this.player.x, this.player.y, this.player.z);
     this.player.facingYaw = Math.atan2(x - this.player.x, z - this.player.z);
     this.player.triggerAction('install', 0.9);
     this._emitProximity(true);
@@ -363,6 +358,8 @@ export class PracticeScene {
       );
       this._emitProximity(false);
       if (this.tapeMode !== 'none') this._updateTapes();
+      const placement = !this.station ? resolveTripodPlacement(this.player, this.scenario, this.obstacles) : null;
+      updatePlacementRing(this.hoverRing, placement, !this.station && this.player.isGrounded, now / 1000);
 
       // Câmera em 3ª pessoa livre (olha para cima sem enterrar no chão e acompanha o relevo)
       const horiz = Math.cos(this.camPitch) * this.camDist;

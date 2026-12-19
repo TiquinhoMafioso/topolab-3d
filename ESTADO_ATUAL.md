@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `4ae9071` — Backup antes de adicionar Conversões Sexagesimal e Unidades na Fase 01)
+> Última atualização: 19/12/2026 (Último commit Git: `01f19c3` — Backup antes de restringir posicionamento do tripé ao platô superior)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -61,13 +61,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (389 linhas)
+    │   ├── practiceApp.js        (396 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePlayer.js     (226 linhas)
-    │   ├── practiceProps.js      (314 linhas)
-    │   ├── practiceScene.js      (395 linhas)
-    │   ├── practiceTerrains.js   (315 linhas)
+    │   ├── practiceProps.js      (342 linhas)
+    │   ├── practiceScene.js      (392 linhas)
+    │   ├── practiceTerrains.js   (339 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── sciCalc.js            (186 linhas)
@@ -152,10 +152,10 @@ Terreno interativo/
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.
 - `js/fase1/islandMeshBuilder.js`: Construtor geométrico esculpido estilo *Bad North*: paredes de falésia levemente afuniladas (base mais larga que o topo) com UV contínuo em `world-Y` (alinhando o estrato rochoso escuro entre paredões, esporões e rampas), beiral claro emoldurando o topo gramado, rampas tangenciais maciças até o chão com o mesmo piso/beiral e espuma suave na praia.
-- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada) encaixados rente à reentrância do paredão (sem rampas artificiais), pedras e arbustos disfarçando as emendas e função `getGroundHeight(x, z)`.
+- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior (excluindo degraus/térreo) e função `getGroundHeight(x, z)`.
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
-- `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D e trena graduada em pixel art.
+- `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D, trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
 - `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e integração mínima com o Walkie-Talkie).
 - `js/fase1/walkieDialogues.js`: Banco de diálogos bem-humorados de escritório real de topografia & arquitetura (chefe, arquiteta, clientes, estagiários, vizinhos intrometidos e família — 12 chamadas normais + 4 bravas/insistentes) com timbres vocais individuais e sorteio *shuffle bag* sem repetição.

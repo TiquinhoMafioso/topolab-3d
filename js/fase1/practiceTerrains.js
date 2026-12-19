@@ -75,6 +75,7 @@ export function createPracticeScenario(kind = null, biomeId = null) {
   const biome = getIslandBiome(biomeId);
 
   let title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles, upperBlocks, seamSpots;
+  let validStationZone = null;
 
   if (id === 'flat') {
     targetH = Math.round((13 + Math.random() * 12) * 10) / 10;
@@ -100,11 +101,16 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     buildingBaseY = BASE_Y;
     title = `Ilha Dois Platôs · ${biome.name}`;
     shortTag = 'Dois Triângulos';
-    desc = 'Platô na meia-altura da torre. Use os degraus naturais de rocha encaixados na reentrância sul (Espaço para pular) para descer até a base e medir D.';
+    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Use os degraus naturais de rocha (Espaço) para descer até a base e medir D.';
     spawn = { x: -35, z: 0.5 };
     obstacles = [{ x: -42, z: -7.5, r: 1.5 }, { x: -30, z: -10.0, r: 1.5 }];
+    const midPlateauPts = [[-50, -14], [-22, -15.5], [-21, 9.2], [-33, 10.2], [-49, 9.8]];
+    validStationZone = {
+      poly: midPlateauPts, minY: terraceY - 0.15, maxY: terraceY + 0.15,
+      reason: 'Área inferior interditada para estação. Posicione o teodolito em qualquer ponto do platô superior.',
+    };
     upperBlocks = [
-      { pts: [[-50, -14], [-22, -15.5], [-21, 9.2], [-33, 10.2], [-49, 9.8]], bottomY: 0.1, topY: terraceY, cornerR: 3.0 },
+      { pts: midPlateauPts, bottomY: 0.1, topY: terraceY, cornerR: 3.0 },
       // Esporão rochoso flanqueando a esquerda da reentrância (como "Roca"!)
       { pts: [[-49, 10.0], [-39.5, 10.2], [-39, 16.0], [-47.5, 15.8]], bottomY: 0.1, topY: terraceY + 0.7, cornerR: 2.2 },
       // 5 degraus naturais irregulares abraçando a face sul em L (cada um ~0,8 m)
@@ -146,11 +152,16 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     buildingBaseY = BASE_Y;
     title = `Ilha Mirante · ${biome.name}`;
     shortTag = 'Teodolito Acima';
-    desc = 'Bastião rochoso acima da torre. Mire topo e base olhando para baixo e use os degraus naturais em dois patamares na face sul para descer e medir D.';
+    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Mire topo e base olhando para baixo e desça pelos degraus na face sul para medir D.';
     spawn = { x: -36, z: 0.0 };
     obstacles = [{ x: -43, z: -7.5, r: 1.5 }, { x: -39, z: 5.0, r: 1.5 }];
+    const lookoutPlateauPts = [[-51, -14], [-25, -15.5], [-23, 8.2], [-49, 9.2]];
+    validStationZone = {
+      poly: lookoutPlateauPts, minY: lookoutY - 0.15, maxY: lookoutY + 0.15,
+      reason: 'Área inferior interditada para estação. Posicione o teodolito em qualquer ponto do platô superior.',
+    };
     upperBlocks = [
-      { pts: [[-51, -14], [-25, -15.5], [-23, 8.2], [-49, 9.2]], bottomY: 0.1, topY: lookoutY, cornerR: 3.2 },
+      { pts: lookoutPlateauPts, bottomY: 0.1, topY: lookoutY, cornerR: 3.2 },
       // Esporão rochoso esquerdo
       { pts: [[-50, 9.4], [-41, 9.6], [-40.5, 15.6], [-49, 15.4]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.2 },
       // Patamar intermediário plano (meia-encosta)
@@ -174,8 +185,21 @@ export function createPracticeScenario(kind = null, biomeId = null) {
   }
 
   const phys = makePhysics(BASE_ISLAND_POLY, upperBlocks);
+  const isPointInValidStationZone = (x, z, y = null) => {
+    const gy = y === null ? phys.getGroundHeight(x, z) : y;
+    if (gy < 0.4 || x > 16 || x < -56 || Math.abs(z) > 21) {
+      return { valid: false, reason: 'Aproxime-se um pouco mais para dentro da área de medição para abrir o tripé.' };
+    }
+    if (validStationZone) {
+      const inPoly = pointInPoly(x, z, validStationZone.poly);
+      const inY = gy >= validStationZone.minY && gy <= validStationZone.maxY;
+      if (!inPoly || !inY) return { valid: false, reason: validStationZone.reason };
+    }
+    return { valid: true, reason: '' };
+  };
   return {
     id, biome, title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles,
+    validStationZone, isPointInValidStationZone,
     basePoly: BASE_ISLAND_POLY, upperBlocks, seamSpots, ...phys,
   };
 }

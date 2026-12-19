@@ -1,0 +1,352 @@
+/**
+ * SupabaseClient — Autenticação simples por usuário+senha (sem e-mail real),
+ * sincronização em nuvem de desbloqueios (profiles), Ranking da Turma e
+ * registro silencioso de tentativas para pesquisa acadêmica (student_attempts).
+ */
+
+const SUPABASE_URL = 'https://fwrrtpzwixijyocjnlgd.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_2L5eAsPlqRLcqi55vG71Yg_zx0xUpCy';
+
+const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
+const UNLOCK_KEY = 'topolab_unlocked_level_v1';
+
+let clientInstance = null;
+let cachedProfile = null;
+
+function getClient() {
+  if (clientInstance) return clientInstance;
+  const lib = window.supabase;
+  if (!lib || typeof lib.createClient !== 'function') return null;
+  clientInstance = lib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  });
+  return clientInstance;
+}
+
+export function normalizeUsername(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '')
+    .replace(/[^a-z0-9._-]/g, '');
+}
+
+function toInternalEmail(username) {
+  return `${normalizeUsername(username)}@topolab.app`;
+}
+
+function emitAuthChange(profile) {
+  cachedProfile = profile || null;
+  window.dispatchEvent(new CustomEvent('topolab:auth-change', { detail: cachedProfile }));
+}
+
+export function getCachedProfile() {
+  return cachedProfile;
+}
+
+export function onAuthChange(cb) {
+  const handler = (e) => cb(e.detail);
+  window.addEventListener('topolab:auth-change', handler);
+  return () => window.removeEventListener('topolab:auth-change', handler);
+}
+
+function readLocalUnlockedLevel() {
+  let lvl = 0;
+  try {
+    const stored = Number(localStorage.getItem(UNLOCK_KEY));
+    if (Number.isFinite(stored) && stored > lvl) lvl = Math.floor(stored);
+    const rawEx = localStorage.getItem(F1_EXERCISES_KEY);
+    if (rawEx) {
+      const solved = Number(JSON.parse(rawEx)?.solved);
+      if (Number.isFinite(solved) && solved >= 10) lvl = Math.max(lvl, 1);
+    }
+  } catch { /* modo privado */ }
+  return lvl;
+}
+
+function applyUnlockedLevelLocally(level) {
+  const target = Math.max(readLocalUnlockedLevel(), Number(level) || 0);
+  try {
+    localStorage.setItem(UNLOCK_KEY, String(target));
+    if (target >= 1) {
+      const rawEx = localStorage.getItem(F1_EXERCISES_KEY);
+      const parsed = rawEx ? JSON.parse(rawEx) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
+      if ((Number(parsed.solved) || 0) < 10) {
+        parsed.solved = 10;
+        localStorage.setItem(F1_EXERCISES_KEY, JSON.stringify(parsed));
+      }
+    }
+  } catch { /* modo privado */ }
+  return target;
+}
+
+function friendlyError(err) {
+  const msg = String(err?.message || err || '').toLowerCase();
+  if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
+    return 'Usuário ou senha incorretos.';
+  }
+  if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
+    return 'Este nome de usuário já está em uso. Tente outro ou faça login.';
+  }
+  if (msg.includes('password') && msg.includes('6')) {
+    return 'A senha precisa ter pelo menos 6 caracteres.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many')) {
+    return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return 'Confirmação de e-mail pendente nas configurações do projeto Supabase.';
+  }
+  return err?.message || 'Não foi possível conectar ao servidor. Tente novamente.';
+}
+
+async function ensureProfileRow(sb, user, fallbackUsername = '', fallbackDisplayName = '') {
+  const { data: existing, error: fetchErr } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (existing && !fetchErr) return existing;
+
+  const meta = user.user_metadata || {};
+  const cleanUser = normalizeUsername(fallbackUsername || meta.username || (user.email || '').split('@')[0] || 'aluno');
+  const displayName = String(fallbackDisplayName || meta.display_name || cleanUser).trim().slice(0, 48);
+  const localLvl = readLocalUnlockedLevel();
+
+  const initialRow = {
+    id: user.id,
+    username: cleanUser,
+    display_name: displayName || cleanUser,
+    unlocked_level: localLvl,
+    completed_count: 0,
+    best_error_cm: null,
+    avg_error_cm: null,
+    score: 0,
+  };
+
+  const { data: inserted, error: upsertErr } = await sb
+    .from('profiles')
+    .upsert(initialRow, { onConflict: 'id' })
+    .select('*')
+    .single();
+
+  if (upsertErr) return initialRow;
+  return inserted || initialRow;
+}
+
+export async function signUpUser(username, displayName, password) {
+  const sb = getClient();
+  if (!sb) return { ok: false, error: 'SDK do Supabase indisponível (verifique a conexão).' };
+
+  const clean = normalizeUsername(username);
+  const cleanName = String(displayName || '').trim().slice(0, 48);
+  if (clean.length < 3) return { ok: false, error: 'O usuário precisa ter ao menos 3 caracteres (letras/números).' };
+  if (cleanName.length < 2) return { ok: false, error: 'Informe um Nome de Exibição para o ranking.' };
+  if (String(password || '').length < 6) return { ok: false, error: 'A senha deve ter no mínimo 6 caracteres.' };
+
+  try {
+    const email = toInternalEmail(clean);
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { username: clean, display_name: cleanName } },
+    });
+    if (error) return { ok: false, error: friendlyError(error) };
+    if (!data?.user) return { ok: false, error: 'Não foi possível concluir o cadastro.' };
+
+    const profile = await ensureProfileRow(sb, data.user, clean, cleanName);
+    applyUnlockedLevelLocally(profile.unlocked_level);
+    emitAuthChange(profile);
+    return { ok: true, profile };
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
+}
+
+export async function signInUser(username, password) {
+  const sb = getClient();
+  if (!sb) return { ok: false, error: 'SDK do Supabase indisponível (verifique a conexão).' };
+
+  const clean = normalizeUsername(username);
+  if (clean.length < 3) return { ok: false, error: 'Informe um usuário válido.' };
+  if (!password) return { ok: false, error: 'Informe sua senha.' };
+
+  try {
+    const email = toInternalEmail(clean);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return { ok: false, error: friendlyError(error) };
+    if (!data?.user) return { ok: false, error: 'Falha ao iniciar sessão.' };
+
+    const profile = await getCurrentProfile();
+    return { ok: true, profile };
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
+}
+
+export async function signOutUser() {
+  const sb = getClient();
+  try {
+    if (sb) await sb.auth.signOut();
+  } catch { /* silencioso */ }
+  emitAuthChange(null);
+  return { ok: true };
+}
+
+export async function getCurrentProfile() {
+  const sb = getClient();
+  if (!sb) {
+    emitAuthChange(null);
+    return null;
+  }
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) {
+      emitAuthChange(null);
+      return null;
+    }
+
+    let profile = await ensureProfileRow(sb, user);
+    const localLvl = readLocalUnlockedLevel();
+    const cloudLvl = Number(profile.unlocked_level) || 0;
+    const mergedLvl = Math.max(localLvl, cloudLvl);
+
+    applyUnlockedLevelLocally(mergedLvl);
+    if (mergedLvl > cloudLvl) {
+      const { data: updated } = await sb
+        .from('profiles')
+        .update({ unlocked_level: mergedLvl })
+        .eq('id', user.id)
+        .select('*')
+        .single();
+      if (updated) profile = updated;
+      else profile.unlocked_level = mergedLvl;
+    }
+
+    emitAuthChange(profile);
+    return profile;
+  } catch {
+    return cachedProfile;
+  }
+}
+
+export async function syncLocalUnlockToCloud(unlockedLevel = 1) {
+  const merged = applyUnlockedLevelLocally(unlockedLevel);
+  const sb = getClient();
+  if (!sb) return;
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) return;
+    const current = cachedProfile || (await ensureProfileRow(sb, user));
+    if (merged > (Number(current.unlocked_level) || 0)) {
+      const { data: updated } = await sb
+        .from('profiles')
+        .update({ unlocked_level: merged })
+        .eq('id', user.id)
+        .select('*')
+        .single();
+      if (updated) emitAuthChange(updated);
+    }
+  } catch { /* silencioso */ }
+}
+
+export async function saveProgressAndScore({ unlockedLevel = 1, errorMeters = null } = {}) {
+  const mergedLocal = applyUnlockedLevelLocally(unlockedLevel);
+  const sb = getClient();
+  if (!sb) return { ok: false, guest: true };
+
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) return { ok: false, guest: true };
+
+    const cur = await ensureProfileRow(sb, user);
+    const prevCount = Number(cur.completed_count) || 0;
+    const prevScore = Number(cur.score) || 0;
+    const prevBest = cur.best_error_cm === null || cur.best_error_cm === undefined ? null : Number(cur.best_error_cm);
+    const prevAvg = Number(cur.avg_error_cm) || 0;
+
+    const patch = {
+      unlocked_level: Math.max(Number(cur.unlocked_level) || 0, mergedLocal),
+    };
+
+    if (typeof errorMeters === 'number' && Number.isFinite(errorMeters)) {
+      const errCm = Math.max(0, Math.round(Math.abs(errorMeters) * 100));
+      const newCount = prevCount + 1;
+      const earnedPts = errorMeters <= 0.05 ? 150 : errorMeters <= 0.15 ? 110 : 80;
+      patch.completed_count = newCount;
+      patch.best_error_cm = prevBest === null ? errCm : Math.min(prevBest, errCm);
+      patch.avg_error_cm = Math.round(((prevAvg * prevCount) + errCm) / newCount);
+      patch.score = prevScore + earnedPts;
+    }
+
+    const { data: updated, error } = await sb
+      .from('profiles')
+      .update(patch)
+      .eq('id', user.id)
+      .select('*')
+      .single();
+
+    if (error) return { ok: false, error: friendlyError(error) };
+    if (updated) emitAuthChange(updated);
+    return { ok: true, profile: updated };
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
+}
+
+export async function logResearchAttempt({
+  scenario,
+  attemptNumber,
+  targetH,
+  submittedH,
+  errorM,
+  isApproved,
+  errorDiagnosis,
+  timeSpentSec,
+} = {}) {
+  const sb = getClient();
+  if (!sb) return { ok: false };
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const userId = sessionData?.session?.user?.id || null;
+    const payload = {
+      user_id: userId,
+      scenario: String(scenario || 'flat'),
+      attempt_number: Math.max(1, Math.round(Number(attemptNumber) || 1)),
+      target_h: Number(Number(targetH || 0).toFixed(3)),
+      submitted_h: Number(Number(submittedH || 0).toFixed(3)),
+      error_m: Number(Math.abs(Number(errorM || 0)).toFixed(3)),
+      is_approved: Boolean(isApproved),
+      error_diagnosis: String(errorDiagnosis || (isApproved ? 'aprovado' : 'visada_ou_distancia')),
+      time_spent_sec: Math.max(0, Math.round(Number(timeSpentSec) || 0)),
+    };
+    const { error } = await sb.from('student_attempts').insert(payload);
+    return { ok: !error };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function fetchLeaderboard(limit = 20) {
+  const sb = getClient();
+  if (!sb) return { ok: false, rows: [], error: 'Sem conexão com o servidor.' };
+  try {
+    const { data, error } = await sb
+      .from('profiles')
+      .select('id, username, display_name, completed_count, best_error_cm, avg_error_cm, score')
+      .order('score', { ascending: false })
+      .order('best_error_cm', { ascending: true, nullsFirst: false })
+      .limit(limit);
+
+    if (error) return { ok: false, rows: [], error: friendlyError(error) };
+    return { ok: true, rows: Array.isArray(data) ? data : [] };
+  } catch (err) {
+    return { ok: false, rows: [], error: friendlyError(err) };
+  }
+}

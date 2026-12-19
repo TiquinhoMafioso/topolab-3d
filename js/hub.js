@@ -1,4 +1,5 @@
 import { getCompany, getRankInfo } from './company.js';
+import { initAuthUi } from './authUi.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -138,6 +139,12 @@ function initHubPage() {
   if (!root) return;
 
   renderHubState();
+
+  initAuthUi({
+    mountEl: document.getElementById('hub-auth-slot'),
+    theme: 'light',
+    onProfileSync: () => renderHubState(),
+  });
 
   // Alterna a visibilidade das 3 fases didáticas ao clicar no Portal 1
   const toggleBtn = document.getElementById('btn-toggle-lab');

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/fase1Practice.css" />
   <link rel="stylesheet" href="css/notebook.css" />
   <link rel="stylesheet" href="css/walkie.css" />
+  <link rel="stylesheet" href="css/auth.css" />
 
   <script type="importmap">
     {
@@ -44,6 +45,7 @@
         <a href="fase1-teodolito.html" target="_blank" rel="noopener" class="pr-top-link" title="Abrir TopoLab 3D em nova aba">
           📐 TopoLab
         </a>
+        <div id="pr-auth-slot"></div>
       </div>
     </header>
 
@@ -222,7 +224,7 @@
               <input type="text" inputmode="decimal" id="nb-in-total" class="nb-underline-input" placeholder="____" />
               <span>m</span>
             </div>
-            <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Validar Medição</button>
+            <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Entregar Relatório</button>
 
             <div class="nb-receipt" id="nb-receipt" hidden></div>
             <div class="nb-feedback" id="nb-feedback" hidden>
@@ -239,6 +241,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="js/fase1/practiceApp.js"></script>
 </body>
 </html>

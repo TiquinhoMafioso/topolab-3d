@@ -1,21 +1,22 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `9627f31` — Backup antes do sistema de Walkie-Talkie em campo)
+> Última atualização: 19/12/2026 (Último commit Git: `e169ce7` — Backup antes da integração Supabase - Perfil, Ranking e Pesquisa)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (218 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + desbloqueio Prática Fase 01)
+├── index.html                    (221 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + Perfil/Ranking Supabase)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (163 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + progresso Prática)
-├── fase1-pratica.html            (244 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D estilo Bad North com 4 relevos, 4 biomas e Walkie-Talkie)
+├── fase1-exercicios.html         (164 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + sync nuvem)
+├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
+│   ├── auth.css                  (345 linhas — badge Perfil/Ranking na Top Bar e modal de login/cadastro/ranking)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
 │   ├── exDeskTools.css           (228 linhas — calculadora científica LCD e bloco de notas lateral da Fase 01)
@@ -29,9 +30,11 @@ Terreno interativo/
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
+    ├── authUi.js                 (329 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (182 linhas)
+    ├── hub.js                    (189 linhas)
+    ├── supabaseClient.js         (352 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -42,16 +45,16 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (274 linhas)
-    │   ├── exercisesApp.js       (279 linhas)
+    │   ├── exercisesApp.js       (285 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (381 linhas)
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (379 linhas)
+    │   ├── practiceApp.js        (389 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
-    │   ├── practiceNotebook.js   (392 linhas)
+    │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (314 linhas)
     │   ├── practiceScene.js      (395 linhas)
@@ -90,6 +93,8 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
+- `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), sincronização bidirecional de `unlocked_level` com `localStorage`, atualização de estatísticas/pontuação em `profiles`, busca do Ranking da Turma (`fetchLeaderboard`) e registro silencioso de tentativas para pesquisa (`logResearchAttempt` em `student_attempts`).
+- `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/hub.js`: Menu Principal em 2 portais (alternância da seção recolhível das 3 fases didáticas, persistência `recordPhaseVisit` e resumo dinâmico do escritório via `js/company.js`).
@@ -148,6 +153,7 @@ Terreno interativo/
 
 ## Estruturas de Dados Compartilhadas
 - **Progresso do Hub (`localStorage['topolab_progress_v1']`)**: `{ visited: string[], lastVisited: 'fase1'|'fase2'|'fase3'|null }`.
+- **Perfil & Pesquisa Supabase (`profiles` & `student_attempts`)**: `profiles { id, username, display_name, unlocked_level, completed_count, best_error_cm, avg_error_cm, score }` sincronizado bidirecionalmente com `localStorage['topolab_f1_exercises_v1']` / `topolab_unlocked_level_v1`; `student_attempts { user_id, scenario, attempt_number, target_h, submitted_h, error_m, is_approved, error_diagnosis, time_spent_sec }` gravado silenciosamente a cada entrega de relatório.
 - **Escritório do Aluno (`localStorage['topolab_company_v1']`)**: `{ ownerName, name, isSetupDone, money, reputation, completedContracts, totalErrorSum, ownedItems: string[], equippedSkin, history: [], feedbacks: [{ client, service, rank, stars, errorCm, comment, unread }], hasUnreadCall }`, sincronizado ao vivo via evento `topolab:company-change`.
 - **Fase 01 (`state` em `js/fase1/theodoliteApp.js` + `st` em `js/fase1/practiceApp.js`)**:
   - TopoLab 3D (Caderno + Croqui): `{ calcMode ('two_sights'|'flat'), D, Z1, Z2, hi }` → detecta automaticamente `mid_two_triangles`, `flat_rect_triangle`, `below_building`, `above_building`, `level_with_top` (`Z₁ = 90°`) ou `level_with_base` (`Z₂ = 90°`) e calcula `H` com passo a passo.

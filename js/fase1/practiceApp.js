@@ -5,6 +5,8 @@ import { createWalkieTalkie } from './walkieTalkie.js';
 import { createPracticeScenario } from './practiceTerrains.js';
 import { BIOME_IDS } from './islandBiomes.js';
 import { getPhase1SolvedCount } from '../hub.js';
+import { initAuthUi, isAuthModalOpen } from '../authUi.js';
+import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
 
 /**
  * PracticeApp — Controlador independente da Prática de Campo 3D (Fase 01) em `fase1-pratica.html`.
@@ -68,8 +70,9 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   let notebook = null;
   const walkie = createWalkieTalkie({
     container: practiceShell,
-    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || isTypingInField(),
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || isAuthModalOpen() || isTypingInField(),
   });
+  initAuthUi({ mountEl: $('pr-auth-slot'), theme: 'dark' });
 
   function renderPrompts() {
     if (!scene) return;
@@ -223,6 +226,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       scenarioId: st.scenario?.id || 'flat',
     }),
     standalonePractice: true,
+    onReportSubmitted: (report) => {
+      logResearchAttempt(report);
+      if (report.isApproved) saveProgressAndScore({ unlockedLevel: 1, errorMeters: report.errorM });
+    },
     onNewBuilding: () => startNewScenario('random'),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => {
@@ -287,7 +294,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     scene.shiftDown = e.shiftKey;
     const k = e.key.toLowerCase();
     const coModal = document.getElementById('co-modal-backdrop');
-    if (coModal && !coModal.hidden) return;
+    if ((coModal && !coModal.hidden) || isAuthModalOpen()) return;
 
     if (k === 'escape') {
       if (walkie?.isOpen()) { walkie.handleKey(e); return; }
@@ -370,10 +377,13 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
 
 // Auto-inicialização direta em `fase1-pratica.html` (desvinculada do escritório)
 if (document.getElementById('pr-standalone-root')) {
-  if (getPhase1SolvedCount() < 10) {
-    window.location.replace('fase1-exercicios.html');
-  } else {
-    const app = createPracticeApp({ standalonePractice: true });
-    app?.enterWithScenario('random');
-  }
+  (async () => {
+    if (getPhase1SolvedCount() < 10) await getCurrentProfile();
+    if (getPhase1SolvedCount() < 10) {
+      window.location.replace('fase1-exercicios.html');
+    } else {
+      const app = createPracticeApp({ standalonePractice: true });
+      app?.enterWithScenario('random');
+    }
+  })();
 }

@@ -32,6 +32,7 @@ export class PracticeNotebook {
     this.attempts = 0;
     this.contractCompleted = false;
     this.calcMounted = false;
+    this.scenarioStartedAt = Date.now();
 
     this._bindEvents();
     this._syncCalcUnlock();
@@ -80,8 +81,9 @@ export class PracticeNotebook {
     this.contract = contract;
     this.attempts = 0;
     this.contractCompleted = false;
+    this.scenarioStartedAt = Date.now();
     this.els.btnSubmit.disabled = false;
-    this.els.btnSubmit.textContent = this.callbacks.standalonePractice ? 'Validar Medição' : 'Entregar Relatório';
+    this.els.btnSubmit.textContent = 'Entregar Relatório';
     if (this.els.receipt) this.els.receipt.hidden = true;
     if (!contract || !this.els.contractCard) return;
 
@@ -189,10 +191,11 @@ export class PracticeNotebook {
     this.entries = [];
     this.attempts = 0;
     this.contractCompleted = false;
+    this.scenarioStartedAt = Date.now();
     this.els.inScratch.value = '';
     this.els.inTotal.value = '';
     this.els.btnSubmit.disabled = false;
-    this.els.btnSubmit.textContent = this.callbacks.standalonePractice ? 'Validar Medição' : 'Entregar Relatório';
+    this.els.btnSubmit.textContent = 'Entregar Relatório';
     this.els.feedbackBox.hidden = true;
     this.els.feedbackBox.className = 'nb-feedback';
     if (this.els.receipt) this.els.receipt.hidden = true;
@@ -288,10 +291,15 @@ export class PracticeNotebook {
     const Hreal = truth.targetH;
     const absErr = Math.abs(ans - Hreal);
     const isOk = absErr <= 0.35;
-
+    const timeSpentSec = Math.max(0, Math.round((Date.now() - this.scenarioStartedAt) / 1000));
     const noteD = this._getLatestActive('D');
     const noteHi = this._getLatestActive('hi');
     const noteZ = this._getLatestActive('ocular');
+    const emitReport = (approved, diagCat) => this.callbacks.onReportSubmitted?.({
+      scenario: truth.scenarioId || 'flat', attemptNumber: this.attempts,
+      targetH: Hreal, submittedH: ans, errorM: absErr,
+      isApproved: approved, errorDiagnosis: diagCat, timeSpentSec,
+    });
 
     fb.hidden = false;
     fb.className = `nb-feedback ${isOk ? 'is-ok' : 'is-err'}`;
@@ -302,6 +310,7 @@ export class PracticeNotebook {
       this.els.btnSubmit.textContent = 'Relatório Aprovado ✓';
       this.els.feedbackDiag.hidden = true;
       this.els.btnBackField.hidden = true;
+      emitReport(true, 'aprovado');
 
       if (this.callbacks.standalonePractice) {
         if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = true;
@@ -311,12 +320,7 @@ export class PracticeNotebook {
         const rank = absErr <= 0.05 ? 'S' : absErr <= 0.15 ? 'A' : 'B';
         playRewardSound();
         if (this.els.receipt) {
-          this.els.receipt.innerHTML = `
-            <div class="nb-rec-head">
-              <span class="nb-rec-rank"><span class="nb-rec-rank-badge">PRECISÃO ${rank}</span> ${stars}</span>
-              <span class="nb-rec-err">H real: ${fmtBR(Hreal)} m · Erro: ${errCm} cm</span>
-            </div>
-          `;
+          this.els.receipt.innerHTML = `<div class="nb-rec-head"><span class="nb-rec-rank"><span class="nb-rec-rank-badge">PRECISÃO ${rank}</span> ${stars}</span><span class="nb-rec-err">H real: ${fmtBR(Hreal)} m · Erro: ${errCm} cm</span></div>`;
           this.els.receipt.hidden = false;
         }
         return;
@@ -324,7 +328,6 @@ export class PracticeNotebook {
 
       this.els.feedbackMsg.textContent = 'Serviço aprovado e pago ao seu escritório!';
       if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = false;
-
       const contract = this.contract || { id: 'OS-000', client: 'Cliente', title: 'Levantamento', basePay: 220, baseRep: 60, isVip: false };
       const reward = completeContract({ contract, errorMeters: absErr, attempts: this.attempts });
       playRewardSound();
@@ -332,11 +335,12 @@ export class PracticeNotebook {
       return;
     }
 
+    const diag = this._diagnoseError(ans, truth, noteD, noteHi, noteZ);
+    emitReport(false, diag.category);
     this.els.feedbackDiag.hidden = false;
     if (this.els.receipt) this.els.receipt.hidden = true;
-    this.els.feedbackMsg.textContent =
-      `Altura informada (${fmtBR(ans)} m) fora da tolerância (±0,35 m). Volte ao terreno ou revise suas contas.`;
-    this.els.feedbackDiag.textContent = this._diagnoseError(ans, truth, noteD, noteHi, noteZ);
+    this.els.feedbackMsg.textContent = `Altura informada (${fmtBR(ans)} m) fora da tolerância (±0,35 m). Volte ao terreno ou revise suas contas.`;
+    this.els.feedbackDiag.textContent = diag.text;
     this.els.btnBackField.hidden = false;
     if (this.els.btnBackOffice) this.els.btnBackOffice.hidden = true;
   }
@@ -346,13 +350,9 @@ export class PracticeNotebook {
     const isSloped = truth.station && Math.abs(truth.station.y - (truth.buildingBaseY || 0)) > 0.35;
     if (isSloped) {
       const zNotes = this.entries.filter((e) => !e.crossed && e.kind === 'ocular');
-      if (noteD === null) {
-        return 'Diagnóstico: Faltou anotar a Distância Horizontal (D) com a trena [T] + [F] até a fachada do prédio.';
-      }
-      if (zNotes.length < 2) {
-        return 'Diagnóstico: Neste terreno com desnível, anote duas leituras zenitais na ocular — uma mirando o topo (Z₁) e outra mirando a base do edifício (Z₂)!';
-      }
-      return 'Diagnóstico: Confira se somou (teodolito no meio) ou subtraiu (teodolito acima/abaixo) os dois triângulos usando α = |90° − Z| e a distância horizontal D.';
+      if (noteD === null) return { category: 'visada_ou_distancia', text: 'Diagnóstico: Faltou anotar a Distância Horizontal (D) com a trena [T] + [F] até a fachada do prédio.' };
+      if (zNotes.length < 2) return { category: 'visada_ou_distancia', text: 'Diagnóstico: Neste terreno com desnível, anote duas leituras zenitais na ocular — uma mirando o topo (Z₁) e outra mirando a base do edifício (Z₂)!' };
+      return { category: 'visada_ou_distancia', text: 'Diagnóstico: Confira se somou (teodolito no meio) ou subtraiu (teodolito acima/abaixo) os dois triângulos usando α = |90° − Z| e a distância horizontal D.' };
     }
 
     const missing = [];
@@ -363,30 +363,29 @@ export class PracticeNotebook {
     const refHi = noteHi ?? truth.hi ?? 1.5;
     const refD = noteD ?? truth.D;
     const dhFromNotes = (noteD && noteZ !== null && noteZ > 0 && noteZ < 90)
-      ? noteD * Math.tan(((90 - noteZ) * Math.PI) / 180)
-      : null;
+      ? noteD * Math.tan(((90 - noteZ) * Math.PI) / 180) : null;
 
     if (Math.abs(ans - (Hreal - refHi)) <= 0.5 || (dhFromNotes !== null && Math.abs(ans - dhFromNotes) <= 0.45 && Math.abs(dhFromNotes + refHi - Hreal) <= 0.55)) {
-      return 'Diagnóstico: Você esqueceu de somar a altura do instrumento (hᵢ)! A tangente calcula apenas o desnível acima do eixo da luneta.';
+      return { category: 'esqueceu_hi', text: 'Diagnóstico: Você esqueceu de somar a altura do instrumento (hᵢ)! A tangente calcula apenas o desnível acima do eixo da luneta.' };
     }
     if (refD && noteZ !== null && noteZ > 1 && noteZ < 89) {
       const zRad = (noteZ * Math.PI) / 180;
       if (Math.abs(ans - (refD * Math.tan(zRad) + refHi)) <= 1.0 || Math.abs(ans - refD * Math.tan(zRad)) <= 1.0) {
-        return 'Diagnóstico: Você usou o ângulo zenital (Z) direto na tangente! Converta primeiro para o ângulo de elevação α = 90° − Z.';
+        return { category: 'zenital_sem_conversao', text: 'Diagnóstico: Você usou o ângulo zenital (Z) direto na tangente! Converta primeiro para o ângulo de elevação α = 90° − Z.' };
       }
     }
     if (missing.length > 0) {
-      return `Diagnóstico: Faltou anotar no caderno (ou você riscou): ${missing.join(', ')}. Use [F] durante as medições para registrar os dados essenciais.`;
+      return { category: 'visada_ou_distancia', text: `Diagnóstico: Faltou anotar no caderno (ou você riscou): ${missing.join(', ')}. Use [F] durante as medições para registrar os dados essenciais.` };
     }
     if (truth.station && Math.abs(noteHi - truth.hi) > 0.12) {
-      return 'Diagnóstico: A última altura hᵢ anotada diverge do tripé atual. Meça hᵢ novamente com a trena vertical e anote com [F].';
+      return { category: 'visada_ou_distancia', text: 'Diagnóstico: A última altura hᵢ anotada diverge do tripé atual. Meça hᵢ novamente com a trena vertical e anote com [F].' };
     }
     if (dhFromNotes !== null) {
       if (Math.abs(dhFromNotes + noteHi - Hreal) > 0.45) {
-        return 'Diagnóstico: As medições anotadas (D e Z) não fecham com a altura do prédio — confira se mirou exatamente na borda superior da platibanda acima do ponto onde encostou a trena.';
+        return { category: 'visada_ou_distancia', text: 'Diagnóstico: As medições anotadas (D e Z) não fecham com a altura do prédio — confira se mirou exatamente na borda superior da platibanda acima do ponto onde encostou a trena.' };
       }
-      return 'Diagnóstico: Suas medições ativas no caderno fecham com o prédio, mas houve diferença no cálculo final. Revise suas contas (α = 90° − Z, Δh = D × tan(α), H = Δh + hᵢ).';
+      return { category: 'visada_ou_distancia', text: 'Diagnóstico: Suas medições ativas no caderno fecham com o prédio, mas houve diferença no cálculo final. Revise suas contas (α = 90° − Z, Δh = D × tan(α), H = Δh + hᵢ).' };
     }
-    return 'Diagnóstico: Revise se todas as medições ativas no caderno correspondem à mesma estação e ao mesmo alinhamento vertical na fachada.';
+    return { category: 'visada_ou_distancia', text: 'Diagnóstico: Revise se todas as medições ativas no caderno correspondem à mesma estação e ao mesmo alinhamento vertical na fachada.' };
   }
 }

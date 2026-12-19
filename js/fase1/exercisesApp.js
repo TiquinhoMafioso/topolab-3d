@@ -5,6 +5,7 @@ import { buildHighlightedStepsHtml } from './sketchHighlights.js';
 import { createSketchDoodleLoop } from './sketchDoodles.js';
 import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
+import { getCurrentProfile, syncLocalUnlockToCloud } from '../supabaseClient.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -188,6 +189,7 @@ function evaluateAnswer() {
     saveStats(stats);
     renderStats(firstTry);
     playRewardSound();
+    if (stats.solved >= PRACTICE_UNLOCK_TARGET) syncLocalUnlockToCloud(1);
 
     ui.feedback.className = 'ex-feedback is-ok';
     const justUnlocked = stats.solved === PRACTICE_UNLOCK_TARGET;
@@ -264,6 +266,10 @@ const ro = new ResizeObserver(() => {
 ro.observe(ui.canvas.parentElement);
 
 renderStats(false);
+getCurrentProfile().then(() => {
+  const synced = loadStats();
+  if (synced.solved > stats.solved) { stats.solved = synced.solved; renderStats(false); }
+});
 initDeskTools({
   onSendToAnswer: (valStr) => {
     if (!ui.inputAns.disabled) {

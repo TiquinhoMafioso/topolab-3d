@@ -1,0 +1,345 @@
+/* ============================================================
+   Auth & Ranking UI — Badge da Top Bar e Modal Perfil / Turma
+   ============================================================ */
+
+.auth-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  white-space: nowrap;
+}
+.auth-badge:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+.auth-badge-sep {
+  opacity: 0.35;
+  margin: 0 2px;
+}
+.auth-badge-rank {
+  color: #d97706;
+  font-weight: 800;
+}
+
+/* Variante escura para Top Bar da Prática de Campo */
+.auth-badge.is-dark {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #f1f5f9;
+  font-size: 11.5px;
+  padding: 5px 10px;
+  box-shadow: none;
+}
+.auth-badge.is-dark:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: rgba(148, 163, 184, 0.6);
+}
+.auth-badge.is-dark .auth-badge-rank {
+  color: #fbbf24;
+}
+
+/* ---- Backdrop & Modal ---- */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.auth-backdrop[hidden] { display: none !important; }
+
+.auth-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.36);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+.auth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.auth-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 10px;
+}
+.auth-tab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.auth-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.auth-close {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.auth-close:hover { background: #f1f5f9; color: #0f172a; }
+
+.auth-body {
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+}
+
+/* ---- Sub-abas Entrar / Criar Conta ---- */
+.auth-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.auth-mode-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-mode-btn.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.auth-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.auth-field input {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.auth-field input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.auth-hint {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.auth-notice {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0284c7;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.auth-msg {
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.auth-msg.is-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.auth-msg.is-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+
+.auth-primary-btn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.auth-primary-btn:hover { background: #1e293b; }
+.auth-primary-btn:disabled { opacity: 0.6; cursor: wait; }
+
+.auth-guest-btn {
+  align-self: center;
+  margin-top: 2px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.auth-guest-btn:hover { color: #0f172a; }
+
+/* ---- Cartão do Perfil Logado ---- */
+.auth-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.auth-prof-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.auth-prof-name { font-size: 16px; font-weight: 800; color: #0f172a; }
+.auth-prof-user { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+.auth-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.auth-stat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+.auth-stat-box span { display: block; font-size: 11px; color: #64748b; font-weight: 600; }
+.auth-stat-box strong { display: block; font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+
+.auth-logout-btn {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-logout-btn:hover { background: #fee2e2; }
+
+/* ---- Ranking da Turma ---- */
+.auth-lb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.auth-lb-top h4 { font-size: 14px; font-weight: 800; color: #0f172a; }
+.auth-refresh-btn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-refresh-btn:hover { background: #e2e8f0; }
+
+.auth-lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.auth-lb-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 7px 8px;
+  border-bottom: 1.5px solid #e2e8f0;
+}
+.auth-lb-table td {
+  padding: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+.auth-lb-table tr.is-me td {
+  background: #eff6ff;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+.auth-lb-num { text-align: right; font-variant-numeric: tabular-nums; }
+.auth-lb-empty {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 13px;
+  color: #64748b;
+}

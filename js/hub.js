@@ -3,7 +3,7 @@ import { initAuthUi } from './authUi.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { initTopoBackground } from './topoBg.js';
-import { F1_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
+import { F1_EXERCISES_BASE, F2_ALT_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -21,6 +21,15 @@ export function isPracticeUnlocked() {
 export function getPhase1SolvedCount() {
   const n = Number(readScopedJson(F1_EXERCISES_BASE, { solved: 0 }).solved);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+export function getPhase2AltSolvedCount() {
+  const n = Number(readScopedJson(F2_ALT_EXERCISES_BASE, { solved: 0 }).solved);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+export function isAltimetryPracticeUnlocked() {
+  return isAdminSession() || getPhase2AltSolvedCount() >= PRACTICE_UNLOCK_TARGET;
 }
 
 export function loadProgress() {
@@ -114,6 +123,36 @@ function renderPhase1PracticeUnlock() {
   }
 }
 
+function renderPhase2PracticeUnlock() {
+  const btn = document.getElementById('btn-f2-practice');
+  const lbl = document.getElementById('btn-f2-practice-label');
+  const fill = document.getElementById('f2-practice-fill');
+  if (!btn || !lbl) return;
+
+  const isAdm = isAdminSession();
+  const phaseLocked = Boolean(phaseLocks.altimetria) && !isAdm;
+  const solved = getPhase2AltSolvedCount();
+  const clamped = isAdm ? PRACTICE_UNLOCK_TARGET : Math.min(PRACTICE_UNLOCK_TARGET, solved);
+  const unlocked = !phaseLocked && (isAdm || solved >= PRACTICE_UNLOCK_TARGET);
+
+  if (fill) fill.style.width = `${(clamped / PRACTICE_UNLOCK_TARGET) * 100}%`;
+  btn.classList.toggle('is-locked', !unlocked);
+  btn.setAttribute('aria-disabled', String(!unlocked));
+  if (phaseLocked) {
+    btn.removeAttribute('href');
+    lbl.textContent = '🔒 Prática bloqueada';
+    btn.title = 'Fase 02 bloqueada temporariamente pelo professor';
+  } else if (unlocked) {
+    btn.href = 'altimetria-pratica.html';
+    lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
+    btn.title = 'Desbloqueado! Abrir Prática de Campo 3D da Fase 02 (Altimetria & Mira Falante)';
+  } else {
+    btn.removeAttribute('href');
+    lbl.textContent = `🔒 Começar Prática de Campo (${clamped}/${PRACTICE_UNLOCK_TARGET} exercícios)`;
+    btn.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) na Fase 02 para desbloquear`;
+  }
+}
+
 let phaseLocks = getCachedPhaseLocks();
 
 function renderPhaseLocks() {
@@ -126,7 +165,7 @@ function renderPhaseLocks() {
     card.classList.toggle('is-phase-locked', blockCard);
 
     card.querySelectorAll(`[data-phase-link="${id}"]`).forEach((link) => {
-      if (link.classList.contains('is-wip')) return;
+      if (link.classList.contains('is-wip') || link.id === 'btn-f2-practice') return;
       if (!link.dataset.origLabel) link.dataset.origLabel = link.innerHTML;
       if (!link.dataset.origHref) link.dataset.origHref = link.getAttribute('href') || '';
       if (blockCard) {
@@ -152,6 +191,7 @@ function renderPhaseLocks() {
         : '🔓 Liberada p/ alunos · Clique para bloquear';
     }
   });
+  renderPhase2PracticeUnlock();
 }
 
 function renderHubState() {
@@ -220,6 +260,12 @@ function initHubPage() {
   if (f1PracticeBtn) {
     f1PracticeBtn.addEventListener('click', (e) => {
       if (!isPracticeUnlocked()) e.preventDefault();
+    });
+  }
+  const f2PracticeBtn = document.getElementById('btn-f2-practice');
+  if (f2PracticeBtn) {
+    f2PracticeBtn.addEventListener('click', (e) => {
+      if (!isAltimetryPracticeUnlocked() || (Boolean(phaseLocks.altimetria) && !isAdminSession())) e.preventDefault();
     });
   }
 

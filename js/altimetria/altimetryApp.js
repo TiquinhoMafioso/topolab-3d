@@ -6,10 +6,10 @@ import { createPracticeScenario } from '../fase1/practiceTerrains.js';
 import { BIOME_IDS } from '../fase1/islandBiomes.js';
 import { createWalkieTalkie } from '../fase1/walkieTalkie.js';
 import { createPracticePauseMenu } from '../fase1/practicePauseMenu.js';
-import { recordPhaseVisit } from '../hub.js';
+import { recordPhaseVisit, isAltimetryPracticeUnlocked } from '../hub.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
 import { initAuthUi, isAuthModalOpen } from '../authUi.js';
-import { logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
+import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
 
 /**
  * AltimetryApp — Controlador principal da Fase 02 (`altimetria-pratica.html`):
@@ -350,8 +350,13 @@ function initAltimetryApp() {
   startNewMission(null);
 }
 
-enforcePhaseAccess('altimetria').then((ok) => {
+enforcePhaseAccess('altimetria').then(async (ok) => {
   if (!ok) return;
+  if (!isAltimetryPracticeUnlocked()) await getCurrentProfile();
+  if (!isAltimetryPracticeUnlocked()) {
+    window.location.replace('altimetria-exercicios.html');
+    return;
+  }
   recordPhaseVisit('altimetria');
   initAltimetryApp();
 });

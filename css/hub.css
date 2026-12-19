@@ -180,8 +180,8 @@ html, body {
 .phase-icon-box svg { width: 50px; height: 50px; }
 .phase-card h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .phase-desc { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); flex: 1; }
-.phase-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.phase-tags span { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.phase-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; min-height: 52px; }
+.phase-tags span { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--border-subtle); color: var(--text-secondary); line-height: 1.3; }
 .phase-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; padding: 10px 14px; margin-top: 4px; border: none; border-radius: 9px;
@@ -234,7 +234,8 @@ html, body {
   border-style: dashed;
 }
 .phase-card.is-phase-locked .phase-cta,
-.phase-card.is-phase-locked .phase-review-cta {
+.phase-card.is-phase-locked .phase-review-cta,
+.phase-card.is-phase-locked .phase-practice-cta {
   background: #f1f5f9 !important;
   color: #64748b !important;
   border: 1px dashed #cbd5e1 !important;

@@ -1,13 +1,14 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `cb04636` — Backup antes de corrigir renderização 3D da Fase 02 Altimetria)
+> Última atualização: 19/12/2026 (Último commit Git: `13febce` — Backup antes de criar Exercícios da Fase 02 e botão de Prática de Campo no Menu)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (250 linhas — Menu Principal: 4 Fases didáticas ativas + fundo cartográfico + controle ADM F2/F3/F4 + Perfil/Ranking)
-├── altimetria-pratica.html       (229 linhas — Fase 02: Prática 3D de Altimetria & Mira Falante nos 3 mapas elevados, sem trena)
+├── index.html                    (258 linhas — Menu Principal: 4 Fases + Prática desbloqueada após 10 acertos em F1 e F2 + controle ADM F2/F3/F4)
+├── altimetria-exercicios.html    (171 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + TopoCalc FX + Bloco de Notas + Perfil/Ranking)
+├── altimetria-pratica.html       (230 linhas — Fase 02: Prática 3D de Altimetria & Mira Falante nos 3 mapas elevados, liberada após 10 acertos/ADM)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D em terreno plano + Biomas + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
@@ -30,7 +31,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (284 linhas — papel cartográfico #F3F2ED + grade responsiva 4/2/1 colunas + paleta violeta Fase 02 + controle ADM)
+│   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -40,12 +41,12 @@ Terreno interativo/
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (243 linhas)
+    ├── hub.js                    (289 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── supabaseClient.js         (394 linhas)
     ├── topoBg.js                 (218 linhas)
-    └── userStorage.js            (65 linhas)
+    └── userStorage.js            (67 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -95,11 +96,13 @@ Terreno interativo/
     ├── field3d/
     │   └── treeGenerator.js      (315 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js       (357 linhas)
-    │   ├── altimetryMission.js   (159 linhas)
-    │   ├── altimetryNotebook.js  (258 linhas)
-    │   ├── altimetryScene.js     (368 linhas)
-    │   └── miraRod3d.js          (265 linhas)
+    │   ├── altimetryApp.js              (362 linhas)
+    │   ├── altimetryExerciseGenerator.js (331 linhas)
+    │   ├── altimetryExercisesApp.js     (269 linhas)
+    │   ├── altimetryMission.js          (159 linhas)
+    │   ├── altimetryNotebook.js         (258 linhas)
+    │   ├── altimetryScene.js            (368 linhas)
+    │   └── miraRod3d.js                 (265 linhas)
     ├── fase2/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
@@ -171,7 +174,9 @@ Terreno interativo/
 - `js/altimetria/altimetryMission.js`: Sorteador das 2 missões da Fase 02 (`taqueometria` e `nivelamento`) nos 3 mapas elevados (`mid`, `below`, `above`), garantindo Estacas A/B alcançáveis em 1 ou 2 lances pela mira de 4 m e gerando Briefings obrigatórios no Walkie-Talkie.
 - `js/altimetria/altimetryScene.js`: Cena Three.js da Fase 02 reutilizando terrenos elevados, árvores procedurais, troca de equipamento no tripé (`Teodolito` vs `Nível Óptico` com `Z = 90°` travado), movimentação da Mira Falante (`[M]`) com snap e ocular estadimétrica fisicamente calibrada (`K = 100`, zoom até `12×`).
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
-- `js/altimetria/altimetryApp.js`: Controlador principal de `altimetria-pratica.html` (guarda de acesso `altimetria`, seletor dos 3 mapas elevados + Bioma, troca `Teodolito | Nível Óptico`, `[M]` Mira, `[E]` Tripé/Nivelamento/Ocular, retículo dinâmico `FS/FM/FI`, Menu `ESC` e Walkie-Talkie).
+- `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.
+- `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, `TopoCalc FX` + Bloco de Notas, modal de fórmulas/passo a passo, salvamento isolado por usuário (`topolab_f2_alt_exercises_v1`), bônus via `addBonusScore` e desbloqueio da Prática 3D após 10 acertos (ou modo ADM).
+- `js/altimetria/altimetryApp.js`: Controlador principal de `altimetria-pratica.html` (guardas `altimetria` e 10 acertos/ADM, seletor dos 3 mapas elevados + Bioma, troca `Teodolito | Nível Óptico`, `[M]` Mira, `[E]` Tripé/Nivelamento/Ocular, retículo dinâmico `FS/FM/FI`, Menu `ESC` e Walkie-Talkie).
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
 - `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` (paleta verde-ardósia TopoLab) com botão Continuar, toggle opcional de Pointer Lock (*Modo Câmera Livre*), Tela Cheia (`Fullscreen` + ícone `⛶` na Top Bar), slider de Sensibilidade da Câmera (`0.5×–2.0×`, salvo em `localStorage`), resumo de controles e `bindSceneCameraInput` (bloqueio de `contextmenu` + arraste com botão esquerdo/direito).
@@ -215,7 +220,7 @@ Terreno interativo/
 
 ## O que já está funcionando
 - **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha responsiva de **4 fases ativas** (`0/4`: F01 Trigonometria & Teodolito, F02 Altimetria & Mira Falante, F03 Planimetria & Marco, F04 Planialtimetria 3D) com bloqueios ADM independentes e **Escritório de Topografia (Modo Carreira)** em manutenção.
-- **Fase 02 — Altimetria & Mira Falante (`altimetria-pratica.html`)**: Reaproveita os 3 mapas elevados (*Dois Platôs*, *Acrópole*, *Mirante*), árvores procedurais, Nivelamento 3D, Menu `ESC` e Walkie-Talkie (com briefings obrigatórios de Taqueometria e Nivelamento Geométrico). Inclui Mira Falante 3D de 4 m (padrão "E" vermelho/preto), posicionamento livre `[M]` com snap nas Estacas A/B ou fachada, alternância entre **Teodolito** (`Z` livre + ocular estadimétrica calibrada `K = 100` com fios `FS`, `FM`, `FI` e zoom `12×`) e **Nível Óptico** (`Z = 90°` travado na horizontal), além da caderneta espiral com diagnóstico específico.
+- **Fase 02 — Caderno de Exercícios (`altimetria-exercicios.html`) + Prática de Campo 3D (`altimetria-pratica.html`)**: Segue o mesmo fluxo da Fase 01: o aluno entra no Caderno Espiral de Altimetria (4 tipos aleatórios: Leitura na Mira, Taqueometria inclinada, Nivelamento Simples e Nivelamento Composto Desafio) com `TopoCalc FX`, Bloco de Notas e consulta rápida; ao completar 10 acertos (ou em modo ADM), desbloqueia a **Prática de Campo 3D** nos 3 mapas elevados (*Dois Platôs*, *Acrópole*, *Mirante*) com Mira Falante 3D de 4 m, Teodolito (`K = 100`, `FS/FM/FI`, zoom `12×`) e Nível Óptico (`Z = 90°`).
 - **Prática de Campo 3D — Fase 01 Terreno Plano (`fase1-pratica.html`)**: Focada no terreno plano (`flat`) para garantir medição de distância horizontal real com a trena física + 4 biomas nórdicos, árvores low-poly procedurais regeneradas aleatoriamente, Walkie-Talkie com Briefing obrigatório de missão, câmera livre + Menu ESC e teodolito 3D detalhado (os mapas elevados `mid`, `below`, `above` seguem preservados em `practiceTerrains.js` para a Fase 02 Altimetria).
 - **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + TopoLab 3D (Resolução Opcional: `fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e exercícios 100% aleatórios (4 situações zenitais + 7 estruturas variadas e botão *Pular*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho opcional **TopoLab 3D** (`fase1-teodolito.html`) agora segue a mesma estética limpa de folha de caderno espiral + croqui, exibindo apenas uma **caderneta lateral** para digitar `D`, `Z₁` e `Z₂` (ou `hᵢ`), detectando a situação automaticamente e apresentando o croqui resolvido + passo a passo matemático.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.

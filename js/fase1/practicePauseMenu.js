@@ -194,9 +194,10 @@ export function bindSceneCameraInput(sc) {
     } else if (sc.mode === 'ocular') {
       const sens = (0.085 * s) / sc.zoom;
       sc.hzDeg = (sc.hzDeg - dx * sens + 360) % 360;
-      sc.zenithDeg = Math.max(5, Math.min(160, sc.zenithDeg - dy * sens));
+      sc.zenithDeg = sc.equipment === 'level' ? 90 : Math.max(5, Math.min(160, sc.zenithDeg - dy * sens));
       sc._applyOcularCamera();
-      sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
+      if (sc._emitOcular) sc._emitOcular();
+      else sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
     }
   };
 
@@ -221,9 +222,10 @@ export function bindSceneCameraInput(sc) {
     } else if (sc.mode === 'ocular') {
       const sens = 0.085 / sc.zoom;
       sc.hzDeg = (sc.dragState.hz - dx * sens + 360) % 360;
-      sc.zenithDeg = Math.max(5, Math.min(160, sc.dragState.z - dy * sens));
+      sc.zenithDeg = sc.equipment === 'level' ? 90 : Math.max(5, Math.min(160, sc.dragState.z - dy * sens));
       sc._applyOcularCamera();
-      sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
+      if (sc._emitOcular) sc._emitOcular();
+      else sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
     }
   });
 

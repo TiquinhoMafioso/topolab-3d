@@ -1,4 +1,4 @@
-import { PocketCalc } from '../fase1/pocketCalc.js';
+import { mountPocketCalculator } from '../fase1/pocketCalc.js';
 import { playWriteSound, playCrossOutSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
 
 /**
@@ -24,7 +24,7 @@ export class AltimetryNotebook {
     this.notes = [];
     this.attemptCount = 0;
     this.startedAt = performance.now();
-    this.calc = new PocketCalc(els.calcBox, () => {});
+    mountPocketCalculator(els.calcBox);
     this._bindEvents();
   }
 

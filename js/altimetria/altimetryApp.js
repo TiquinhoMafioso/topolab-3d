@@ -217,7 +217,7 @@ function initAltimetryApp() {
       ui.lcdZoom.textContent = `ZOOM ${zoom.toFixed(1)}×`;
       ui.sliderZoom.value = zoom.toFixed(1);
       ui.valZoom.textContent = `${zoom.toFixed(1)}×`;
-      if (ui.hairFs && ui.hairFi) {
+      if (Number.isFinite(stadiaHalfPct) && ui.hairFs && ui.hairFi) {
         const clamped = Math.min(46, Math.max(0.8, stadiaHalfPct));
         ui.hairFs.style.top = `calc(50% - ${clamped.toFixed(3)}%)`;
         ui.hairFi.style.top = `calc(50% + ${clamped.toFixed(3)}%)`;
@@ -345,6 +345,7 @@ function initAltimetryApp() {
   window.addEventListener('blur', () => scene.keys.clear());
 
   scene.setActive(true);
+  requestAnimationFrame(() => scene.resize());
   walkie?.setActive(true);
   startNewMission(null);
 }

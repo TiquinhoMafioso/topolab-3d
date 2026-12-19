@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `959cf37` — Backup antes de criar Fase 02 Altimetria com Teodolito, Nível Óptico e Mira Falante)
+> Última atualização: 19/12/2026 (Último commit Git: `cb04636` — Backup antes de corrigir renderização 3D da Fase 02 Altimetria)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -66,7 +66,7 @@ Terreno interativo/
     │   ├── practiceApp.js        (399 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
-    │   ├── practicePauseMenu.js  (261 linhas)
+    │   ├── practicePauseMenu.js  (263 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
     │   ├── practiceScene.js      (366 linhas)
@@ -95,7 +95,7 @@ Terreno interativo/
     ├── field3d/
     │   └── treeGenerator.js      (315 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js       (356 linhas)
+    │   ├── altimetryApp.js       (357 linhas)
     │   ├── altimetryMission.js   (159 linhas)
     │   ├── altimetryNotebook.js  (258 linhas)
     │   ├── altimetryScene.js     (368 linhas)

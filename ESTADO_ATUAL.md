@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `ce6415e` — Backup antes do tema Base de Corte nos cadernos)
+> Última atualização: 19/12/2026 (Último commit Git: `c685204` — Backup antes de harmonizar Calculadora e Bloco de Notas com a Base de Corte)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -22,7 +22,7 @@ Terreno interativo/
 │   ├── auth.css                  (386 linhas — badge Perfil/Ranking/ADM, botão Pesquisa e modal de login/cadastro/ranking)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── exDeskTools.css           (228 linhas — calculadora científica LCD e bloco de notas lateral da Fase 01)
+│   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)

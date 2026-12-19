@@ -222,7 +222,37 @@
   letter-spacing: 0.03em;
 }
 .dr-hard-pill[hidden],
-.dr-challenge-stamp[hidden] { display: none !important; }
+.dr-challenge-stamp[hidden],
+.dr-single-wrap[hidden],
+.dr-dms-wrap[hidden] { display: none !important; }
+
+.dr-single-wrap,
+.dr-dms-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.dr-dms-input {
+  width: 44px;
+  border: none;
+  border-bottom: 2.5px solid #1e293b;
+  background: transparent;
+  font-family: var(--hand-font);
+  font-size: 22px;
+  font-weight: 700;
+  color: #1d3a8a;
+  text-align: center;
+  outline: none;
+  padding: 0 2px;
+}
+.dr-dms-input:focus { border-bottom-color: #d97706; }
+.dr-dms-wrap span {
+  font-family: var(--hand-font);
+  font-size: 20px;
+  font-weight: 700;
+  color: #334155;
+  margin-right: 4px;
+}
 
 .dr-challenge-stamp {
   position: absolute;

@@ -3,8 +3,9 @@ import { PLANIMETRY_HELP_TABS } from './planimetryReviewData.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
-import { addBonusScore } from '../supabaseClient.js';
+import { addBonusScore, getCurrentProfile } from '../supabaseClient.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
+import { F1_EXERCISES_BASE, F2_DRILL_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 
 enforcePhaseAccess('fase2');
 
@@ -15,41 +16,22 @@ enforcePhaseAccess('fase2');
  * sem interferir nos desbloqueios da Fase 01, e oferece consulta rápida em modal.
  */
 
-const SHARED_SCORE_KEY = 'topolab_f1_exercises_v1';
-const F2_DRILL_STREAK_KEY = 'topolab_f2_drill_v1';
-
-function readSharedScore() {
-  try {
-    const raw = localStorage.getItem(SHARED_SCORE_KEY);
-    return raw ? Math.max(0, Number(JSON.parse(raw)?.score) || 0) : 0;
-  } catch { return 0; }
-}
-
+const readSharedScore = () => Math.max(0, Number(readScopedJson(F1_EXERCISES_BASE, { score: 0 }).score) || 0);
 function addSharedLocalScore(points) {
-  try {
-    const raw = localStorage.getItem(SHARED_SCORE_KEY);
-    const parsed = raw ? JSON.parse(raw) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
-    // Soma apenas ao placar geral de pontos, sem tocar em parsed.solved (desbloqueio Fase 01)
-    parsed.score = (Number(parsed.score) || 0) + points;
-    localStorage.setItem(SHARED_SCORE_KEY, JSON.stringify(parsed));
-    return parsed.score;
-  } catch { return readSharedScore() + points; }
+  const parsed = readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 });
+  // Soma apenas ao placar geral de pontos, sem tocar em parsed.solved (desbloqueio Fase 01)
+  parsed.score = (Number(parsed.score) || 0) + points;
+  writeScopedJson(F1_EXERCISES_BASE, parsed);
+  return parsed.score;
 }
-
-function readStreak() {
-  try { return Math.max(0, Number(JSON.parse(localStorage.getItem(F2_DRILL_STREAK_KEY) || '{}').streak) || 0); }
-  catch { return 0; }
-}
-function saveStreak(streak) {
-  try { localStorage.setItem(F2_DRILL_STREAK_KEY, JSON.stringify({ streak })); } catch { /* silencioso */ }
-}
+const readStreak = () => Math.max(0, Number(readScopedJson(F2_DRILL_BASE, { streak: 0 }).streak) || 0);
+const saveStreak = (streak) => writeScopedJson(F2_DRILL_BASE, { streak });
 
 const $ = (id) => document.getElementById(id);
 
 const ui = {
   statStreak: $('p2-stat-streak'),
   statScore: $('p2-stat-score'),
-  filterBar: $('p2-filter-bar'),
   title: $('p2-title'),
   prompt: $('p2-prompt'),
   svgWrap: $('p2-svg-wrap'),
@@ -70,7 +52,6 @@ const ui = {
   helpRules: $('p2-help-rules'),
 };
 
-let activeCategory = 'all';
 let currentDrill = null;
 let solvedCurrent = false;
 let usedHelp = false;
@@ -89,7 +70,7 @@ function renderStats(pop = false) {
 }
 
 function startDrill(withErase = false) {
-  currentDrill = generatePlanimetryDrill(activeCategory);
+  currentDrill = generatePlanimetryDrill('all');
   solvedCurrent = false;
   usedHelp = false;
 
@@ -207,14 +188,6 @@ ui.btnHelpClose.addEventListener('click', closeHelpModal);
 ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
 
-ui.filterBar.addEventListener('click', (e) => {
-  const btn = e.target.closest('.dr-filter-pill[data-cat]');
-  if (!btn) return;
-  activeCategory = btn.dataset.cat;
-  ui.filterBar.querySelectorAll('.dr-filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
-  startDrill(true);
-});
-
 ui.btnSkip.addEventListener('click', () => startDrill(true));
 ui.btnNext.addEventListener('click', () => startDrill(true));
 ui.btnCheck.addEventListener('click', checkAnswer);
@@ -230,4 +203,9 @@ initDeskTools({
 });
 
 renderStats(false);
+getCurrentProfile().then(() => {
+  streak = readStreak();
+  totalScore = readSharedScore();
+  renderStats(false);
+});
 startDrill(false);

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `1760890` — Backup antes do novo fundo de curvas de nível no Menu Principal)
+> Última atualização: 19/12/2026 (Último commit Git: `4ae9071` — Backup antes de adicionar Conversões Sexagesimal e Unidades na Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -10,10 +10,10 @@ Terreno interativo/
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
-├── fase1-revisao.html            (167 linhas — Fase 01: Treino Rápido 100% aleatório + Desafios após 10 acertos + TopoCalc FX)
+├── fase1-revisao.html            (174 linhas — Fase 01: Treino Rápido aleatório + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
-├── fase2-revisao.html            (167 linhas — Fase 02: Treino Rápido de Planimetria com TopoCalc FX, Bloco de Notas e Consulta Rápida)
+├── fase2-revisao.html            (159 linhas — Fase 02: Treino Rápido 100% aleatório de Planimetria com TopoCalc FX e Consulta Rápida)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
@@ -32,17 +32,18 @@ Terreno interativo/
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
-│   ├── trigReview.css            (280 linhas — Treino Rápido, carimbo/impacto de Desafio e Modal de Ajuda Base de Corte)
+│   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (259 linhas)
+    ├── hub.js                    (242 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
-    ├── supabaseClient.js         (396 linhas)
+    ├── supabaseClient.js         (394 linhas)
     ├── topoBg.js                 (218 linhas)
+    └── userStorage.js            (65 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -53,7 +54,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (274 linhas)
-    │   ├── exercisesApp.js       (287 linhas)
+    │   ├── exercisesApp.js       (275 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -80,10 +81,11 @@ Terreno interativo/
     │   ├── svgSketchAnimator.js  (277 linhas)
     │   ├── theodoliteApp.js      (240 linhas)
     │   ├── tribrach3d.js         (350 linhas)
-    │   ├── trigDrillGenerator.js (388 linhas)
+    │   ├── trigConversionDrills.js (178 linhas)
+    │   ├── trigDrillGenerator.js (395 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (258 linhas)
-    │   ├── trigReviewData.js     (115 linhas)
+    │   ├── trigReviewApp.js      (302 linhas)
+    │   ├── trigReviewData.js     (182 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (371 linhas)
     ├── fase2/
@@ -92,7 +94,7 @@ Terreno interativo/
     │   ├── planimetryDraw.js          (320 linhas)
     │   ├── planimetryDrillGenerator.js (284 linhas)
     │   ├── planimetryMath.js          (168 linhas)
-    │   ├── planimetryReviewApp.js     (230 linhas)
+    │   ├── planimetryReviewApp.js     (211 linhas)
     │   └── planimetryReviewData.js    (110 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
@@ -116,6 +118,7 @@ Terreno interativo/
 - `js/hub.js`: Menu Principal em 2 portais (trilha recolhível das 3 fases didáticas, persistência `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03 e resumo do escritório).
 - `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente as Fases 02 e 03 para alunos.
 - `js/topoBg.js`: Gerador cartográfico procedural em Canvas (`Marching Squares` + suavização Chaikin) que renderiza curvas de nível reais sem cruzamentos em verde-ardósia (mestras e intermediárias) com cotas de altitude discretas nas bordas do Menu Principal.
+- `js/userStorage.js`: Namespace isolado por usuário ativo (`::${userId}` ou `::guest` via `sessionStorage['topolab_active_uid_v1']`) para pontuações, sequências, desbloqueios e progresso do Hub, evitando qualquer empilhamento entre perfis no mesmo navegador.
 - `js/office/officeSprites.js`: Gerador procedural de texturas e sprites 2D pixel-art (`NearestFilter`) para a mesa de madeira, piso, monitores, placa personalizada do escritório, plantas, 3 colegas trabalhando e pedestres/carros na rua.
 - `js/office/officeScene.js`: Cena Three.js HD-2D em 1ª pessoa sentado na mesa com paralaxe suave no mouse, 4 objetos clicáveis (Papelada, Telefone com tremor/LED, Pasta de Alvarás e Caixa de Entrada com badge), colegas animados e janela panorâmica para a rua viva.
 - `js/office/officeApp.js`: Controlador do Hub do Escritório em `escritorio.html` (modal de cadastro inicial, mural com 3 contratos, diálogo de ligação telefônica, abertura da Loja/Ranking, cartas de feedback e alternância limpa Mesa ↔ Campo 3D).
@@ -140,10 +143,11 @@ Terreno interativo/
 - `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves `PCFSoftShadowMap`, `THREE.Fog` calibrado no horizonte), segunda `PerspectiveCamera` (`FOV 10°`) renderizando a visão real da luneta em `#scope-canvas`, auto-enquadramento e raycasting em `Z = 0`.
 - `js/fase1/sciCalc.js`: Calculadora científica em graus (`DEG`: `sin`, `cos`, `tan`, `√`, `x²`, `π`, `Ans`, parênteses, atalhos `+ Anotar` e `Usar em H →`) + Bloco de Notas amarelo pautado persistido em `localStorage['topolab_f1_notepad_v1']`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
-- `js/fase1/trigDrillGenerator.js`: Gerador procedural de exercícios de revisão (Complementares, Suplementares, Paralelas/Regra do Z/OPV/Colaterais, **Desafio de Ângulos Sobrepostos 180°/90°** com `isChallenge: true` e ~20% de chance, Soma do Triângulo, Soma do Quadrilátero, Pitágoras e Razões Trigonométricas) com croquis SVG em traço de caderno.
+- `js/fase1/trigConversionDrills.js`: Gerador dos 4 tipos de conversão da Fase 01 (GMS → Grau Decimal `±0,01°`, Grau Decimal → GMS com input 3 campos `±1"`, Unidades `cm`/`m`/`km` `±0,001` e **Desafio Zenital em GMS → α decimal**) com croquis SVG estilo caderno.
+- `js/fase1/trigDrillGenerator.js`: Gerador procedural aleatório da Fase 01 integrando geometria, trigonometria, conversões (`trigConversionDrills.js`) e os Desafios (`overlap` e `zenith_gms` liberados após 10 acertos).
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
-- `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (5 abas secas com esquema SVG + regras curtas) exibida somente dentro do modal *"Preciso de ajuda?"*.
-- `js/fase1/trigReviewApp.js`: Controlador do Treino Rápido Minimalista (`fase1-revisao.html`) 100% aleatório com `TopoCalc FX` + Bloco de Notas, liberação automática de Desafios após 10 exercícios concluídos (carimbo animado dentro do quadro SVG, `+35`/`+15 pts`; comuns `+15`/`+5 pts`, sem burlar o desbloqueio da Prática 3D) e modal de consulta rápida.
+- `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (7 abas secas, com `06 · Unidades` para `km ↔ m ↔ cm` e `07 · Sexagesimal` dedicada com diagrama `° ↔ ' ↔ "` e exemplos resolvidos) exibida somente dentro do modal *"Preciso de ajuda?"*.
+- `js/fase1/trigReviewApp.js`: Controlador do Treino Rápido Minimalista (`fase1-revisao.html`) 100% aleatório com suporte a resposta única e GMS (`[__]° [__]' [__]"`), `TopoCalc FX` + Bloco de Notas, liberação automática de Desafios após 10 acertos (`+35`/`+15 pts`; comuns `+15`/`+5 pts`) e modal de consulta rápida.
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra, 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.

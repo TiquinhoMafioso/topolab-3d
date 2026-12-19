@@ -1,14 +1,21 @@
+import {
+  F1_EXERCISES_BASE,
+  UNLOCK_BASE,
+  setActiveUserScope,
+  readScopedJson,
+  writeScopedJson,
+  readScopedNumber,
+  writeScopedNumber,
+} from './userStorage.js';
+
 /**
  * SupabaseClient — Autenticação simples por usuário+senha (sem e-mail real),
- * sincronização em nuvem de desbloqueios (profiles), Ranking da Turma e
+ * sincronização em nuvem isolada por perfil (profiles), Ranking da Turma e
  * registro silencioso de tentativas para pesquisa acadêmica (student_attempts).
  */
 
 const SUPABASE_URL = 'https://fwrrtpzwixijyocjnlgd.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_2L5eAsPlqRLcqi55vG71Yg_zx0xUpCy';
-
-const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
-const UNLOCK_KEY = 'topolab_unlocked_level_v1';
 const ADM_SESSION_KEY = 'topolab_adm_session_v1';
 
 let clientInstance = null;
@@ -25,21 +32,13 @@ export function getClient() {
 }
 
 export function normalizeUsername(raw) {
-  return String(raw || '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '')
-    .replace(/[^a-z0-9._-]/g, '');
+  return String(raw || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');
 }
-
-function toInternalEmail(username) {
-  return `${normalizeUsername(username)}@topolab.app`;
-}
+const toInternalEmail = (username) => `${normalizeUsername(username)}@topolab.app`;
 
 function emitAuthChange(profile) {
   cachedProfile = profile || null;
+  setActiveUserScope(cachedProfile?.id || null);
   try {
     if (cachedProfile?.is_admin) sessionStorage.setItem(ADM_SESSION_KEY, '1');
     else sessionStorage.removeItem(ADM_SESSION_KEY);
@@ -63,53 +62,47 @@ export function onAuthChange(cb) {
   return () => window.removeEventListener('topolab:auth-change', handler);
 }
 
-function readLocalUnlockedLevel() {
-  let lvl = 0;
-  try {
-    const stored = Number(localStorage.getItem(UNLOCK_KEY));
-    if (Number.isFinite(stored) && stored > lvl) lvl = Math.floor(stored);
-    const rawEx = localStorage.getItem(F1_EXERCISES_KEY);
-    if (rawEx) {
-      const solved = Number(JSON.parse(rawEx)?.solved);
-      if (Number.isFinite(solved) && solved >= 10) lvl = Math.max(lvl, 1);
-    }
-  } catch { /* modo privado */ }
+function readLocalUnlockedLevel(uid = null) {
+  let lvl = readScopedNumber(UNLOCK_BASE, uid);
+  const ex = readScopedJson(F1_EXERCISES_BASE, { solved: 0 }, uid);
+  if ((Number(ex.solved) || 0) >= 10) lvl = Math.max(lvl, 1);
   return lvl;
 }
 
-function applyUnlockedLevelLocally(level) {
-  const target = Math.max(readLocalUnlockedLevel(), Number(level) || 0);
-  try {
-    localStorage.setItem(UNLOCK_KEY, String(target));
-    if (target >= 1) {
-      const rawEx = localStorage.getItem(F1_EXERCISES_KEY);
-      const parsed = rawEx ? JSON.parse(rawEx) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
-      if ((Number(parsed.solved) || 0) < 10) {
-        parsed.solved = 10;
-        localStorage.setItem(F1_EXERCISES_KEY, JSON.stringify(parsed));
-      }
+function applyProfileToScopedStorage(profile) {
+  if (!profile?.id || profile.is_admin) return 0;
+  const uid = profile.id;
+  const cloudLvl = Number(profile.unlocked_level) || 0;
+  const target = Math.max(readLocalUnlockedLevel(uid), cloudLvl);
+  writeScopedNumber(UNLOCK_BASE, target, uid);
+  const ex = readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 }, uid);
+  if (target >= 1 && (Number(ex.solved) || 0) < 10) ex.solved = 10;
+  // Mantém a pontuação da conta fiel ao perfil na nuvem (sem empilhar de outros perfis)
+  ex.score = Math.max(0, Number(profile.score) || 0);
+  writeScopedJson(F1_EXERCISES_BASE, ex, uid);
+  return target;
+}
+
+function applyUnlockedLevelLocally(level, uid = null) {
+  const target = Math.max(readLocalUnlockedLevel(uid), Number(level) || 0);
+  writeScopedNumber(UNLOCK_BASE, target, uid);
+  if (target >= 1) {
+    const ex = readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 }, uid);
+    if ((Number(ex.solved) || 0) < 10) {
+      ex.solved = 10;
+      writeScopedJson(F1_EXERCISES_BASE, ex, uid);
     }
-  } catch { /* modo privado */ }
+  }
   return target;
 }
 
 function friendlyError(err) {
   const msg = String(err?.message || err || '').toLowerCase();
-  if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
-    return 'Usuário ou senha incorretos.';
-  }
-  if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
-    return 'Este nome de usuário já está em uso. Tente outro ou faça login.';
-  }
-  if (msg.includes('password') && msg.includes('6')) {
-    return 'A senha precisa ter pelo menos 6 caracteres.';
-  }
-  if (msg.includes('rate limit') || msg.includes('too many')) {
-    return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
-  }
-  if (msg.includes('email not confirmed')) {
-    return 'Confirmação de e-mail pendente nas configurações do projeto Supabase.';
-  }
+  if (msg.includes('invalid login') || msg.includes('invalid credentials')) return 'Usuário ou senha incorretos.';
+  if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) return 'Este nome de usuário já está em uso. Tente outro ou faça login.';
+  if (msg.includes('password') && msg.includes('6')) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (msg.includes('rate limit') || msg.includes('too many')) return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+  if (msg.includes('email not confirmed')) return 'Confirmação de e-mail pendente nas configurações do projeto Supabase.';
   return err?.message || 'Não foi possível conectar ao servidor. Tente novamente.';
 }
 
@@ -125,13 +118,12 @@ async function ensureProfileRow(sb, user, fallbackUsername = '', fallbackDisplay
   const meta = user.user_metadata || {};
   const cleanUser = normalizeUsername(fallbackUsername || meta.username || (user.email || '').split('@')[0] || 'aluno');
   const displayName = String(fallbackDisplayName || meta.display_name || cleanUser).trim().slice(0, 48);
-  const localLvl = readLocalUnlockedLevel();
 
   const initialRow = {
     id: user.id,
     username: cleanUser,
     display_name: displayName || cleanUser,
-    unlocked_level: localLvl,
+    unlocked_level: 0,
     completed_count: 0,
     best_error_cm: null,
     avg_error_cm: null,
@@ -169,7 +161,7 @@ export async function signUpUser(username, displayName, password) {
     if (!data?.user) return { ok: false, error: 'Não foi possível concluir o cadastro.' };
 
     const profile = await ensureProfileRow(sb, data.user, clean, cleanName);
-    applyUnlockedLevelLocally(profile.unlocked_level);
+    applyProfileToScopedStorage(profile);
     emitAuthChange(profile);
     return { ok: true, profile };
   } catch (err) {
@@ -223,11 +215,10 @@ export async function getCurrentProfile() {
 
     let profile = await ensureProfileRow(sb, user);
     if (profile.is_admin) { emitAuthChange(profile); return profile; }
-    const localLvl = readLocalUnlockedLevel();
+    const localLvl = readLocalUnlockedLevel(user.id);
     const cloudLvl = Number(profile.unlocked_level) || 0;
     const mergedLvl = Math.max(localLvl, cloudLvl);
 
-    applyUnlockedLevelLocally(mergedLvl);
     if (mergedLvl > cloudLvl) {
       const { data: updated } = await sb
         .from('profiles')
@@ -239,6 +230,7 @@ export async function getCurrentProfile() {
       else profile.unlocked_level = mergedLvl;
     }
 
+    applyProfileToScopedStorage(profile);
     emitAuthChange(profile);
     return profile;
   } catch {
@@ -308,7 +300,10 @@ export async function saveProgressAndScore({ unlockedLevel = 1, errorMeters = nu
       .single();
 
     if (error) return { ok: false, error: friendlyError(error) };
-    if (updated) emitAuthChange(updated);
+    if (updated) {
+      applyProfileToScopedStorage(updated);
+      emitAuthChange(updated);
+    }
     return { ok: true, profile: updated };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
@@ -390,7 +385,10 @@ export async function addBonusScore(points) {
     const { data: updated } = await sb.from('profiles')
       .update({ score: (Number(cur.score) || 0) + pts })
       .eq('id', user.id).select('*').single();
-    if (updated) emitAuthChange(updated);
+    if (updated) {
+      applyProfileToScopedStorage(updated);
+      emitAuthChange(updated);
+    }
     return { ok: true, profile: updated };
   } catch { return { ok: false }; }
 }

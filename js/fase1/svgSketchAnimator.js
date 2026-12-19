@@ -90,7 +90,7 @@ export function animateSvgSketch(containerEl, newSvgHtml, { erasePrev = true, on
     const textEls = [...svg.querySelectorAll('text')];
     const dotEls = [...svg.querySelectorAll('circle')];
 
-    for (const el of svg.querySelectorAll('line, path, polyline, polygon')) {
+    for (const el of svg.querySelectorAll('line, path, polyline, polygon, rect')) {
       const hasStroke = el.getAttribute('stroke') && el.getAttribute('stroke') !== 'none';
       const hasFill = el.getAttribute('fill') && el.getAttribute('fill') !== 'none';
       if (hasFill) {

@@ -3,7 +3,8 @@ import { HELP_TABS } from './trigReviewData.js';
 import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound, playChallengeStampSound } from './paperAudio.js';
 import { animateSvgSketch } from './svgSketchAnimator.js';
-import { addBonusScore } from '../supabaseClient.js';
+import { addBonusScore, getCurrentProfile } from '../supabaseClient.js';
+import { F1_EXERCISES_BASE, F1_DRILL_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 
 /**
  * TrigReviewApp — Treino Rápido Minimalista de Geometria & Trigonometria (`fase1-revisao.html`).
@@ -11,41 +12,22 @@ import { addBonusScore } from '../supabaseClient.js';
  * sem contar para o desbloqueio da prática 3D, e mantém o resumo em modal compacto.
  */
 
-const SHARED_SCORE_KEY = 'topolab_f1_exercises_v1';
-const DRILL_STREAK_KEY = 'topolab_f1_drill_v1';
-
-function readSharedScore() {
-  try {
-    const raw = localStorage.getItem(SHARED_SCORE_KEY);
-    return raw ? Math.max(0, Number(JSON.parse(raw)?.score) || 0) : 0;
-  } catch { return 0; }
-}
-
-function addSharedLocalScore(points) {
-  try {
-    const raw = localStorage.getItem(SHARED_SCORE_KEY);
-    const parsed = raw ? JSON.parse(raw) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
-    // Soma apenas ao placar de pontos, SEM incrementar parsed.solved (não burla desbloqueio da prática 3D)
-    parsed.score = (Number(parsed.score) || 0) + points;
-    localStorage.setItem(SHARED_SCORE_KEY, JSON.stringify(parsed));
-    return parsed.score;
-  } catch { return readSharedScore() + points; }
-}
-
 const CHALLENGE_UNLOCK_COUNT = 10;
 
+const readSharedScore = () => Math.max(0, Number(readScopedJson(F1_EXERCISES_BASE, { score: 0 }).score) || 0);
+function addSharedLocalScore(points) {
+  const parsed = readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 });
+  // Soma apenas ao placar de pontos, SEM incrementar parsed.solved (não burla desbloqueio da prática 3D)
+  parsed.score = (Number(parsed.score) || 0) + points;
+  writeScopedJson(F1_EXERCISES_BASE, parsed);
+  return parsed.score;
+}
+
 function readDrillProgress() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(DRILL_STREAK_KEY) || '{}');
-    return {
-      streak: Math.max(0, Number(parsed.streak) || 0),
-      solved: Math.max(0, Number(parsed.solved) || 0),
-    };
-  } catch { return { streak: 0, solved: 0 }; }
+  const p = readScopedJson(F1_DRILL_BASE, { streak: 0, solved: 0 });
+  return { streak: Math.max(0, Number(p.streak) || 0), solved: Math.max(0, Number(p.solved) || 0) };
 }
-function saveDrillProgress(streak, solved) {
-  try { localStorage.setItem(DRILL_STREAK_KEY, JSON.stringify({ streak, solved })); } catch { /* silencioso */ }
-}
+const saveDrillProgress = (streak, solved) => writeScopedJson(F1_DRILL_BASE, { streak, solved });
 
 const $ = (id) => document.getElementById(id);
 
@@ -60,7 +42,12 @@ const ui = {
   svgContent: $('dr-svg-content'),
   btnSkip: $('btn-dr-skip'),
   btnHelp: $('btn-dr-help'),
+  singleWrap: $('dr-single-wrap'),
+  dmsWrap: $('dr-dms-wrap'),
   inputAns: $('dr-input-ans'),
+  inDeg: $('dr-in-deg'),
+  inMin: $('dr-in-min'),
+  inSec: $('dr-in-sec'),
   unit: $('dr-unit'),
   btnCheck: $('btn-dr-check'),
   feedback: $('dr-feedback'),
@@ -83,6 +70,12 @@ let drillStreak = drillProgress.streak;
 let drillSolved = drillProgress.solved;
 let totalScore = readSharedScore();
 let activeHelpIdx = 0;
+let lastDmsInput = null;
+
+const pad2 = (n) => String(Math.round(n)).padStart(2, '0');
+const setInputsDisabled = (disabled) => {
+  [ui.inputAns, ui.inDeg, ui.inMin, ui.inSec].forEach((el) => { if (el) el.disabled = disabled; });
+};
 
 function renderStats(pop = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${drillStreak}`;
@@ -138,34 +131,63 @@ function startDrill(withErase = false) {
     onDone: () => { if (isChal) applyChallengeEffects(true); },
   });
 
+  const isDms = currentDrill.inputMode === 'dms';
+  if (ui.singleWrap) ui.singleWrap.hidden = isDms;
+  if (ui.dmsWrap) ui.dmsWrap.hidden = !isDms;
   ui.inputAns.value = '';
-  ui.inputAns.disabled = false;
+  if (ui.inDeg) ui.inDeg.value = '';
+  if (ui.inMin) ui.inMin.value = '';
+  if (ui.inSec) ui.inSec.value = '';
+  setInputsDisabled(false);
   ui.btnCheck.disabled = false;
   ui.btnCheck.textContent = 'Corrigir';
   ui.feedback.hidden = true;
   ui.feedback.className = 'ex-feedback';
-  ui.inputAns.focus();
+  (isDms ? ui.inDeg : ui.inputAns)?.focus();
 }
 
 function checkAnswer() {
   if (!currentDrill || solvedCurrent) return;
-  const raw = ui.inputAns.value.replace(',', '.').trim();
-  const val = Number(raw);
   ui.feedback.hidden = false;
+  let ok = false;
+  let ansTxt = '';
 
-  if (!raw || !Number.isFinite(val)) {
-    ui.feedback.className = 'ex-feedback is-err';
-    ui.fbTitle.textContent = 'Digite um número válido.';
-    ui.fbDetail.textContent = '';
-    return;
+  if (currentDrill.inputMode === 'dms') {
+    const rawG = ui.inDeg.value.replace(',', '.').trim();
+    const rawM = ui.inMin.value.replace(',', '.').trim();
+    const rawS = ui.inSec.value.replace(',', '.').trim();
+    const gVal = rawG === '' ? NaN : Number(rawG);
+    const mVal = rawM === '' ? 0 : Number(rawM);
+    const sVal = rawS === '' ? 0 : Number(rawS);
+    if (!Number.isFinite(gVal) || !Number.isFinite(mVal) || !Number.isFinite(sVal)) {
+      ui.feedback.className = 'ex-feedback is-err';
+      ui.fbTitle.textContent = 'Preencha os graus (e minutos/segundos quando houver).';
+      ui.fbDetail.textContent = '';
+      return;
+    }
+    const { g, m, s } = currentDrill.answerDms;
+    ok = Math.round(gVal) === g && Math.round(mVal) === m && Math.abs(sVal - s) <= 1;
+    ansTxt = `${g}° ${pad2(m)}' ${pad2(s)}"`;
+  } else {
+    const raw = ui.inputAns.value.replace(',', '.').trim();
+    const val = Number(raw);
+    if (!raw || !Number.isFinite(val)) {
+      ui.feedback.className = 'ex-feedback is-err';
+      ui.fbTitle.textContent = 'Digite um número válido.';
+      ui.fbDetail.textContent = '';
+      return;
+    }
+    const diff = Math.abs(val - currentDrill.answer);
+    ok = currentDrill.tol === 0 ? diff < 1e-6 : diff <= currentDrill.tol;
+    const decs = currentDrill.tol <= 0.001 ? 4 : currentDrill.tol <= 0.01 ? 3 : 2;
+    ansTxt = currentDrill.isDecimal
+      ? `${Number(currentDrill.answer.toFixed(decs)).toString().replace('.', ',')}${currentDrill.unit}`
+      : `${currentDrill.answer}${currentDrill.unit}`;
   }
-
-  const diff = Math.abs(val - currentDrill.answer);
-  const ok = currentDrill.tol === 0 ? diff < 1e-6 : diff <= currentDrill.tol;
 
   if (ok) {
     solvedCurrent = true;
-    ui.inputAns.disabled = true;
+    setInputsDisabled(true);
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Correto ✓';
 
@@ -179,9 +201,8 @@ function checkAnswer() {
     renderStats(true);
     playRewardSound();
 
-    const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
-    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
+    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt} (+${pts} pts)`;
     ui.fbDetail.textContent = drillSolved === CHALLENGE_UNLOCK_COUNT
       ? '🎉 10 exercícios concluídos! Exercícios Desafio (+35 pts) agora podem aparecer no sorteio!'
       : usedHelp
@@ -197,9 +218,15 @@ function checkAnswer() {
   renderStats(false);
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
-  ui.fbDetail.textContent = currentDrill.isDecimal
-    ? 'Revise sua conta (calculadora em DEG, precisão ±0,1) ou clique em "Preciso de ajuda?".'
-    : 'Revise o cálculo do ângulo ou clique em "Preciso de ajuda?".';
+  ui.fbDetail.textContent = currentDrill.inputMode === 'dms'
+    ? 'Revise a conversão (veja exemplos na aba 07 · Sexagesimal em "Preciso de ajuda?").'
+    : currentDrill.type === 'unit_conv'
+      ? 'Revise a conversão de unidades ou clique em "Preciso de ajuda?" (aba 06 · Unidades).'
+      : currentDrill.category === 'conversions'
+        ? 'Revise a conversão sexagesimal ou clique em "Preciso de ajuda?" (aba 07 · Sexagesimal).'
+        : currentDrill.isDecimal
+          ? 'Revise sua conta (calculadora em DEG, precisão ±0,1) ou clique em "Preciso de ajuda?".'
+          : 'Revise o cálculo do ângulo ou clique em "Preciso de ajuda?".';
 }
 
 // --- Modal de Ajuda Minimalista (5 abas secas) ---
@@ -218,7 +245,11 @@ function openHelpModal() {
   usedHelp = true;
   playPageFlipSound();
   // Abre na aba mais relevante para o tipo atual
-  const mapIdx = { comp: 0, supp: 0, parallel: 0, overlap: 0, tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3 };
+  const mapIdx = {
+    comp: 0, supp: 0, parallel: 0, overlap: 0,
+    tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3,
+    unit_conv: 5, gms_to_dec: 6, dec_to_gms: 6, zenith_gms: 6,
+  };
   renderHelpTab(mapIdx[currentDrill?.type] ?? activeHelpIdx);
   ui.helpBackdrop.hidden = false;
 }
@@ -244,15 +275,28 @@ ui.btnSkip.addEventListener('click', () => startDrill(true));
 ui.btnNext.addEventListener('click', () => startDrill(true));
 ui.btnCheck.addEventListener('click', checkAnswer);
 ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+[ui.inDeg, ui.inMin, ui.inSec].forEach((inp) => {
+  if (!inp) return;
+  inp.addEventListener('focus', () => { lastDmsInput = inp; });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+});
 
 initDeskTools({
   onSendToAnswer: (valStr) => {
-    if (!ui.inputAns.disabled) {
-      ui.inputAns.value = valStr;
-      ui.inputAns.focus();
+    const target = currentDrill?.inputMode === 'dms' ? (lastDmsInput || ui.inDeg) : ui.inputAns;
+    if (target && !target.disabled) {
+      target.value = valStr;
+      target.focus();
     }
   },
 });
 
 renderStats(false);
+getCurrentProfile().then(() => {
+  const p = readDrillProgress();
+  drillStreak = p.streak;
+  drillSolved = p.solved;
+  totalScore = readSharedScore();
+  renderStats(false);
+});
 startDrill(false);

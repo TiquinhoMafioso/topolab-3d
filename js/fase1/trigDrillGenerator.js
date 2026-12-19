@@ -1,6 +1,8 @@
+import { genGmsToDec, genDecToGms, genUnitConversion, genZenithGmsChallenge } from './trigConversionDrills.js';
+
 /**
- * TrigDrillGenerator — Gerador procedural de 7 tipos de exercícios de Geometria
- * e Trigonometria com croquis SVG em estilo caderno (caneta azul/grafite + "?" vermelho).
+ * TrigDrillGenerator — Gerador procedural de exercícios de Geometria, Trigonometria
+ * e Conversões (GMS/unidades) com croquis SVG em estilo caderno ("?" vermelho).
  */
 
 const DEG = Math.PI / 180;
@@ -368,15 +370,20 @@ const GENERATORS = [
   { type: 'quad_sum', category: 'polygons', fn: genQuadSum },
   { type: 'pythagoras', category: 'pyth_trig', fn: genPythagoras },
   { type: 'trig', category: 'pyth_trig', fn: genTrigRatio },
+  { type: 'gms_to_dec', category: 'conversions', fn: genGmsToDec },
+  { type: 'dec_to_gms', category: 'conversions', fn: genDecToGms },
+  { type: 'unit_conv', category: 'conversions', fn: genUnitConversion },
+  { type: 'zenith_gms', category: 'conversions', isChallenge: true, fn: genZenithGmsChallenge },
 ];
 
 let lastType = null;
 let drillCounter = 0;
 
 export function generateTrigDrill({ allowChallenge = false } = {}) {
+  const challengePool = GENERATORS.filter((g) => g.isChallenge && g.type !== lastType);
   let chosen = null;
-  if (allowChallenge && lastType !== 'overlap' && Math.random() < 0.2) {
-    chosen = GENERATORS.find((g) => g.type === 'overlap');
+  if (allowChallenge && challengePool.length > 0 && Math.random() < 0.22) {
+    chosen = pick(challengePool);
   } else {
     const pool = GENERATORS.filter((g) => !g.isChallenge);
     const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
@@ -384,5 +391,5 @@ export function generateTrigDrill({ allowChallenge = false } = {}) {
   }
   lastType = chosen.type;
   drillCounter += 1;
-  return { isChallenge: false, ...chosen.fn(), number: drillCounter };
+  return { isChallenge: false, inputMode: 'single', ...chosen.fn(), number: drillCounter };
 }

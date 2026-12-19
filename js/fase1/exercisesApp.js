@@ -5,7 +5,8 @@ import { buildHighlightedStepsHtml } from './sketchHighlights.js';
 import { createSketchDoodleLoop } from './sketchDoodles.js';
 import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
-import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession } from '../supabaseClient.js';
+import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession, addBonusScore } from '../supabaseClient.js';
+import { F1_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -16,21 +17,8 @@ import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession } from '../su
 
 recordPhaseVisit('fase1');
 
-const SCORE_KEY = 'topolab_f1_exercises_v1';
-
-function loadStats() {
-  try {
-    const raw = localStorage.getItem(SCORE_KEY);
-    if (!raw) return { score: 0, streak: 0, bestStreak: 0, solved: 0 };
-    return { score: 0, streak: 0, bestStreak: 0, solved: 0, ...JSON.parse(raw) };
-  } catch {
-    return { score: 0, streak: 0, bestStreak: 0, solved: 0 };
-  }
-}
-
-function saveStats(st) {
-  try { localStorage.setItem(SCORE_KEY, JSON.stringify(st)); } catch { /* silencioso */ }
-}
+const loadStats = () => readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 });
+const saveStats = (st) => writeScopedJson(F1_EXERCISES_BASE, st);
 
 const $ = (id) => document.getElementById(id);
 
@@ -190,6 +178,7 @@ function evaluateAnswer() {
     saveStats(stats);
     renderStats(firstTry);
     playRewardSound();
+    addBonusScore(gained);
     if (stats.solved >= PRACTICE_UNLOCK_TARGET) syncLocalUnlockToCloud(1);
 
     ui.feedback.className = 'ex-feedback is-ok';
@@ -268,8 +257,7 @@ ro.observe(ui.canvas.parentElement);
 
 renderStats(false);
 getCurrentProfile().then(() => {
-  const synced = loadStats();
-  if (synced.solved > stats.solved) stats.solved = synced.solved;
+  Object.assign(stats, loadStats());
   renderStats(false);
 });
 initDeskTools({

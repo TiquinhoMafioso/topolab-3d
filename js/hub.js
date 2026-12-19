@@ -3,6 +3,7 @@ import { initAuthUi } from './authUi.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { initTopoBackground } from './topoBg.js';
+import { F1_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -10,8 +11,6 @@ import { initTopoBackground } from './topoBg.js';
  * e hidrata o Menu Inicial em index.html.
  */
 
-const STORAGE_KEY = 'topolab_progress_v1';
-const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
 const PRACTICE_UNLOCK_TARGET = 10;
 const TOTAL_PHASES = 3;
 
@@ -20,39 +19,23 @@ export function isPracticeUnlocked() {
 }
 
 export function getPhase1SolvedCount() {
-  try {
-    const raw = localStorage.getItem(F1_EXERCISES_KEY);
-    if (!raw) return 0;
-    const n = Number(JSON.parse(raw)?.solved);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(readScopedJson(F1_EXERCISES_BASE, { solved: 0 }).solved);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 export function loadProgress() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { visited: [], lastVisited: null };
-    const parsed = JSON.parse(raw);
-    const visited = Array.isArray(parsed.visited)
-      ? [...new Set(parsed.visited.filter((p) => typeof p === 'string'))]
-      : [];
-    return {
-      visited,
-      lastVisited: typeof parsed.lastVisited === 'string' ? parsed.lastVisited : null,
-    };
-  } catch {
-    return { visited: [], lastVisited: null };
-  }
+  const parsed = readScopedJson(HUB_PROGRESS_BASE, { visited: [], lastVisited: null });
+  const visited = Array.isArray(parsed.visited)
+    ? [...new Set(parsed.visited.filter((p) => typeof p === 'string'))]
+    : [];
+  return {
+    visited,
+    lastVisited: typeof parsed.lastVisited === 'string' ? parsed.lastVisited : null,
+  };
 }
 
 export function saveProgress(data) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Modo privado restrito
-  }
+  writeScopedJson(HUB_PROGRESS_BASE, data);
 }
 
 export function recordPhaseVisit(phaseId) {

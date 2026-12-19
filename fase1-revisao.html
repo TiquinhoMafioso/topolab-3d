@@ -61,8 +61,15 @@
           <section class="ex-answer-box" aria-label="Entrega da resposta">
             <div class="ex-answer-row">
               <label for="dr-input-ans">? =</label>
-              <input type="text" inputmode="decimal" id="dr-input-ans" class="ex-answer-input" placeholder="____" autocomplete="off" />
-              <span id="dr-unit">°</span>
+              <span class="dr-single-wrap" id="dr-single-wrap">
+                <input type="text" inputmode="decimal" id="dr-input-ans" class="ex-answer-input" placeholder="____" autocomplete="off" />
+                <span id="dr-unit">°</span>
+              </span>
+              <span class="dr-dms-wrap" id="dr-dms-wrap" hidden>
+                <input type="text" inputmode="numeric" id="dr-in-deg" class="dr-dms-input" placeholder="__" maxlength="4" autocomplete="off" aria-label="Graus" /><span>°</span>
+                <input type="text" inputmode="numeric" id="dr-in-min" class="dr-dms-input" placeholder="00" maxlength="2" autocomplete="off" aria-label="Minutos" /><span>'</span>
+                <input type="text" inputmode="decimal" id="dr-in-sec" class="dr-dms-input" placeholder="00" maxlength="4" autocomplete="off" aria-label="Segundos" /><span>"</span>
+              </span>
               <button type="button" class="ex-stamp-btn" id="btn-dr-check">Corrigir</button>
             </div>
 

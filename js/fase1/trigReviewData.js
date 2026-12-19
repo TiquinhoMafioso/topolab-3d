@@ -112,4 +112,71 @@ export const HELP_TABS = [
       'Fórmula geral: ângulo interno = |90° − Z|',
     ],
   },
+  {
+    id: 'units',
+    tabLabel: '06 · Unidades',
+    title: 'Unidades de Comprimento (km, m, cm)',
+    svg: `<svg viewBox="0 0 380 155" aria-label="Diagrama de conversão km m cm">
+      <rect x="24" y="54" width="64" height="44" rx="8" fill="rgba(219,234,254,0.65)" stroke="#1d4ed8" stroke-width="2.2"/>
+      <text x="56" y="83" text-anchor="middle" fill="#1d4ed8" font-size="22" font-weight="700">km</text>
+      <rect x="158" y="54" width="64" height="44" rx="8" fill="rgba(209,250,229,0.7)" stroke="#047857" stroke-width="2.2"/>
+      <text x="190" y="83" text-anchor="middle" fill="#047857" font-size="22" font-weight="700">m</text>
+      <rect x="292" y="54" width="64" height="44" rx="8" fill="rgba(254,243,199,0.75)" stroke="#b45309" stroke-width="2.2"/>
+      <text x="324" y="83" text-anchor="middle" fill="#b45309" font-size="22" font-weight="700">cm</text>
+      <path d="M 68 50 Q 123 18 176 50" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+      <polygon points="180,52 170,42 167,52" fill="#1d4ed8"/>
+      <text x="123" y="25" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">× 1000</text>
+      <path d="M 202 50 Q 257 18 310 50" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+      <polygon points="314,52 304,42 301,52" fill="#1d4ed8"/>
+      <text x="257" y="25" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">× 100</text>
+      <path d="M 176 102 Q 123 136 68 102" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+      <polygon points="64,100 74,110 77,100" fill="#dc2626"/>
+      <text x="123" y="144" text-anchor="middle" fill="#dc2626" font-size="16" font-weight="700">÷ 1000</text>
+      <path d="M 310 102 Q 257 136 202 102" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+      <polygon points="198,100 208,110 211,100" fill="#dc2626"/>
+      <text x="257" y="144" text-anchor="middle" fill="#dc2626" font-size="16" font-weight="700">÷ 100</text>
+    </svg>`,
+    rules: [
+      '1 km = 1000 m  |  1 m = 100 cm  |  1 km = 100.000 cm',
+      'Maior → menor: multiplica (ex.: 1,35 km × 1000 = 1350 m)',
+      'Menor → maior: divide (ex.: 158 cm ÷ 100 = 1,58 m)',
+      'Dica: para km ↔ cm, passe primeiro por metros (m)',
+    ],
+  },
+  {
+    id: 'sexagesimal',
+    tabLabel: '07 · Sexagesimal',
+    title: 'Conversão Sexagesimal (GMS ↔ Decimal)',
+    svg: `<svg viewBox="0 0 380 155" aria-label="Diagrama conversão sexagesimal graus minutos segundos">
+      <rect x="20" y="52" width="76" height="44" rx="8" fill="rgba(219,234,254,0.68)" stroke="#1d4ed8" stroke-width="2.2"/>
+      <text x="58" y="80" text-anchor="middle" fill="#1d4ed8" font-size="19" font-weight="700">Graus (°)</text>
+      <rect x="150" y="52" width="80" height="44" rx="8" fill="rgba(209,250,229,0.72)" stroke="#047857" stroke-width="2.2"/>
+      <text x="190" y="80" text-anchor="middle" fill="#047857" font-size="18" font-weight="700">Min (')</text>
+      <rect x="284" y="52" width="78" height="44" rx="8" fill="rgba(254,243,199,0.78)" stroke="#b45309" stroke-width="2.2"/>
+      <text x="323" y="80" text-anchor="middle" fill="#b45309" font-size="18" font-weight="700">Seg (")</text>
+      <!-- Setas por cima: ×60 (Decimal → GMS) -->
+      <path d="M 74 48 Q 124 18 174 48" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+      <polygon points="178,50 168,40 165,50" fill="#1d4ed8"/>
+      <text x="124" y="24" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">× 60</text>
+      <path d="M 206 48 Q 256 18 306 48" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+      <polygon points="310,50 300,40 297,50" fill="#1d4ed8"/>
+      <text x="256" y="24" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">× 60</text>
+      <!-- Setas por baixo: ÷60 e ÷3600 (GMS → Decimal) -->
+      <path d="M 174 100 Q 124 128 74 100" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+      <polygon points="70,98 80,108 83,98" fill="#dc2626"/>
+      <text x="124" y="131" text-anchor="middle" fill="#dc2626" font-size="15" font-weight="700">÷ 60</text>
+      <path d="M 306 100 Q 256 128 206 100" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+      <polygon points="202,98 212,108 215,98" fill="#dc2626"/>
+      <text x="256" y="131" text-anchor="middle" fill="#dc2626" font-size="15" font-weight="700">÷ 60</text>
+      <text x="190" y="150" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="700">1° = 60'   ·   1' = 60"   ·   1° = 3600"</text>
+    </svg>`,
+    rules: [
+      'GMS → Decimal: some G + (M ÷ 60) + (S ÷ 3600)',
+      'Ex.: 30° 15\' 36" = 30 + (15÷60) + (36÷3600) = 30 + 0,25 + 0,01 = 30,26°',
+      'Decimal → GMS (passo 1): a parte inteira já é o grau (G°)',
+      'Passo 2: multiplique só a sobra decimal por 60 → parte inteira = M\'',
+      'Passo 3: multiplique a nova sobra por 60 → resultado = S"',
+      'Ex.: 42,75° → G = 42°  |  0,75 × 60 = 45\'  |  sobra 0 → 42° 45\' 00"',
+    ],
+  },
 ];

@@ -1,14 +1,36 @@
 import * as THREE from 'three';
-import { createSurveyorSpritesheet } from './pixelCharacter.js';
+import { BadNorthCharacter } from './badNorthCharacter.js';
 
 /**
- * PracticePlayer — Personagem topógrafo 2D em pixel art (HD-2D / Dave the Diver)
- * andando em 3ª pessoa sobre o relevo 3D com billboarding cilíndrico no eixo Y,
- * seleção direcional relativa à câmera (Frente/Costas/Esq./Dir.) e ciclo de caminhada.
+ * PracticePlayer — Controlador em 3ª pessoa do topógrafo 3D estilo Bad North:
+ *  - Física vertical suave com pulo (`Espaço`), gravidade, coyote time (0,12 s) e pouso firme
+ *  - Colisão inteligente por altura (permite pular sobre degraus naturais de rocha, bloqueia paredões e mar)
+ *  - Rotação suave no eixo Y na direção da caminhada + compatibilidade com skins de `js/company.js`
  */
+
+const GRAVITY = 24.0;
+const JUMP_VEL = 8.45; // Altura máxima ~1,48 m (ideal para degraus de 0,6 m a 1,0 m)
+const COYOTE_MAX = 0.12;
+const JUMP_BUFFER_MAX = 0.10;
+const STEP_UP_MAX = 0.48;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
+}
+
+function lerpAngle(a, b, t) {
+  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * Math.min(1, t);
+}
+
+function readEquippedSkin() {
+  try {
+    const raw = localStorage.getItem('topolab_company_v1');
+    return raw ? JSON.parse(raw)?.equippedSkin || 'default' : 'default';
+  } catch {
+    return 'default';
+  }
 }
 
 function resolveCircle(px, pz, pr, cx, cz, cr) {
@@ -37,71 +59,63 @@ function resolveAABB(px, pz, pr, box) {
 
 export class PracticePlayer {
   constructor(scene) {
-    this.group = new THREE.Group();
     this.x = -34;
-    this.y = 0;
+    this.y = 0.9;
     this.z = 2;
-    this.facingYaw = Math.PI / 2; // olhando para +X (prédio)
+    this.vy = 0;
+    this.isGrounded = true;
+    this.coyoteTimer = 0;
+    this.jumpBuffer = 0;
+
+    this.facingYaw = Math.PI / 2;
+    this.visualYaw = Math.PI / 2;
     this.radius = 0.42;
     this.speed = 7.8;
 
-    this.walkCycle = 0;
-    this.idleTime = 0;
-    this.spriteBaseY = 0.9; // metade da altura 1.80 m
-
-    this.sheet = createSurveyorSpritesheet('assets/sprites/topografo.png', 'default');
-    this._buildSprite();
-
+    this.character = new BadNorthCharacter(readEquippedSkin());
+    this.group = this.character.group;
     this.group.position.set(this.x, this.y, this.z);
+    this.group.rotation.y = this.visualYaw;
     scene.add(this.group);
-  }
 
-  _buildSprite() {
-    const mat = new THREE.MeshStandardMaterial({
-      map: this.sheet.texture,
-      transparent: true,
-      alphaTest: 0.5,
-      side: THREE.DoubleSide,
-      roughness: 0.9,
-      metalness: 0.0,
+    // Mantém compatibilidade com a troca de uniformes da Loja do Escritório
+    window.addEventListener('topolab:company-change', (e) => {
+      const skin = e.detail?.company?.equippedSkin || readEquippedSkin();
+      this.setSkin(skin);
     });
-
-    this.spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.80), mat);
-    this.spriteMesh.position.set(0, this.spriteBaseY, 0);
-    this.spriteMesh.castShadow = true;
-    this.spriteMesh.receiveShadow = false;
-    this.group.add(this.spriteMesh);
-
-    // Sombra de contato discreta sob os pés para ancorar o sprite 2D no solo 3D
-    const shadowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.46, 16),
-      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.3 })
-    );
-    shadowDisc.rotation.x = -Math.PI / 2;
-    shadowDisc.position.set(0, 0.105, 0);
-    this.group.add(shadowDisc);
   }
 
-  reset(x = -34, z = 2, y = 0) {
+  setSkin(skinId) {
+    this.character.setSkin(skinId);
+  }
+
+  reset(x = -34, z = 2, y = 0.9) {
     this.x = x;
     this.y = y;
     this.z = z;
+    this.vy = 0;
+    this.isGrounded = true;
+    this.coyoteTimer = COYOTE_MAX;
+    this.jumpBuffer = 0;
     this.facingYaw = Math.PI / 2;
-    this.walkCycle = 0;
-    this.idleTime = 0;
+    this.visualYaw = Math.PI / 2;
     this.group.position.set(this.x, this.y, this.z);
-    this.spriteMesh.position.y = this.spriteBaseY;
-    this.spriteMesh.scale.set(1, 1, 1);
-    this.sheet.setFrame(1, 0, false);
+    this.group.rotation.y = this.visualYaw;
+    this.character.setHoldingTape(false);
+    this.character.updateAnim(0.016, { moveSpeed: 0, isGrounded: true, airHeight: 0 });
   }
+
+  triggerAction(name, dur = 0.85) { this.character.triggerAction(name, dur); }
+  setHoldingTape(active) { this.character.setHoldingTape(active); }
 
   setVisible(vis) {
     this.group.visible = vis;
   }
 
-  /**
-   * Posição aproximada da mão do personagem segurando a trena no chão.
-   */
+  requestJump() {
+    this.jumpBuffer = JUMP_BUFFER_MAX;
+  }
+
   getTapeAnchor2D() {
     return {
       x: this.x + Math.sin(this.facingYaw) * 0.45,
@@ -110,9 +124,10 @@ export class PracticePlayer {
   }
 
   /**
-   * Atualiza movimento, colisões, billboarding cilíndrico (eixo Y) e quadro do spritesheet.
+   * Atualiza caminhada, física de pulo (gravidade + coyote time + pouso),
+   * colisão horizontal sensível à altitude do jogador e animação 3D Bad North.
    */
-  update(dt, keys, cameraYaw, cameraPos, colliders, getGroundY = () => 0, canStepTo = () => true) {
+  update(dt, keys, cameraYaw, _cameraPos, colliders, getGroundHeight = () => 0.9) {
     let forward = 0;
     let strafe = 0;
     if (keys.has('w') || keys.has('arrowup')) forward += 1;
@@ -125,6 +140,15 @@ export class PracticePlayer {
     const rightX = Math.cos(cameraYaw);
     const rightZ = -Math.sin(cameraYaw);
 
+    // Verifica se pode avançar até (tx, tz) considerando a altura atual dos pés (this.y)
+    const canOccupy = (tx, tz) => {
+      const gh = getGroundHeight(tx, tz);
+      if (gh < 0.4) return false; // Água do mar
+      // Bloqueia paredões mais altos que os pés atuais + degrau tolerável
+      if (gh > this.y + STEP_UP_MAX) return false;
+      return true;
+    };
+
     const moving = forward !== 0 || strafe !== 0;
     let moveSpeed = 0;
 
@@ -132,7 +156,6 @@ export class PracticePlayer {
       const len = Math.hypot(forward, strafe);
       forward /= len;
       strafe /= len;
-
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
@@ -142,10 +165,9 @@ export class PracticePlayer {
       for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
       for (const c of colliders.circles) ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));
 
-      // Bloqueia mar e paredes de falésia íngremes (só permite subir/descer pelas trilhas!)
-      if (!canStepTo(this.x, this.z, nx, nz)) {
-        if (canStepTo(this.x, this.z, nx, this.z)) nz = this.z;
-        else if (canStepTo(this.x, this.z, this.x, nz)) nx = this.x;
+      if (!canOccupy(nx, nz)) {
+        if (canOccupy(nx, this.z)) nz = this.z;
+        else if (canOccupy(this.x, nz)) nx = this.x;
         else { nx = this.x; nz = this.z; }
       }
 
@@ -155,47 +177,50 @@ export class PracticePlayer {
       this.facingYaw = Math.atan2(vx, vz);
     }
 
-    this.y = getGroundY(this.x, this.z);
+    // Física vertical: coyote time, buffer de pulo, gravidade e aterrissagem suave
+    const groundY = Math.max(0.4, getGroundHeight(this.x, this.z));
+
+    if (this.isGrounded) this.coyoteTimer = COYOTE_MAX;
+    else this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+
+    if (this.jumpBuffer > 0) {
+      this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      if (this.coyoteTimer > 0) {
+        this.vy = JUMP_VEL;
+        this.isGrounded = false;
+        this.coyoteTimer = 0;
+        this.jumpBuffer = 0;
+        this.character.triggerJumpSquash();
+      }
+    }
+
+    if (!this.isGrounded) {
+      this.vy -= GRAVITY * dt;
+      this.y += this.vy * dt;
+      if (this.y <= groundY) {
+        this.y = groundY;
+        this.vy = 0;
+        this.isGrounded = true;
+        this.character.triggerLandSquash();
+      }
+    } else if (this.y > groundY + 0.14) {
+      // Saiu da borda de um degrau/platô: entra em queda livre suave (com coyote time ativo!)
+      this.isGrounded = false;
+      this.vy = 0;
+    } else {
+      // Acompanha pequenos desníveis no chão suavemente
+      this.y = THREE.MathUtils.lerp(this.y, groundY, Math.min(1, dt * 18));
+      if (Math.abs(this.y - groundY) < 0.02) this.y = groundY;
+    }
+
+    this.visualYaw = lerpAngle(this.visualYaw, this.facingYaw, dt * 12);
     this.group.position.set(this.x, this.y, this.z);
+    this.group.rotation.y = this.visualYaw;
 
-    // Billboarding cilíndrico: gira apenas no eixo Y para encarar a câmera
-    if (cameraPos) {
-      this.spriteMesh.rotation.y = Math.atan2(cameraPos.x - this.x, cameraPos.z - this.z);
-    } else {
-      this.spriteMesh.rotation.y = cameraYaw;
-    }
-
-    // Direção do personagem relativa ao olhar da câmera -> linha 0 (Frente), 1 (Costas), 2 (Perfil)
-    const fx = Math.sin(this.facingYaw);
-    const fz = Math.cos(this.facingYaw);
-    const dotFwd = fx * fwdX + fz * fwdZ;
-    const dotRight = fx * rightX + fz * rightZ;
-
-    let row = 0;
-    let flipX = false;
-    if (Math.abs(dotRight) > Math.abs(dotFwd) * 1.05) {
-      row = 2;
-      flipX = dotRight < 0; // Perfil esquerdo = espelho do perfil direito
-    } else {
-      row = dotFwd > 0 ? 1 : 0; // Andando para longe = Costas (1), para a câmera = Frente (0)
-    }
-
-    // Quadros da caminhada proporcionais à velocidade + bobbing / respiração sutil
-    let col = 0;
-    if (moving && moveSpeed > 0.35) {
-      this.walkCycle = (this.walkCycle + dt * moveSpeed * 1.15) % 4;
-      col = Math.floor(this.walkCycle) % 4;
-      const bob = Math.abs(Math.sin(this.walkCycle * Math.PI * 0.5)) * 0.065;
-      this.spriteMesh.position.y = this.spriteBaseY + bob;
-      this.spriteMesh.scale.set(1, 1, 1);
-    } else {
-      this.walkCycle = 0;
-      this.idleTime += dt;
-      const breath = Math.sin(this.idleTime * 2.8) * 0.014;
-      this.spriteMesh.scale.set(1 - breath * 0.45, 1 + breath, 1);
-      this.spriteMesh.position.y = this.spriteBaseY + breath * 0.85;
-    }
-
-    this.sheet.setFrame(row, col, flipX);
+    this.character.updateAnim(dt, {
+      moveSpeed,
+      isGrounded: this.isGrounded,
+      airHeight: Math.max(0, this.y - groundY),
+    });
   }
 }

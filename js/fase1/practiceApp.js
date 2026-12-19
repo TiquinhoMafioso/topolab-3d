@@ -220,7 +220,12 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     standalonePractice: true,
     onNewBuilding: () => startNewScenario('random'),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
-    onOpenChange: (isOpen) => { if (isOpen) scene.keys.clear(); },
+    onOpenChange: (isOpen) => {
+      if (isOpen) {
+        scene.keys.clear();
+        scene.triggerPlayerAction('write', 0.85);
+      }
+    },
     onToast: (msg) => showToast(msg),
   });
 
@@ -264,7 +269,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
 
   const jotLive = () => {
     if (scene.mode === 'ocular') notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
-    else if (st.liveTape) notebook.addTapeNote(st.liveTape);
+    else if (st.liveTape) {
+      notebook.addTapeNote(st.liveTape);
+      scene.triggerPlayerAction('write', 0.9);
+    }
   };
   ui.btnJotTape.addEventListener('click', jotLive);
   ui.btnJotOcular.addEventListener('click', jotLive);
@@ -290,6 +298,13 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
     if (k === 'f' && (scene.mode === 'ocular' || st.liveTape)) { e.preventDefault(); jotLive(); return; }
     if (scene.mode === 'level') return;
+
+    // Pulo com Espaço somente andando livremente no terreno (sem conflito com caderno ou nivelamento)
+    if ((e.code === 'Space' || k === ' ') && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
+      e.preventDefault();
+      scene.requestJump();
+      return;
+    }
 
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
       e.preventDefault();

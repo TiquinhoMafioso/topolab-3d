@@ -5,16 +5,14 @@ import {
   createCliffStoneTexture,
   createGrassTopTexture,
   buildTerraceBlock,
-  buildCarvedRamp,
   buildShorelineFoam,
 } from './islandMeshBuilder.js';
 
 /**
- * PracticeTerrains — Ilhas estilo Bad North com subidas esculpidas rente ao paredão (em "L"):
- *  - Platôs com paredes afuniladas (base mais larga que o topo) e beiral claro
- *  - Subidas tangenciais maciças abraçando a face do morro com patamares planos intermediários
- *  - Pedras e arbustos posicionados nas entradas e quinas das subidas para disfarçar emendas
- *  - Física contínua (`getGroundHeight` / `getGroundY`) + bloqueio apenas em penhascos e mar
+ * PracticeTerrains — Ilhas estilo Bad North com subidas em degraus naturais de rocha:
+ *  - Sem rampas longas artificiais: cada subida é formada por blocos/patamares irregulares
+ *    baixos (0,7 m a 0,95 m) encaixados rente à reentrância do paredão, escaláveis com `Espaço`
+ *  - Mesma rocha com estrato contínuo em world-Y e mesmo topo gramado/beiral dos platôs
  */
 
 export const SCENARIO_IDS = ['flat', 'mid', 'below', 'above'];
@@ -25,33 +23,33 @@ const BASE_ISLAND_POLY = [
   [21, 11], [9, 21], [-18, 23], [-46, 21], [-55, 9],
 ];
 
-function makePhysics(basePoly, upperBlocks, ramps) {
+// Gera um bloco irregular orgânico (5 vértices) centrado em (cx, cz) para degraus naturais de rocha
+function rockStepPoly(cx, cz, rx, rz, skew = 0.35) {
+  return [
+    [cx - rx, cz - rz * 0.9],
+    [cx + rx * 0.95, cz - rz],
+    [cx + rx * (1 + skew * 0.12), cz + rz * 0.25],
+    [cx + rx * 0.85, cz + rz],
+    [cx - rx * 0.92, cz + rz * 0.92],
+  ];
+}
+
+// Distribui degraus irregulares de altura uniforme (≤ 1,0 m) ao longo de uma lista de centros [cx, cz, rx, rz]
+function buildNaturalSteps(specs, startY, endY) {
+  const count = specs.length;
+  const dy = (endY - startY) / (count + 1);
+  return specs.map(([cx, cz, rx, rz], i) => ({
+    pts: rockStepPoly(cx, cz, rx, rz, i % 2 === 0 ? 0.4 : -0.3),
+    bottomY: 0.1,
+    topY: Math.round((startY + dy * (i + 1)) * 100) / 100,
+    cornerR: 1.5,
+  }));
+}
+
+function makePhysics(basePoly, upperBlocks) {
   const sortedBlocks = [...upperBlocks].sort((a, b) => b.topY - a.topY);
 
-  const getRampY = (x, z) => {
-    for (const r of ramps) {
-      if (r.axis === 'z') {
-        const minZ = Math.min(r.z0, r.z1) - 0.55;
-        const maxZ = Math.max(r.z0, r.z1) + 0.55;
-        if (x >= r.xMin - 0.15 && x <= r.xMax + 0.15 && z >= minZ && z <= maxZ) {
-          const t = Math.max(0, Math.min(1, (z - r.z0) / (r.z1 - r.z0 || 1)));
-          return r.y0 + (r.y1 - r.y0) * t;
-        }
-      } else {
-        const minX = Math.min(r.x0, r.x1) - 0.55;
-        const maxX = Math.max(r.x0, r.x1) + 0.55;
-        if (z >= r.zMin - 0.15 && z <= r.zMax + 0.15 && x >= minX && x <= maxX) {
-          const t = Math.max(0, Math.min(1, (x - r.x0) / (r.x1 - r.x0 || 1)));
-          return r.y0 + (r.y1 - r.y0) * t;
-        }
-      }
-    }
-    return null;
-  };
-
   const getGroundHeight = (x, z) => {
-    const ry = getRampY(x, z);
-    if (ry !== null) return ry;
     for (const b of sortedBlocks) {
       if (pointInPoly(x, z, b.pts)) return b.topY;
     }
@@ -63,7 +61,7 @@ function makePhysics(basePoly, upperBlocks, ramps) {
     const ny = getGroundHeight(nx, nz);
     if (ny < 0.4) return false;
     const cy = getGroundHeight(x, z);
-    if (Math.abs(ny - cy) > 0.62) return false;
+    if (Math.abs(ny - cy) > 0.65) return false;
     return true;
   };
 
@@ -76,107 +74,109 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     : SCENARIO_IDS[Math.floor(Math.random() * SCENARIO_IDS.length)];
   const biome = getIslandBiome(biomeId);
 
-  let title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles, upperBlocks, ramps, seamSpots;
+  let title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles, upperBlocks, seamSpots;
 
   if (id === 'flat') {
     targetH = Math.round((13 + Math.random() * 12) * 10) / 10;
     buildingBaseY = BASE_Y;
     title = `Ilha Plana · ${biome.name}`;
     shortTag = 'Terreno Plano';
-    desc = 'Ilha nivelada com um afloramento em falésia ao norte acessível por uma passagem tangencial esculpida na rocha.';
+    desc = 'Ilha nivelada com afloramento rochoso ao norte acessível pulando pelos degraus naturais de pedra (Espaço).';
     spawn = { x: -33, z: 2.5 };
     obstacles = [{ x: -20, z: 6.2, r: 1.5 }, { x: -30, z: -4.2, r: 1.5 }];
-    // Morro norte com reentrância abraçando a subida tangencial em 2 trechos
+    const bluffY = 3.5;
     upperBlocks = [
-      { pts: [[-45, -20.5], [-24, -21], [-23, -13], [-46, -12.5]], bottomY: 0.1, topY: 4.6, cornerR: 2.6 },
-      { pts: [[-25, -18.5], [-15, -18.5], [-14.5, -12.5], [-24.5, -12.5]], bottomY: 0.1, topY: 2.7, cornerR: 2.0 },
+      { pts: [[-45, -20.5], [-24, -21], [-23, -13], [-46, -12.5]], bottomY: 0.1, topY: bluffY, cornerR: 2.6 },
+      ...buildNaturalSteps([
+        [-17.2, -14.2, 2.7, 2.4],
+        [-20.8, -15.4, 2.8, 2.6],
+        [-23.6, -16.2, 2.5, 2.5],
+      ], BASE_Y, bluffY),
     ];
-    ramps = [
-      { axis: 'x', x0: -15.0, y0: 2.7, x1: -7.5, y1: BASE_Y, zMin: -16.8, zMax: -12.8 },
-      { axis: 'x', x0: -23.5, y0: 4.6, x1: -17.5, y1: 2.7, zMin: -18.2, zMax: -14.5 },
-    ];
-    seamSpots = [[-7.2, -12.4], [-7.5, -17.1], [-15.2, -12.2], [-23.4, -13.0]];
+    seamSpots = [[-14.6, -13.6], [-18.2, -12.0], [-23.2, -12.8]];
   } else if (id === 'mid') {
-    targetH = Math.round((15 + Math.random() * 9) * 10) / 10;
-    const terraceY = Math.round(Math.min(7.2, BASE_Y + targetH * 0.38) * 10) / 10;
-    const midY = Math.round(((BASE_Y + terraceY) * 0.5) * 10) / 10;
+    targetH = Math.round((14 + Math.random() * 8) * 10) / 10;
+    const terraceY = Math.round(Math.min(5.6, BASE_Y + targetH * 0.34) * 10) / 10;
     buildingBaseY = BASE_Y;
     title = `Ilha Dois Platôs · ${biome.name}`;
     shortTag = 'Dois Triângulos';
-    desc = 'Platô oeste na meia-altura da torre, com passagem em L esculpida rente ao paredão sul para descer até a base e puxar a trena horizontal.';
+    desc = 'Platô na meia-altura da torre. Use os degraus naturais de rocha encaixados na reentrância sul (Espaço para pular) para descer até a base e medir D.';
     spawn = { x: -35, z: 0.5 };
     obstacles = [{ x: -42, z: -7.5, r: 1.5 }, { x: -30, z: -10.0, r: 1.5 }];
-    // Platô principal + ombro rochoso flanqueando a entrada (como "Roca"!) + patamar em L rente à parede
     upperBlocks = [
-      { pts: [[-50, -14], [-22, -15.5], [-21, 9.5], [-33, 10.5], [-49, 10]], bottomY: 0.1, topY: terraceY, cornerR: 3.0 },
-      // Ombro/esporão rochoso à esquerda da entrada formando reentrância natural
-      { pts: [[-49, 10.2], [-39, 10.5], [-38.5, 16.5], [-47.5, 16.2]], bottomY: 0.1, topY: terraceY + 0.8, cornerR: 2.2 },
-      // Patamar plano intermediário encaixado rente à parede sul
-      { pts: [[-36.5, 10.0], [-21.5, 10.0], [-21.5, 15.6], [-36.5, 15.6]], bottomY: 0.1, topY: midY, cornerR: 2.0 },
+      { pts: [[-50, -14], [-22, -15.5], [-21, 9.2], [-33, 10.2], [-49, 9.8]], bottomY: 0.1, topY: terraceY, cornerR: 3.0 },
+      // Esporão rochoso flanqueando a esquerda da reentrância (como "Roca"!)
+      { pts: [[-49, 10.0], [-39.5, 10.2], [-39, 16.0], [-47.5, 15.8]], bottomY: 0.1, topY: terraceY + 0.7, cornerR: 2.2 },
+      // 5 degraus naturais irregulares abraçando a face sul em L (cada um ~0,8 m)
+      ...buildNaturalSteps([
+        [-19.5, 12.2, 2.7, 2.5],
+        [-23.6, 13.0, 2.8, 2.6],
+        [-27.8, 13.4, 2.9, 2.6],
+        [-32.2, 12.8, 3.0, 2.7],
+        [-33.6, 9.8, 2.9, 2.5],
+      ], BASE_Y, terraceY),
     ];
-    ramps = [
-      // Trecho 1 (tangencial rente ao paredão sul, subindo do leste para o patamar)
-      { axis: 'x', x0: -22.2, y0: midY, x1: -11.5, y1: BASE_Y, zMin: 10.6, zMax: 15.0 },
-      // Trecho 2 (curva em L encaixada entre o ombro rochoso e o platô superior!)
-      { axis: 'z', z0: 11.4, y0: midY, z1: 6.2, y1: terraceY, xMin: -36.0, xMax: -31.2 },
-    ];
-    seamSpots = [[-11.2, 10.3], [-11.4, 15.4], [-21.6, 15.8], [-37.6, 15.5], [-30.6, 10.6]];
+    seamSpots = [[-16.8, 10.4], [-17.4, 14.8], [-25.5, 16.0], [-37.6, 14.5], [-30.0, 9.8]];
   } else if (id === 'below') {
     targetH = Math.round((12 + Math.random() * 10) * 10) / 10;
-    const hillY = Math.round((5.2 + Math.random() * 1.8) * 10) / 10;
-    const midY = Math.round(((BASE_Y + hillY) * 0.52) * 10) / 10;
+    const hillY = Math.round((4.2 + Math.random() * 0.9) * 10) / 10;
     buildingBaseY = hillY;
     title = `Ilha Acrópole · ${biome.name}`;
     shortTag = 'Teodolito Abaixo';
-    desc = 'A torre coroa a falésia leste. Estacione no platô baixo, mire topo e base e suba pela passagem tangencial em L rente à face sul.';
+    desc = 'A torre coroa a falésia leste. Estacione no platô baixo, mire topo e base e suba pulando pelos degraus de rocha na encosta sul.';
     spawn = { x: -35, z: 1.0 };
     obstacles = [{ x: -27, z: -8.5, r: 1.5 }, { x: -40, z: 6.5, r: 1.5 }];
     upperBlocks = [
-      { pts: [[-6.5, -13], [14.5, -11.5], [16.5, 9.5], [-6.5, 10.5]], bottomY: 0.1, topY: hillY, cornerR: 3.0 },
-      // Esporão rochoso flanqueando o canto leste da subida
-      { pts: [[5.5, 10.0], [15.0, 9.8], [14.5, 15.8], [6.0, 15.8]], bottomY: 0.1, topY: hillY + 0.6, cornerR: 2.2 },
-      // Patamar intermediário encaixado rente à parede sul da acrópole
-      { pts: [[-9.5, 10.0], [5.2, 10.0], [5.2, 15.5], [-9.5, 15.5]], bottomY: 0.1, topY: midY, cornerR: 2.0 },
+      { pts: [[-6.5, -13], [14.5, -11.5], [16.5, 9.5], [-6.5, 10.2]], bottomY: 0.1, topY: hillY, cornerR: 3.0 },
+      // Esporão rochoso flanqueando o canto leste
+      { pts: [[6.0, 9.8], [15.0, 9.6], [14.5, 15.5], [6.5, 15.5]], bottomY: 0.1, topY: hillY + 0.6, cornerR: 2.2 },
+      // 4 degraus naturais em L rente à parede sul da acrópole (~0,8 m cada)
+      ...buildNaturalSteps([
+        [-9.2, 12.6, 2.7, 2.5],
+        [-5.2, 13.4, 2.8, 2.6],
+        [-0.8, 13.2, 3.0, 2.7],
+        [1.4, 10.2, 2.9, 2.5],
+      ], BASE_Y, hillY),
     ];
-    ramps = [
-      // Trecho 1 (tangencial vindo do oeste rente à face sul)
-      { axis: 'x', x0: -19.5, y0: BASE_Y, x1: -8.8, y1: midY, zMin: 10.5, zMax: 15.0 },
-      // Trecho 2 (curva em L subindo rente ao esporão rochoso para a acrópole!)
-      { axis: 'z', z0: 11.4, y0: midY, z1: 6.8, y1: hillY, xMin: -0.5, xMax: 4.4 },
-    ];
-    seamSpots = [[-19.8, 10.2], [-19.6, 15.4], [-9.2, 15.8], [5.6, 15.5], [-1.2, 10.4]];
+    seamSpots = [[-11.8, 11.4], [-11.5, 15.2], [-3.2, 16.2], [5.4, 14.8], [-3.0, 10.2]];
   } else {
-    targetH = Math.round((8.5 + Math.random() * 4.0) * 10) / 10;
-    const lookoutY = Math.round((BASE_Y + targetH + 2.2 + Math.random() * 1.2) * 10) / 10;
-    const step2Y = Math.round((BASE_Y + (lookoutY - BASE_Y) * 0.66) * 10) / 10;
-    const step1Y = Math.round((BASE_Y + (lookoutY - BASE_Y) * 0.33) * 10) / 10;
+    targetH = Math.round((7.0 + Math.random() * 2.5) * 10) / 10;
+    const lookoutY = Math.round((BASE_Y + targetH + 1.8) * 10) / 10;
+    const midLandingY = Math.round(((BASE_Y + lookoutY) * 0.5) * 10) / 10;
     buildingBaseY = BASE_Y;
     title = `Ilha Mirante · ${biome.name}`;
     shortTag = 'Teodolito Acima';
-    desc = 'Grande bastião rochoso acima da torre. Mire topo e base olhando para baixo e desça pelos terraços tangenciais esculpidos na encosta sul.';
+    desc = 'Bastião rochoso acima da torre. Mire topo e base olhando para baixo e use os degraus naturais em dois patamares na face sul para descer e medir D.';
     spawn = { x: -36, z: 0.0 };
-    obstacles = [{ x: -43, z: -7.5, r: 1.5 }, { x: -39, z: 5.5, r: 1.5 }];
+    obstacles = [{ x: -43, z: -7.5, r: 1.5 }, { x: -39, z: 5.0, r: 1.5 }];
     upperBlocks = [
-      { pts: [[-51, -14], [-25, -15.5], [-23, 8.5], [-49, 9.5]], bottomY: 0.1, topY: lookoutY, cornerR: 3.2 },
-      // Esporão rochoso à esquerda da reentrância
-      { pts: [[-50, 9.6], [-41, 9.8], [-40.5, 16.0], [-49, 15.8]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.2 },
-      // Patamar 2 rente à parede sul
-      { pts: [[-40.5, 9.0], [-23.5, 9.0], [-23.5, 15.0], [-40.5, 15.0]], bottomY: 0.1, topY: step2Y, cornerR: 2.0 },
-      // Patamar 1 rente à parede sudeste
-      { pts: [[-18.0, 11.2], [-10.0, 11.2], [-10.0, 17.5], [-18.0, 17.5]], bottomY: 0.1, topY: step1Y, cornerR: 2.0 },
+      { pts: [[-51, -14], [-25, -15.5], [-23, 8.2], [-49, 9.2]], bottomY: 0.1, topY: lookoutY, cornerR: 3.2 },
+      // Esporão rochoso esquerdo
+      { pts: [[-50, 9.4], [-41, 9.6], [-40.5, 15.6], [-49, 15.4]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.2 },
+      // Patamar intermediário plano (meia-encosta)
+      { pts: [[-30.5, 11.5], [-21.5, 11.5], [-21.5, 17.5], [-30.5, 17.5]], bottomY: 0.1, topY: midLandingY, cornerR: 2.2 },
+      // 4 degraus naturais do platô baixo -> patamar intermediário (~0,9 m cada)
+      ...buildNaturalSteps([
+        [-7.5, 14.5, 2.7, 2.5],
+        [-11.2, 15.4, 2.8, 2.5],
+        [-15.2, 15.6, 2.8, 2.6],
+        [-19.2, 15.0, 2.9, 2.6],
+      ], BASE_Y, midLandingY),
+      // 4 degraus naturais do patamar intermediário -> cume do mirante (~0,9 m cada)
+      ...buildNaturalSteps([
+        [-32.5, 14.8, 2.8, 2.5],
+        [-36.2, 13.8, 2.9, 2.6],
+        [-37.2, 10.6, 2.9, 2.5],
+        [-34.2, 8.2, 2.9, 2.4],
+      ], midLandingY, lookoutY),
     ];
-    ramps = [
-      { axis: 'z', z0: 6.2, y0: lookoutY, z1: 11.2, y1: step2Y, xMin: -38.5, xMax: -33.8 },
-      { axis: 'x', x0: -24.2, y0: step2Y, x1: -17.2, y1: step1Y, zMin: 11.4, zMax: 15.2 },
-      { axis: 'x', x0: -10.6, y0: step1Y, x1: -2.2, y1: BASE_Y, zMin: 12.2, zMax: 16.6 },
-    ];
-    seamSpots = [[-2.0, 11.9], [-2.2, 17.0], [-10.5, 17.8], [-23.8, 15.4], [-39.6, 15.2]];
+    seamSpots = [[-5.0, 13.0], [-5.2, 17.0], [-14.0, 18.2], [-29.5, 17.8], [-39.6, 14.8]];
   }
 
-  const phys = makePhysics(BASE_ISLAND_POLY, upperBlocks, ramps);
+  const phys = makePhysics(BASE_ISLAND_POLY, upperBlocks);
   return {
     id, biome, title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles,
-    basePoly: BASE_ISLAND_POLY, upperBlocks, ramps, seamSpots, ...phys,
+    basePoly: BASE_ISLAND_POLY, upperBlocks, seamSpots, ...phys,
   };
 }
 
@@ -226,7 +226,7 @@ function createSeamBushAndRocks(biome, x, y, z, s = 1) {
 
 export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
   while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
-  const { biome, basePoly, upperBlocks, ramps, seamSpots, getGroundHeight } = scenario;
+  const { biome, basePoly, upperBlocks, seamSpots, getGroundHeight } = scenario;
 
   const stoneTex = createCliffStoneTexture(biome);
   const grassTex = createGrassTopTexture(biome);
@@ -241,26 +241,25 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
   sea.receiveShadow = true;
   worldGroup.add(sea);
 
-  // 2. Platô base afunilado + ondas concêntricas na praia
+  // 2. Platô base afunilado + espuma concêntrica na praia
   const baseBlock = buildTerraceBlock(basePoly, -1.8, BASE_Y, biome, stoneTex, grassTex, 5.2);
   worldGroup.add(baseBlock.group);
 
   const { waveGroup, rings } = buildShorelineFoam(baseBlock.shape, biome.foamHex);
   worldGroup.add(waveGroup);
 
-  // 3. Platôs superiores afunilados + rampas maciças tangenciais em L rente à falésia
+  // 3. Platôs superiores e degraus naturais de rocha (todos com a mesma textura/estrato/beiral!)
   upperBlocks.forEach((b) => {
     worldGroup.add(buildTerraceBlock(b.pts, b.bottomY, b.topY, biome, stoneTex, grassTex, b.cornerR).group);
   });
-  ramps.forEach((r) => worldGroup.add(buildCarvedRamp(r, biome, stoneTex, grassTex)));
 
-  // 4. Disfarce natural das emendas (pedras e arbustos nas entradas e quinas das subidas)
+  // 4. Disfarce natural com arbustos e pedras nas entradas e quinas das subidas
   (seamSpots || []).forEach(([sx, sz], i) => {
     const gy = getGroundHeight(sx, sz);
     if (gy > 0.4) worldGroup.add(createSeamBushAndRocks(biome, sx, gy, sz, 0.92 + (i % 3) * 0.2));
   });
 
-  // Bosques + vegetação ambiente + ilhotas rochosas ao redor
+  // Bosques + ilhotas rochosas
   scenario.obstacles.forEach((o, i) => {
     const gy = getGroundHeight(o.x, o.z);
     if (gy > 0.4) worldGroup.add(createTreeCluster(biome, o.x, gy, o.z, i === 0 ? 1.05 : 0.92));
@@ -278,7 +277,7 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
     worldGroup.add(buildTerraceBlock(pts, -1.2, h, biome, stoneTex, grassTex, 1.8).group);
   });
 
-  // 5. Casinha nórdica + barcos balançando na água
+  // 5. Casinha nórdica + barcos balançando na praia
   const cotX = scenario.id === 'flat' ? -33 : -41;
   const cotZ = scenario.id === 'flat' ? -16.5 : 3.5;
   const cotY = getGroundHeight(cotX, cotZ);

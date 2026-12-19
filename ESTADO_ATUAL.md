@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 18/12/2026 (Último commit Git: `eef279f` — Backup antes do estilo visual Bad North na Prática 3D)
+> Última atualização: 18/12/2026 (Último commit Git: `100e3b7` — Backup antes do pulo e boneco 3D estilo Bad North)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -36,6 +36,7 @@ Terreno interativo/
     │   ├── officeScene.js        (391 linhas)
     │   └── officeSprites.js      (192 linhas)
     ├── fase1/
+    │   ├── badNorthCharacter.js  (384 linhas)
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
@@ -47,13 +48,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (355 linhas)
+    │   ├── practiceApp.js        (370 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (392 linhas)
-    │   ├── practicePlayer.js     (201 linhas)
+    │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (314 linhas)
-    │   ├── practiceScene.js      (394 linhas)
-    │   ├── practiceTerrains.js   (316 linhas)
+    │   ├── practiceScene.js      (395 linhas)
+    │   ├── practiceTerrains.js   (315 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── sciCalc.js            (186 linhas)
@@ -92,6 +93,7 @@ Terreno interativo/
 - `js/office/officeSprites.js`: Gerador procedural de texturas e sprites 2D pixel-art (`NearestFilter`) para a mesa de madeira, piso, monitores, placa personalizada do escritório, plantas, 3 colegas trabalhando e pedestres/carros na rua.
 - `js/office/officeScene.js`: Cena Three.js HD-2D em 1ª pessoa sentado na mesa com paralaxe suave no mouse, 4 objetos clicáveis (Papelada, Telefone com tremor/LED, Pasta de Alvarás e Caixa de Entrada com badge), colegas animados e janela panorâmica para a rua viva.
 - `js/office/officeApp.js`: Controlador do Hub do Escritório em `escritorio.html` (modal de cadastro inicial, mural com 3 contratos, diálogo de ligação telefônica, abertura da Loja/Ranking, cartas de feedback e alternância limpa Mesa ↔ Campo 3D).
+- `js/fase1/badNorthCharacter.js`: Topógrafo 3D procedural em estilo chibi / toy-art estilizado (~1,72 m, cabeça ~44% da altura, acabamento fosco): rosto amigável, capacete com lanterna, colete refletivo em V, rádio, mochila + rolo de planta, prancheta na mão esquerda, carretel de trena na mão direita, animações de caminhada/idle/pulo e ações interativas (`write`, `tape`, `install`) + skins `default`/`skin_eng`/`skin_neon`.
 - `js/fase1/biomes.js`: Dicionário dos 4 cenários temáticos 2.5D (`campus`, `lighthouse`, `canyon`, `ruins`) com paletas pixel-art, geologia, edificações alvo e sorteio aleatório (`pickRandomBiome`).
 - `js/fase1/buildingBuilder3d.js`: Construtor procedural de edificações 3D modulares em relevo com suporte a `showRoofMarker: false` (platibanda flush exatamente em `y = targetH` para o Modo Prática).
 - `js/fase1/contracts.js`: Gerador de ordens de serviço da Fase 01 (cliente, título, descrição, pagamento base `R$ 180..360`, reputação `50..90` e contratos VIP `1,6×` quando `vip_license` comprado).
@@ -116,8 +118,8 @@ Terreno interativo/
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.
 - `js/fase1/islandMeshBuilder.js`: Construtor geométrico esculpido estilo *Bad North*: paredes de falésia levemente afuniladas (base mais larga que o topo) com UV contínuo em `world-Y` (alinhando o estrato rochoso escuro entre paredões, esporões e rampas), beiral claro emoldurando o topo gramado, rampas tangenciais maciças até o chão com o mesmo piso/beiral e espuma suave na praia.
-- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com passagens em "L" tangenciais rente ao paredão, patamares intermediários planos, esporões rochosos flanqueando a subida, pedras e arbustos disfarçando as emendas e física suave (`getGroundHeight` / `getGroundY` + `canStepTo`).
-- `js/fase1/practicePlayer.js`: Personagem topógrafo 2D em pixel art (`PlaneGeometry(1.35, 1.80)`) andando sobre o relevo `getGroundY(x, z)` com billboarding cilíndrico, bloqueio de água e ciclo de caminhada (desvinculado de `company.js`).
+- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada) encaixados rente à reentrância do paredão (sem rampas artificiais), pedras e arbustos disfarçando as emendas e função `getGroundHeight(x, z)`.
+- `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
 - `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D e trena graduada em pixel art.
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).

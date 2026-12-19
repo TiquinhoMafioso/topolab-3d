@@ -143,7 +143,11 @@ export class PracticeScene {
     }
   }
 
+  requestJump() { if (this.mode === 'walk') this.player.requestJump(); }
+  triggerPlayerAction(name, dur) { this.player.triggerAction(name, dur); }
+
   installTripodAtPlayer() {
+    if (!this.player.isGrounded) return { ok: false, reason: 'Aterrisse no solo antes de montar o tripé.' };
     const x = this.player.x;
     const z = this.player.z;
     if (x > 16 || x < -56 || Math.abs(z) > 21) {
@@ -154,17 +158,14 @@ export class PracticeScene {
     this.hi = Math.round((1.35 + Math.random() * 0.27) * 100) / 100;
     this._updateTheodolitePose();
     this.theo.group.visible = true;
-
     const offsets = [[-1.15, 0], [1.15, 0], [0, 1.15], [0, -1.15]];
     for (const [ox, oz] of offsets) {
-      if (this.scenario.canStepTo(x, z, x + ox, z + oz)) {
-        this.player.x = x + ox;
-        this.player.z = z + oz;
-        break;
-      }
+      if (this.scenario.canStepTo(x, z, x + ox, z + oz)) { this.player.x = x + ox; this.player.z = z + oz; break; }
     }
     this.player.y = this.scenario.getGroundY(this.player.x, this.player.z);
     this.player.group.position.set(this.player.x, this.player.y, this.player.z);
+    this.player.facingYaw = Math.atan2(x - this.player.x, z - this.player.z);
+    this.player.triggerAction('install', 0.9);
     this._emitProximity(true);
     return { ok: true, D: Math.hypot(x, z) };
   }
@@ -173,6 +174,7 @@ export class PracticeScene {
     this.station = null;
     this.theo.group.visible = false;
     this.setTapeMode('none');
+    this.player.triggerAction('install', 0.65);
     this._emitProximity(true);
   }
 
@@ -187,8 +189,9 @@ export class PracticeScene {
   setTapeMode(tapeMode) {
     this.tapeMode = this.station ? tapeMode : 'none';
     this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
+    this.player.setHoldingTape(this.tapeMode !== 'none');
     if (this.tapeMode === 'none') this.callbacks.onTapeReading(null);
-    else this._updateTapes();
+    else { this.player.triggerAction('tape', 0.52); this._updateTapes(); }
   }
 
   isNearTripod() {
@@ -356,8 +359,7 @@ export class PracticeScene {
       this.player.update(
         dt, this.keys, this.camYaw, this.camera.position,
         { boxes: this.staticBoxes, circles },
-        (x, z) => this.scenario.getGroundY(x, z),
-        (x, z, nx, nz) => this.scenario.canStepTo(x, z, nx, nz)
+        (x, z) => this.scenario.getGroundHeight(x, z)
       );
       this._emitProximity(false);
       if (this.tapeMode !== 'none') this._updateTapes();

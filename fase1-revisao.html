@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 01 | Caderno de Revisão — Trigonometria Básica</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 20 L22 20 L22 8 Z' fill='none' stroke='%23fbbf24' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/trigReview.css" />
+</head>
+<body>
+  <!-- BARRA SUPERIOR ESCURA -->
+  <header class="rv-topbar">
+    <div class="rv-top-left">
+      <a href="index.html" class="rv-back-link" title="Voltar ao Menu Principal">← Menu Principal</a>
+      <span class="rv-badge">FASE 01</span>
+      <h1>Caderno de Revisão — Trigonometria Básica</h1>
+    </div>
+    <div class="rv-top-right">
+      <a href="fase1-exercicios.html" class="rv-go-ex-btn">Ir para Exercícios →</a>
+    </div>
+  </header>
+
+  <!-- MESA DE ESTUDO: CADERNO ESPIRAL + POST-IT LATERAL -->
+  <main class="rv-stage">
+    <section class="rv-notebook-col" aria-label="Caderno espiral de revisão">
+      <!-- 5 ABAS MARCADORAS ESTILO POST-IT -->
+      <nav class="rv-tabs" id="rv-tabs" role="tablist" aria-label="Folhas de revisão">
+        <button type="button" class="rv-tab is-amber active" data-sheet="0" role="tab" aria-selected="true">01 · Ângulos</button>
+        <button type="button" class="rv-tab is-blue" data-sheet="1" role="tab" aria-selected="false">02 · Retângulo</button>
+        <button type="button" class="rv-tab is-emerald" data-sheet="2" role="tab" aria-selected="false">03 · Pitágoras</button>
+        <button type="button" class="rv-tab is-rose" data-sheet="3" role="tab" aria-selected="false">04 · SOH-CAH-TOA</button>
+        <button type="button" class="rv-tab is-violet" data-sheet="4" role="tab" aria-selected="false">05 · Zênite (Z)</button>
+      </nav>
+
+      <!-- FOLHA PAUTADA COM ESPIRAL -->
+      <article class="rv-sheet">
+        <div class="rv-spiral" aria-hidden="true"></div>
+        <div class="rv-paper-inner">
+          <div class="rv-sheet-head">
+            <div>
+              <span class="rv-sheet-num" id="rv-sheet-num">FOLHA 01 DE 05</span>
+              <h2 id="rv-sheet-title">Ângulos e Rebatimento</h2>
+            </div>
+            <div class="rv-nav-btns">
+              <button type="button" class="rv-nav-btn" id="btn-rv-prev">← Anterior</button>
+              <button type="button" class="rv-nav-btn" id="btn-rv-next">Próxima →</button>
+            </div>
+          </div>
+
+          <p class="rv-intro" id="rv-sheet-intro"></p>
+
+          <!-- CROQUI INTERATIVO EM SVG -->
+          <div class="rv-svg-card">
+            <div class="rv-svg-stage" id="rv-svg-stage" aria-live="polite"></div>
+          </div>
+
+          <!-- CONTROLES INTERATIVOS DA FOLHA -->
+          <div class="rv-controls" id="rv-controls"></div>
+
+          <!-- CÁLCULO AO VIVO NA FOLHA -->
+          <div class="rv-live-math" id="rv-live-math"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- COLUNA DIREITA: POST-IT DE FÓRMULAS + MINI-TESTE RELÂMPAGO -->
+    <aside class="rv-side-col" aria-label="Resumo e Mini-Teste Relâmpago">
+      <section class="rv-postit">
+        <div class="rv-postit-pin" aria-hidden="true"></div>
+        <h3>📌 Resumo / Fórmulas da Folha</h3>
+        <ul class="rv-formula-list" id="rv-formula-list"></ul>
+        <div class="rv-tip-box" id="rv-tip-box"></div>
+      </section>
+
+      <section class="rv-quiz-card" aria-label="Mini-Teste Relâmpago">
+        <div class="rv-quiz-head">
+          <h3>⚡ Mini-Teste Relâmpago</h3>
+          <button type="button" class="rv-quiz-new" id="btn-quiz-new" title="Gerar novos números">Outro exemplo 🎲</button>
+        </div>
+        <p class="rv-quiz-q" id="rv-quiz-question"></p>
+        <div class="rv-quiz-input-row">
+          <input type="text" inputmode="decimal" id="rv-quiz-input" placeholder="Sua resposta..." autocomplete="off" />
+          <span class="rv-quiz-unit" id="rv-quiz-unit">°</span>
+          <button type="button" class="rv-quiz-check" id="btn-quiz-check">Conferir</button>
+        </div>
+        <div class="rv-quiz-fb" id="rv-quiz-fb" hidden></div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="js/fase1/trigReviewApp.js"></script>
+</body>
+</html>

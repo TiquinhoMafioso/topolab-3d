@@ -1,15 +1,16 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `be9bcac` — Backup antes do Painel de Pesquisa/Professor)
+> Última atualização: 19/12/2026 (Último commit Git: `418b8f5` — Backup antes do Caderno de Revisão de Trigonometria)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (224 linhas — Menu Principal: TopoLab 3D + Escritório + Perfil/Ranking + botão ADM Pesquisa)
+├── index.html                    (225 linhas — Menu Principal: TopoLab 3D + Revisão Trig. + Escritório + Perfil/Ranking + botão ADM Pesquisa)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (164 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + sync nuvem)
+├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
+├── fase1-revisao.html            (96 linhas — Fase 01: Caderno Espiral de Revisão de Trigonometria em 5 folhas interativas)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
@@ -26,10 +27,11 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (215 linhas — 2 portais principais + trilha recolhível + botão de desbloqueio Prática)
+│   ├── hub.css                   (223 linhas — 2 portais principais + trilha recolhível + atalho Revisão + botão Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
+│   ├── trigReview.css            (340 linhas — Caderno Espiral de Revisão, 5 abas post-it e Mini-Teste Relâmpago)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
     ├── authUi.js                 (339 linhas)
@@ -75,6 +77,8 @@ Terreno interativo/
     │   ├── theodoliteApp.js      (240 linhas)
     │   ├── tribrach3d.js         (350 linhas)
     │   ├── trigOverlay.js        (250 linhas)
+    │   ├── trigReviewApp.js      (259 linhas)
+    │   ├── trigReviewData.js     (362 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (371 linhas)
     ├── fase2/
@@ -126,6 +130,8 @@ Terreno interativo/
 - `js/fase1/sciCalc.js`: Calculadora científica em graus (`DEG`: `sin`, `cos`, `tan`, `√`, `x²`, `π`, `Ans`, parênteses, atalhos `+ Anotar` e `Usar em H →`) + Bloco de Notas amarelo pautado persistido em `localStorage['topolab_f1_notepad_v1']`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
+- `js/fase1/trigReviewData.js`: Conteúdo didático, croquis SVG interativos em estilo caderno e geradores de Mini-Teste Relâmpago das 5 folhas de Revisão (Ângulos & Regra do Z, Retângulo/Triângulos, Catetos/Pitágoras, SOH-CAH-TOA e Zênite `Z`).
+- `js/fase1/trigReviewApp.js`: Controlador do Caderno de Revisão (`fase1-revisao.html`) gerenciando abas post-it, sliders/botões interativos, cálculo ao vivo, resumo lateral e correção instantânea do Mini-Teste Relâmpago.
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra, 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.

@@ -7,6 +7,7 @@ import {
   buildTerraceBlock,
   buildShorelineFoam,
 } from './islandMeshBuilder.js';
+import { populateMapTrees } from '../field3d/treeGenerator.js';
 
 /**
  * PracticeTerrains — Ilhas estilo Bad North com subidas em degraus naturais de rocha:
@@ -43,6 +44,11 @@ function buildNaturalSteps(specs, startY, endY) {
     bottomY: 0.1,
     topY: Math.round((startY + dy * (i + 1)) * 100) / 100,
     cornerR: 1.5,
+    isStep: true,
+    cx,
+    cz,
+    rx,
+    rz,
   }));
 }
 
@@ -74,7 +80,8 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     : SCENARIO_IDS[Math.floor(Math.random() * SCENARIO_IDS.length)];
   const biome = getIslandBiome(biomeId);
 
-  let title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles, upperBlocks, seamSpots;
+  let title, shortTag, desc, targetH, buildingBaseY, spawn, upperBlocks, seamSpots;
+  let obstacles = [];
   let validStationZone = null;
 
   if (id === 'flat') {
@@ -84,7 +91,6 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     shortTag = 'Terreno Plano';
     desc = 'Ilha nivelada com afloramento rochoso ao norte acessível pulando pelos degraus naturais de pedra (Espaço).';
     spawn = { x: -33, z: 2.5 };
-    obstacles = [{ x: -20, z: 6.2, r: 1.5 }, { x: -30, z: -4.2, r: 1.5 }];
     const bluffY = 3.5;
     upperBlocks = [
       { pts: [[-45, -20.5], [-24, -21], [-23, -13], [-46, -12.5]], bottomY: 0.1, topY: bluffY, cornerR: 2.6 },
@@ -103,7 +109,6 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     shortTag = 'Dois Triângulos';
     desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Use os degraus naturais de rocha (Espaço) para descer até a base e medir D.';
     spawn = { x: -35, z: 0.5 };
-    obstacles = [{ x: -42, z: -7.5, r: 1.5 }, { x: -30, z: -10.0, r: 1.5 }];
     const midPlateauPts = [[-50, -14], [-22, -15.5], [-21, 9.2], [-33, 10.2], [-49, 9.8]];
     validStationZone = {
       poly: midPlateauPts, minY: terraceY - 0.15, maxY: terraceY + 0.15,
@@ -131,7 +136,6 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     shortTag = 'Teodolito Abaixo';
     desc = 'A torre coroa a falésia leste. Estacione no platô baixo, mire topo e base e suba pulando pelos degraus de rocha na encosta sul.';
     spawn = { x: -35, z: 1.0 };
-    obstacles = [{ x: -27, z: -8.5, r: 1.5 }, { x: -40, z: 6.5, r: 1.5 }];
     upperBlocks = [
       { pts: [[-6.5, -13], [14.5, -11.5], [16.5, 9.5], [-6.5, 10.2]], bottomY: 0.1, topY: hillY, cornerR: 3.0 },
       // Esporão rochoso flanqueando o canto leste
@@ -154,7 +158,6 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     shortTag = 'Teodolito Acima';
     desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Mire topo e base olhando para baixo e desça pelos degraus na face sul para medir D.';
     spawn = { x: -36, z: 0.0 };
-    obstacles = [{ x: -43, z: -7.5, r: 1.5 }, { x: -39, z: 5.0, r: 1.5 }];
     const lookoutPlateauPts = [[-51, -14], [-25, -15.5], [-23, 8.2], [-49, 9.2]];
     validStationZone = {
       poly: lookoutPlateauPts, minY: lookoutY - 0.15, maxY: lookoutY + 0.15,
@@ -165,7 +168,7 @@ export function createPracticeScenario(kind = null, biomeId = null) {
       // Esporão rochoso esquerdo
       { pts: [[-50, 9.4], [-41, 9.6], [-40.5, 15.6], [-49, 15.4]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.2 },
       // Patamar intermediário plano (meia-encosta)
-      { pts: [[-30.5, 11.5], [-21.5, 11.5], [-21.5, 17.5], [-30.5, 17.5]], bottomY: 0.1, topY: midLandingY, cornerR: 2.2 },
+      { pts: [[-30.5, 11.5], [-21.5, 11.5], [-21.5, 17.5], [-30.5, 17.5]], bottomY: 0.1, topY: midLandingY, cornerR: 2.2, isLanding: true },
       // 4 degraus naturais do platô baixo -> patamar intermediário (~0,9 m cada)
       ...buildNaturalSteps([
         [-7.5, 14.5, 2.7, 2.5],
@@ -202,30 +205,6 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     validStationZone, isPointInValidStationZone,
     basePoly: BASE_ISLAND_POLY, upperBlocks, seamSpots, ...phys,
   };
-}
-
-function createTreeCluster(biome, x, y, z, scale = 1) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const cols = biome.treeColors;
-  if (biome.treeStyle === 'pine') {
-    [[0, 0, 1.15], [-1.0, 0.7, 0.9], [0.95, 0.55, 0.95], [0.2, -0.95, 0.85]].forEach(([ox, oz, s], idx) => {
-      const mat = new THREE.MeshStandardMaterial({ color: cols[idx % cols.length], roughness: 0.92, flatShading: true });
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s * scale, 4.0 * s * scale, 7), mat);
-      cone.position.set(ox * scale, 2.0 * s * scale, oz * scale);
-      cone.castShadow = true;
-      g.add(cone);
-    });
-  } else {
-    [[0, 1.65, 0, 1.55], [-1.15, 1.25, 0.5, 1.15], [1.1, 1.3, 0.4, 1.2], [0.35, 1.2, -1.0, 1.1], [-0.5, 2.2, -0.25, 1.05]].forEach(([ox, oy, oz, r], idx) => {
-      const mat = new THREE.MeshStandardMaterial({ color: cols[idx % cols.length], roughness: 0.94, flatShading: true });
-      const sph = new THREE.Mesh(new THREE.IcosahedronGeometry(r * scale, 1), mat);
-      sph.position.set(ox * scale, oy * scale, oz * scale);
-      sph.castShadow = true;
-      g.add(sph);
-    });
-  }
-  return g;
 }
 
 function createSeamBushAndRocks(biome, x, y, z, s = 1) {
@@ -283,15 +262,11 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
     if (gy > 0.4) worldGroup.add(createSeamBushAndRocks(biome, sx, gy, sz, 0.92 + (i % 3) * 0.2));
   });
 
-  // Bosques + ilhotas rochosas
-  scenario.obstacles.forEach((o, i) => {
-    const gy = getGroundHeight(o.x, o.z);
-    if (gy > 0.4) worldGroup.add(createTreeCluster(biome, o.x, gy, o.z, i === 0 ? 1.05 : 0.92));
-  });
-  [[-47, 5], [-46, -11], [14, 13], [15, -11]].forEach(([tx, tz]) => {
-    const gy = getGroundHeight(tx, tz);
-    if (gy > 0.45) worldGroup.add(createTreeCluster(biome, tx, gy, tz, 0.76));
-  });
+  // 4b. Árvores low-poly procedurais aleatórias (copas generosas + colisores apenas no tronco)
+  const trees = populateMapTrees(worldGroup, { scenario, biome });
+  scenario.obstacles = trees.colliders;
+
+  // Ilhotas rochosas ao redor da ilha
 
   [[-66, -12, 5.4, 2.4], [32, 16, 4.8, 2.2], [-14, -34, 5.8, 2.6]].forEach(([rx, rz, rad, h]) => {
     const pts = [
@@ -323,6 +298,7 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
 
   return {
     billboards: [],
+    treeColliders: trees.colliders,
     update(tSec) {
       for (const r of rings) {
         const cyc = (tSec * 0.22 + r.phase) % 1;

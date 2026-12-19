@@ -89,6 +89,7 @@ export class PracticeScene {
     this.scene.fog = new THREE.Fog(scenario.biome.fogHex, 44, 138);
 
     const env = buildScenarioEnvironment(this.worldGroup, null, scenario);
+    this.obstacles = env.treeColliders || scenario.obstacles || [];
     this.billboards = env.billboards || [];
     this.envUpdate = env.update || null;
     buildBadNorthTarget(this.buildingGroup, scenario.biome, scenario.targetH);

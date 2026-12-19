@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `a0abde4` — Backup antes de melhorar câmera 3D, botão direito e menu ESC)
+> Última atualização: 19/12/2026 (Último commit Git: `77818d4` — Backup antes de adicionar árvores low-poly aleatórias nos mapas 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -67,8 +67,8 @@ Terreno interativo/
     │   ├── practicePauseMenu.js  (261 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
-    │   ├── practiceScene.js      (365 linhas)
-    │   ├── practiceTerrains.js   (339 linhas)
+    │   ├── practiceScene.js      (366 linhas)
+    │   ├── practiceTerrains.js   (315 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
     │   ├── sciCalc.js            (186 linhas)
@@ -89,6 +89,8 @@ Terreno interativo/
     │   ├── trigReviewData.js     (182 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (371 linhas)
+    ├── field3d/
+    │   └── treeGenerator.js      (315 linhas)
     ├── fase2/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
@@ -153,7 +155,8 @@ Terreno interativo/
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.
 - `js/fase1/islandMeshBuilder.js`: Construtor geométrico esculpido estilo *Bad North*: paredes de falésia levemente afuniladas (base mais larga que o topo) com UV contínuo em `world-Y` (alinhando o estrato rochoso escuro entre paredões, esporões e rampas), beiral claro emoldurando o topo gramado, rampas tangenciais maciças até o chão com o mesmo piso/beiral e espuma suave na praia.
-- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior (excluindo degraus/térreo) e função `getGroundHeight(x, z)`.
+- `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior (excluindo degraus/térreo), integração com `populateMapTrees` e função `getGroundHeight(x, z)`.
+- `js/field3d/treeGenerator.js`: Gerador procedural de árvores low-poly estilizadas (tronco facetado + galhos + copa generosa de 3–5 icosaedros com cache de geometrias/materiais por bioma), posicionando aleatoriamente 2–3 árvores grandes à frente do prédio alvo (obstrução parcial sem fechar 100% das visadas) e 8–15 árvores médias/pequenas pela ilha com colisores leves apenas no tronco.
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
 - `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` (paleta verde-ardósia TopoLab) com botão Continuar, toggle opcional de Pointer Lock (*Modo Câmera Livre*), Tela Cheia (`Fullscreen` + ícone `⛶` na Top Bar), slider de Sensibilidade da Câmera (`0.5×–2.0×`, salvo em `localStorage`), resumo de controles e `bindSceneCameraInput` (bloqueio de `contextmenu` + arraste com botão esquerdo/direito).
@@ -195,7 +198,7 @@ Terreno interativo/
 
 ## O que já está funcionando
 - **Menu Principal (`index.html`)**: Portal **TopoLab 3D (Laboratório Didático)** com trilha das 3 fases e **Escritório de Topografia (Modo Carreira)** bloqueado em *Manutenção / Em desenvolvimento*. No cartão da **Fase 01**, logo abaixo de *"Entrar na Fase 01"*, há o botão **"Começar Prática"** bloqueado (`0/10 exercícios`) que desbloqueia automaticamente ao concluir 10 exercícios na Fase 01, abrindo `fase1-pratica.html`.
-- **Prática de Campo 3D — Ilhas estilo Bad North (`fase1-pratica.html`)**: Totalmente desvinculada do escritório/carreira, com 4 ilhas em falésias escalonadas (*Plana*, *Dois Platôs*, *Acrópole*, *Mirante*) + 4 biomas nórdicos (*Falésia Branca*, *Charneca & Pinheiros*, *Ardósia em Camadas*, *Ilha do Norte*), acesso restrito a trilhas esculpidas com degraus (falésias não são escaláveis), névoa densa fundida ao mar, ondas concêntricas animadas na praia, torre caiada de branco com topo exato em `targetH`, câmera livre (olha para cima + scroll zoom) e teodolito 3D detalhado.
+- **Prática de Campo 3D — Ilhas estilo Bad North (`fase1-pratica.html`)**: Totalmente desvinculada do escritório/carreira, com 4 ilhas em falésias escalonadas (*Plana*, *Dois Platôs*, *Acrópole*, *Mirante*) + 4 biomas nórdicos (*Falésia Branca*, *Charneca & Pinheiros*, *Ardósia em Camadas*, *Ilha do Norte*), árvores low-poly procedurais regeneradas aleatoriamente por mapa/bioma com copas generosas (2–3 árvores grandes à frente do prédio sem bloqueio total + colisão apenas no tronco), acesso restrito a degraus naturais de rocha, câmera livre com botão esquerdo/direito + Menu ESC (Tela Cheia, Pointer Lock e sensibilidade) e teodolito 3D detalhado.
 - **Fase 01 — Caderno de Exercícios (1º Acesso: `fase1-exercicios.html`) + TopoLab 3D (Resolução Opcional: `fase1-teodolito.html`)**: Ao entrar na Fase 01 pelo Hub, o aluno abre uma folha de caderno espiral pautado com croqui desenhado à mão e exercícios 100% aleatórios (4 situações zenitais + 7 estruturas variadas e botão *Pular*), correção no canto inferior direito com diagnóstico, pontuação e sequência de acertos (`🔥 Streak`). O atalho opcional **TopoLab 3D** (`fase1-teodolito.html`) agora segue a mesma estética limpa de folha de caderno espiral + croqui, exibindo apenas uma **caderneta lateral** para digitar `D`, `Z₁` e `Z₂` (ou `hᵢ`), detectando a situação automaticamente e apresentando o croqui resolvido + passo a passo matemático.
 - **Fase 02 (`fase2-planimetria.html`)**: Prancheta Cartesiana `E × N` (pan, zoom, clique para lançar, arrasto com snap `1 m`), Marco `M₀` editável, lançamento por Azimute/Distância, lote exemplo de 4 vértices, arcos de Azimute, projeções `ΔE`/`ΔN`, caderneta clicável e Fórmula de Gauss (Shoelace) ao vivo.
 - **Fase 03 (`fase3-planialtimetria.html`)**: Planialtimetria 3D/2D completa com curvas, cortes hachurados, balanço de terra, edificações com apoios (`Livre`/`Embasamento`/`Pilotis`), platô automático e exportação `.stl`/`.png`.

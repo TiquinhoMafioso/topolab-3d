@@ -112,7 +112,7 @@ export class PracticePlayer {
   /**
    * Atualiza movimento, colisões, billboarding cilíndrico (eixo Y) e quadro do spritesheet.
    */
-  update(dt, keys, cameraYaw, cameraPos, colliders, getGroundY = () => 0, isWalkable = () => true) {
+  update(dt, keys, cameraYaw, cameraPos, colliders, getGroundY = () => 0, canStepTo = () => true) {
     let forward = 0;
     let strafe = 0;
     if (keys.has('w') || keys.has('arrowup')) forward += 1;
@@ -136,16 +136,16 @@ export class PracticePlayer {
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
-      let nx = clamp(this.x + vx * this.speed * dt, -58.0, 22.0);
+      let nx = clamp(this.x + vx * this.speed * dt, -56.0, 22.0);
       let nz = clamp(this.z + vz * this.speed * dt, -22.0, 22.0);
 
       for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
       for (const c of colliders.circles) ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));
 
-      // Bloqueia entrada na água (desliza apenas no eixo livre)
-      if (!isWalkable(nx, nz)) {
-        if (isWalkable(nx, this.z)) nz = this.z;
-        else if (isWalkable(this.x, nz)) nx = this.x;
+      // Bloqueia mar e paredes de falésia íngremes (só permite subir/descer pelas trilhas!)
+      if (!canStepTo(this.x, this.z, nx, nz)) {
+        if (canStepTo(this.x, this.z, nx, this.z)) nz = this.z;
+        else if (canStepTo(this.x, this.z, this.x, nz)) nx = this.x;
         else { nx = this.x; nz = this.z; }
       }
 

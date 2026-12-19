@@ -2,6 +2,7 @@ import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
 import { createPracticeScenario } from './practiceTerrains.js';
+import { BIOME_IDS } from './islandBiomes.js';
 import { getPhase1SolvedCount } from '../hub.js';
 
 /**
@@ -51,6 +52,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   };
   const scenTitleEl = $('pr-scenario-title');
   const scenBtns = document.querySelectorAll('.pr-scen-btn[data-scenario]');
+  const btnCycleBiome = $('btn-pr-cycle-biome');
 
   let toastTimer = null;
   function showToast(msg) {
@@ -143,8 +145,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     }
   }
 
-  function startNewScenario(kind = null) {
-    st.scenario = createPracticeScenario(kind === 'random' ? null : kind);
+  function startNewScenario(kind = null, biomeId = null) {
+    st.scenario = createPracticeScenario(kind === 'random' ? null : kind, biomeId);
     st.targetH = st.scenario.targetH;
     st.leveled = false;
     st.tapeMenuOpen = false;
@@ -226,6 +228,13 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   scenBtns.forEach((btn) => {
     btn.addEventListener('click', () => startNewScenario(btn.dataset.scenario));
   });
+  if (btnCycleBiome) {
+    btnCycleBiome.addEventListener('click', () => {
+      const curIdx = BIOME_IDS.indexOf(st.scenario?.biome?.id || 'chalk');
+      const nextBiome = BIOME_IDS[(curIdx + 1) % BIOME_IDS.length];
+      startNewScenario(st.scenario?.id || 'mid', nextBiome);
+    });
+  }
 
   ui.promptsBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');

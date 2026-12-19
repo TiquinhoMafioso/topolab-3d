@@ -1,16 +1,12 @@
 import * as THREE from 'three';
-import { getBiome } from './biomes.js';
-import { createPixelTexturePack } from './pixelTextures.js';
-import { buildSkyDome } from './scene25dProps.js';
-import { buildThemedBuilding } from './buildingBuilder3d.js';
+import { buildBadNorthTarget } from './islandBiomes.js';
 import { buildPracticeTheodolite, buildPracticeMarkersAndTapes } from './practiceProps.js';
 import { createPracticeScenario, buildScenarioEnvironment } from './practiceTerrains.js';
 import { PracticePlayer } from './practicePlayer.js';
 
 /**
- * PracticeScene — Cena 3D em 3ª pessoa para a Prática de Campo da Fase 01.
- * Suporta 4 relevos reais (plano, encosta com lago, vale/morro e mirante alto),
- * instalação livre do tripé, trena física (projeção horizontal D e vertical hᵢ) e Ocular.
+ * PracticeScene — Cena 3D em 3ª pessoa para a Prática de Campo da Fase 01 (estilo Bad North).
+ * Ilhas em falésias escalonadas com trilhas exclusivas, mar com névoa densa e ondas animadas.
  */
 
 export class PracticeScene {
@@ -27,14 +23,10 @@ export class PracticeScene {
     this.keys = new Set();
     this.lastTime = performance.now();
 
-    this.scenario = createPracticeScenario('flat');
+    this.scenario = createPracticeScenario('flat', 'chalk');
     this.obstacles = this.scenario.obstacles;
-    this.staticBoxes = [{ minX: 0, maxX: 12.2, minZ: -4.2, maxZ: 4.2 }];
-    this.biome = getBiome('campus');
-    this.textures = createPixelTexturePack(this.biome);
-    Object.values(this.textures).forEach((t) => {
-      if (t?.isTexture) { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; }
-    });
+    this.staticBoxes = [{ minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 }];
+    this.envUpdate = null;
 
     this._initThree();
     this.worldGroup = new THREE.Group();
@@ -53,12 +45,12 @@ export class PracticeScene {
 
   _initThree() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(this.biome.fogHex);
-    this.scene.fog = new THREE.Fog(this.biome.fogHex, 80, 220);
+    this.scene.background = new THREE.Color(this.scenario.biome.fogHex);
+    this.scene.fog = new THREE.Fog(this.scenario.biome.fogHex, 44, 138);
 
     const w = this.mountEl.clientWidth || 800;
     const h = this.mountEl.clientHeight || 500;
-    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.25, 300);
+    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.25, 280);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -66,22 +58,28 @@ export class PracticeScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
     this.mountEl.appendChild(this.renderer.domElement);
 
-    this.scene.add(new THREE.HemisphereLight(0xbbe1ff, 0x7c6750, 0.96));
-    const sun = new THREE.DirectionalLight(0xfff5e0, 1.55);
-    sun.position.set(-45, 72, 48);
+    // Iluminação difusa suave e luminosa estilo diorama Bad North
+    this.scene.add(new THREE.HemisphereLight(0xf2f7f7, 0x8a9999, 1.15));
+    const sun = new THREE.DirectionalLight(0xfffaf0, 1.25);
+    sun.position.set(-42, 68, 44);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { near: 10, far: 200, left: -75, right: 35, top: 65, bottom: -30 });
-    this.scene.add(sun, buildSkyDome(this.biome));
+    sun.shadow.bias = -0.0005;
+    Object.assign(sun.shadow.camera, { near: 10, far: 190, left: -70, right: 35, top: 60, bottom: -30 });
+    this.scene.add(sun);
   }
 
   setupScenario(scenario) {
     this.scenario = scenario;
     this.targetH = scenario.targetH;
     this.obstacles = scenario.obstacles;
-    this.staticBoxes = [{ minX: 0, maxX: 12.2, minZ: -4.2, maxZ: 4.2 }, ...(scenario.extraBoxes || [])];
+    this.staticBoxes = [
+      { minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 },
+      { minX: 7.7, maxX: 12.1, minZ: -2.5, maxZ: 2.5 },
+    ];
     this.station = null;
     this.hi = 1.5;
     this.tapeMode = 'none';
@@ -91,9 +89,14 @@ export class PracticeScene {
     this.hoverRing.visible = this.previewSight.visible = false;
     this.keys.clear();
 
-    const env = buildScenarioEnvironment(this.worldGroup, this.textures, scenario);
-    this.billboards = env.billboards;
-    buildThemedBuilding(this.buildingGroup, this.biome, this.textures, scenario.targetH, 12, { showRoofMarker: false });
+    // Atmosfera e névoa do horizonte sincronizadas com o bioma da ilha
+    this.scene.background = new THREE.Color(scenario.biome.fogHex);
+    this.scene.fog = new THREE.Fog(scenario.biome.fogHex, 44, 138);
+
+    const env = buildScenarioEnvironment(this.worldGroup, null, scenario);
+    this.billboards = env.billboards || [];
+    this.envUpdate = env.update || null;
+    buildBadNorthTarget(this.buildingGroup, scenario.biome, scenario.targetH);
     this.buildingGroup.position.set(0, scenario.buildingBaseY, 0);
 
     const sx = scenario.spawn.x;
@@ -102,10 +105,11 @@ export class PracticeScene {
     this.player.reset(sx, sz, sy);
     this.player.setVisible(true);
     this.camYaw = -Math.PI / 2;
-    this.camPitch = 0.34;
-    this.camPos.set(sx - 9.5, sy + 5.2, sz);
+    this.camPitch = 0.42;
+    this.camDist = 11.5;
+    this.camPos.set(sx - 10.5, sy + 6.5, sz);
     this.camLook.set(sx, sy + 1.6, sz);
-    this.camera.fov = 48;
+    this.camera.fov = 44;
     this.camera.updateProjectionMatrix();
     this._emitProximity(true);
   }
@@ -151,7 +155,14 @@ export class PracticeScene {
     this._updateTheodolitePose();
     this.theo.group.visible = true;
 
-    this.player.x = Math.max(-56.0, x - 1.15);
+    const offsets = [[-1.15, 0], [1.15, 0], [0, 1.15], [0, -1.15]];
+    for (const [ox, oz] of offsets) {
+      if (this.scenario.canStepTo(x, z, x + ox, z + oz)) {
+        this.player.x = x + ox;
+        this.player.z = z + oz;
+        break;
+      }
+    }
     this.player.y = this.scenario.getGroundY(this.player.x, this.player.z);
     this.player.group.position.set(this.player.x, this.player.y, this.player.z);
     this._emitProximity(true);
@@ -209,8 +220,8 @@ export class PracticeScene {
       const tip = this.player.getTapeAnchor2D();
       let ex = tip.x;
       let ez = tip.z;
-      if (ex > -0.32 && ex < 0.45 && Math.abs(ez) <= 4.35) ex = 0;
-      else if (ex >= 0 && ex <= 12.2 && Math.abs(Math.abs(ez) - 4.2) < 0.32) ez = Math.sign(ez) * 4.2;
+      if (ex > -0.35 && ex < 0.45 && Math.abs(ez) <= 3.85) ex = 0;
+      else if (ex >= 0 && ex <= 7.8 && Math.abs(Math.abs(ez) - 3.6) < 0.35) ez = Math.sign(ez) * 3.6;
 
       const dx = ex - this.station.x;
       const dz = ez - this.station.z;
@@ -346,7 +357,7 @@ export class PracticeScene {
         dt, this.keys, this.camYaw, this.camera.position,
         { boxes: this.staticBoxes, circles },
         (x, z) => this.scenario.getGroundY(x, z),
-        (x, z) => this.scenario.isWalkable(x, z)
+        (x, z, nx, nz) => this.scenario.canStepTo(x, z, nx, nz)
       );
       this._emitProximity(false);
       if (this.tapeMode !== 'none') this._updateTapes();
@@ -355,7 +366,7 @@ export class PracticeScene {
       const horiz = Math.cos(this.camPitch) * this.camDist;
       const camX = this.player.x + Math.sin(this.camYaw) * horiz;
       const camZ = this.player.z + Math.cos(this.camYaw) * horiz;
-      const groundAtCam = this.scenario.getGroundY(camX, camZ);
+      const groundAtCam = Math.max(0.2, this.scenario.getGroundY(camX, camZ));
       const rawCamY = this.player.y + 1.85 + Math.sin(this.camPitch) * this.camDist;
       const desiredPos = new THREE.Vector3(camX, Math.max(groundAtCam + 0.65, rawCamY), camZ);
       const lookUpBoost = Math.max(0, -this.camPitch) * 14;
@@ -376,13 +387,7 @@ export class PracticeScene {
       if (dHz || dZ) this.nudgeOcular(dHz, dZ);
     }
 
-    // Billboarding cilíndrico nos sprites orgânicos HD-2D (árvores e arbustos)
-    const cx = this.camera.position.x;
-    const cz = this.camera.position.z;
-    for (const sp of this.billboards) {
-      sp.rotation.y = Math.atan2(cx - sp.position.x, cz - sp.position.z);
-    }
-
+    if (this.envUpdate) this.envUpdate(now / 1000);
     this.renderer.render(this.scene, this.camera);
   }
 }

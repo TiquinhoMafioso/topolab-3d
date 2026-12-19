@@ -1,4 +1,5 @@
 import { createDialogueDeck } from './walkieDialogues.js';
+import { pickMissionBriefing } from './walkieBriefings.js';
 import { playRadioRingSound, playRadioClickSound, playRadioVoiceBlip } from './paperAudio.js';
 
 /**
@@ -13,6 +14,9 @@ const MAX_INTERVAL_MS = 85000;
 const BUSY_RETRY_MS = 7000;
 const RING_TIMEOUT_MS = 10000;
 const REPLY_CLOSE_MS = 3500;
+const BRIEFING_DELAY_MS = 5000;
+const BRIEFING_RETRY_MS = 1500;
+const BRIEFING_REPLY_CLOSE_MS = 2200;
 
 function readSavedMute() {
   try { return localStorage.getItem(MUTE_STORAGE_KEY) === '1'; } catch { return false; }
@@ -32,15 +36,13 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     ignoredCount: 0,
     currentCall: null,
     isInsistent: false,
+    mandatory: false,
     fullText: '',
     typingDone: true,
   };
 
-  let scheduleTimer = null;
-  let ringExpireTimer = null;
-  let ringSecondBeepTimer = null;
-  let closeReplyTimer = null;
-  let typeTimer = null;
+  let scheduleTimer = null, briefingTimer = null, ringExpireTimer = null;
+  let ringSecondBeepTimer = null, closeReplyTimer = null, typeTimer = null;
 
   // --- Monta o HUD do Walkie-Talkie dinamicamente dentro do palco ---
   const hudBtn = document.createElement('button');
@@ -103,6 +105,7 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     ringName: ringCard.querySelector('#wk-ring-name'),
     ringSub: ringCard.querySelector('#wk-ring-sub'),
     ringFill: ringCard.querySelector('#wk-ring-fill'),
+    ringTimerBar: ringCard.querySelector('.wk-timer-bar'),
     btnAnswer: ringCard.querySelector('#wk-btn-answer'),
     btnSilence: ringCard.querySelector('#wk-btn-silence'),
     convoLed: convoCard.querySelector('#wk-convo-led'),
@@ -118,8 +121,9 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     replyFill: convoCard.querySelector('#wk-reply-fill'),
   };
 
-  function clearAllTimers() {
+  function clearAllTimers(keepBriefing = false) {
     clearTimeout(scheduleTimer); scheduleTimer = null;
+    if (!keepBriefing) { clearTimeout(briefingTimer); briefingTimer = null; }
     clearTimeout(ringExpireTimer); ringExpireTimer = null;
     clearTimeout(ringSecondBeepTimer); ringSecondBeepTimer = null;
     clearTimeout(closeReplyTimer); closeReplyTimer = null;
@@ -145,53 +149,54 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
   function scheduleNext(customMs = null) {
     clearTimeout(scheduleTimer);
     scheduleTimer = null;
-    if (!st.active || st.muted || st.phase !== 'idle') return;
+    if (!st.active || st.muted || st.phase !== 'idle' || briefingTimer) return;
     const delay = customMs ?? (MIN_INTERVAL_MS + Math.random() * (MAX_INTERVAL_MS - MIN_INTERVAL_MS));
     scheduleTimer = setTimeout(tryTriggerCall, delay);
   }
 
   function tryTriggerCall() {
     scheduleTimer = null;
-    if (!st.active || st.muted || st.phase !== 'idle') return;
-    if (isBusy()) {
-      scheduleNext(BUSY_RETRY_MS);
-      return;
-    }
+    if (!st.active || st.muted || st.phase !== 'idle' || briefingTimer) return;
+    if (isBusy()) { scheduleNext(BUSY_RETRY_MS); return; }
     startIncomingCall();
   }
 
-  function startIncomingCall() {
-    st.isInsistent = st.ignoredCount >= 2;
-    st.currentCall = st.isInsistent ? deck.nextAngry() : deck.nextNormal();
+  function startIncomingCall(forcedCall = null) {
+    const mandatory = Boolean(forcedCall?.mandatory);
+    st.mandatory = mandatory;
+    st.isInsistent = !mandatory && st.ignoredCount >= 2;
+    st.currentCall = forcedCall || (st.isInsistent ? deck.nextAngry() : deck.nextNormal());
     st.phase = 'ringing';
 
+    ringCard.classList.toggle('walkie-briefing', mandatory);
     ringCard.classList.toggle('is-insistent', st.isInsistent);
     el.ringLed.classList.toggle('is-red', st.isInsistent);
-    el.ringTitle.textContent = st.isInsistent ? '📻 Chamada Insistente!' : '📻 Chamada no Rádio';
+    el.ringTitle.textContent = mandatory ? '📋 BRIEFING DA MISSÃO' : (st.isInsistent ? '📻 Chamada Insistente!' : '📻 Chamada no Rádio');
     el.ringIcon.textContent = st.currentCall.icon || '📻';
     el.ringName.textContent = st.currentCall.caller;
-    el.ringSub.textContent = st.isInsistent
-      ? 'Tentando contato novamente...'
-      : 'Chamando no walkie-talkie...';
+    el.ringSub.textContent = mandatory ? 'Atenda [V] para receber as instruções'
+      : (st.isInsistent ? 'Tentando contato novamente...' : 'Chamando no walkie-talkie...');
+    el.btnSilence.hidden = mandatory;
+    if (el.ringTimerBar) el.ringTimerBar.hidden = mandatory;
 
     ringCard.hidden = false;
-    animateBar(el.ringFill, RING_TIMEOUT_MS);
-    playRadioRingSound(st.isInsistent);
-
-    // Segundo toque suave na metade do tempo (ou mais cedo se insistente)
+    if (!st.muted) playRadioRingSound(st.isInsistent);
+    // Máximo de 2 toques curtos (sem loop infinito enquanto aguarda atendimento)
     ringSecondBeepTimer = setTimeout(() => {
       if (st.phase === 'ringing' && !st.muted) playRadioRingSound(st.isInsistent);
-    }, st.isInsistent ? 3400 : 4800);
+    }, mandatory ? 3000 : (st.isInsistent ? 3400 : 4800));
 
-    ringExpireTimer = setTimeout(() => {
-      if (st.phase === 'ringing') ignoreCall(false);
-    }, RING_TIMEOUT_MS);
+    if (!mandatory) {
+      animateBar(el.ringFill, RING_TIMEOUT_MS);
+      ringExpireTimer = setTimeout(() => { if (st.phase === 'ringing') ignoreCall(false); }, RING_TIMEOUT_MS);
+    }
   }
 
   function ignoreCall(withClick = true) {
+    if (st.mandatory) return;
     clearTimeout(ringExpireTimer); ringExpireTimer = null;
     clearTimeout(ringSecondBeepTimer); ringSecondBeepTimer = null;
-    if (withClick) playRadioClickSound();
+    if (withClick && !st.muted) playRadioClickSound();
     ringCard.hidden = true;
     st.phase = 'idle';
     st.currentCall = null;
@@ -213,7 +218,7 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
       el.msgText.textContent = text.slice(0, idx);
       const ch = text[idx - 1];
       // Fala contínua estilo Animal Crossing a cada 2 caracteres alfanuméricos (~46 ms/sílaba)
-      if (idx % 2 === 1 && ch && /[a-zA-ZÀ-ÿ0-9]/.test(ch)) {
+      if (!st.muted && idx % 2 === 1 && ch && /[a-zA-ZÀ-ÿ0-9]/.test(ch)) {
         const nearQuestion = isQuestion && idx > text.length * 0.72;
         playRadioVoiceBlip(voicePitch || 300, ch, nearQuestion);
       }
@@ -241,11 +246,12 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     if (st.phase !== 'ringing' || !st.currentCall) return;
     clearTimeout(ringExpireTimer); ringExpireTimer = null;
     clearTimeout(ringSecondBeepTimer); ringSecondBeepTimer = null;
-    playRadioClickSound();
+    if (!st.muted) playRadioClickSound();
     ringCard.hidden = true;
 
     st.phase = 'convo';
     const call = st.currentCall;
+    convoCard.classList.toggle('walkie-briefing', st.mandatory);
     convoCard.classList.toggle('is-angry', st.isInsistent);
     el.convoLed.classList.toggle('is-red', st.isInsistent);
     el.convoIcon.textContent = call.icon || '📻';
@@ -266,9 +272,10 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
 
   function armReplyAutoClose() {
     clearTimeout(closeReplyTimer);
+    const ms = st.mandatory ? BRIEFING_REPLY_CLOSE_MS : REPLY_CLOSE_MS;
     el.replyBar.hidden = false;
-    animateBar(el.replyFill, REPLY_CLOSE_MS);
-    closeReplyTimer = setTimeout(() => closeConversation(false), REPLY_CLOSE_MS);
+    animateBar(el.replyFill, ms);
+    closeReplyTimer = setTimeout(() => closeConversation(false), ms);
   }
 
   function pickOption(index) {
@@ -276,8 +283,8 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     const opt = st.currentCall.options[index];
     if (!opt) return;
 
-    playRadioClickSound();
-    st.ignoredCount = 0; // Atendeu e respondeu -> zera contador de chamadas ignoradas
+    if (!st.muted) playRadioClickSound();
+    if (!st.mandatory) st.ignoredCount = 0;
     st.phase = 'reply';
 
     el.options.hidden = true;
@@ -294,12 +301,14 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
   function closeConversation(withClick = true) {
     clearInterval(typeTimer); typeTimer = null;
     clearTimeout(closeReplyTimer); closeReplyTimer = null;
-    if (withClick) playRadioClickSound();
+    if (withClick && !st.muted) playRadioClickSound();
     convoCard.hidden = true;
+    convoCard.classList.remove('walkie-briefing');
     el.replyBar.hidden = true;
     st.phase = 'idle';
     st.currentCall = null;
     st.isInsistent = false;
+    st.mandatory = false;
     scheduleNext();
   }
 
@@ -309,11 +318,12 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     playRadioClickSound();
     updateHudButton();
     if (st.muted) {
-      clearAllTimers();
-      ringCard.hidden = true;
-      convoCard.hidden = true;
-      st.phase = 'idle';
-      st.currentCall = null;
+      clearTimeout(scheduleTimer); scheduleTimer = null;
+      if (!st.mandatory) {
+        clearAllTimers(true);
+        ringCard.hidden = convoCard.hidden = true;
+        st.phase = 'idle'; st.currentCall = null;
+      }
     } else {
       scheduleNext();
     }
@@ -336,26 +346,37 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
     setActive(active) {
       st.active = Boolean(active);
       clearAllTimers();
-      ringCard.hidden = true;
-      convoCard.hidden = true;
-      st.phase = 'idle';
-      st.currentCall = null;
+      ringCard.hidden = convoCard.hidden = true;
+      st.phase = 'idle'; st.currentCall = null; st.mandatory = false;
       if (st.active && !st.muted) scheduleNext();
     },
-    isOpen() {
-      return st.phase === 'convo' || st.phase === 'reply';
+    triggerMissionBriefing(terrainId) {
+      clearAllTimers();
+      ringCard.hidden = convoCard.hidden = true;
+      st.phase = 'idle'; st.currentCall = null; st.mandatory = false;
+      const tryFire = () => {
+        briefingTimer = null;
+        if (!st.active) return;
+        if (isBusy() || st.phase !== 'idle') {
+          briefingTimer = setTimeout(tryFire, BRIEFING_RETRY_MS);
+          return;
+        }
+        startIncomingCall(pickMissionBriefing(terrainId));
+      };
+      briefingTimer = setTimeout(tryFire, BRIEFING_DELAY_MS);
     },
+    isOpen() { return st.phase === 'convo' || st.phase === 'reply'; },
     handleKey(e) {
       const k = e.key.toLowerCase();
       if (st.phase === 'ringing') {
         if (k === 'v') { e.preventDefault(); answerCall(); return true; }
-        if (k === 'x') { e.preventDefault(); ignoreCall(true); return true; }
+        if (k === 'x' && !st.mandatory) { e.preventDefault(); ignoreCall(true); return true; }
         return false;
       }
       if (st.phase === 'convo') {
         if (k === '1') { e.preventDefault(); pickOption(0); return true; }
         if (k === '2') { e.preventDefault(); pickOption(1); return true; }
-        if (k === 'escape') { e.preventDefault(); closeConversation(true); return true; }
+        if (k === 'escape') { e.preventDefault(); if (!st.mandatory) closeConversation(true); return true; }
         return false;
       }
       if (st.phase === 'reply') {

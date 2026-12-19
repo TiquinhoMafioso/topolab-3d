@@ -177,6 +177,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (scenTitleEl) scenTitleEl.textContent = `Prática de Campo | ${st.scenario.title}`;
     scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
     renderPrompts();
+    walkie?.triggerMissionBriefing(st.scenario.id);
     showToast(st.scenario.validStationZone
       ? `${st.scenario.title}: Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas.`
       : `Cenário: ${st.scenario.title} — caminhe com WASD e pressione [E] para instalar o tripé.`);
@@ -367,8 +368,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       st.active = true;
       practiceShell.scrollTop = 0;
       scene.setActive(true);
-      startNewScenario(kind);
       walkie?.setActive(true);
+      startNewScenario(kind);
     },
     pause() {
       st.active = false;

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `c5876fa` — Backup antes de adicionar Desafios de Lei dos Senos e Cossenos na Fase 02)
+> Última atualização: 19/12/2026 (Último commit Git: `e4adbfd` — Backup antes da chamada obrigatória de briefing no Walkie-Talkie)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -33,7 +33,7 @@ Terreno interativo/
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
-│   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
+│   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
@@ -61,7 +61,7 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (397 linhas)
+    │   ├── practiceApp.js        (398 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePauseMenu.js  (261 linhas)
@@ -87,8 +87,9 @@ Terreno interativo/
     │   ├── trigOverlay.js        (250 linhas)
     │   ├── trigReviewApp.js      (302 linhas)
     │   ├── trigReviewData.js     (182 linhas)
+    │   ├── walkieBriefings.js    (144 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
-    │   └── walkieTalkie.js       (371 linhas)
+    │   └── walkieTalkie.js       (392 linhas)
     ├── field3d/
     │   └── treeGenerator.js      (315 linhas)
     ├── fase2/
@@ -163,9 +164,10 @@ Terreno interativo/
 - `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` (paleta verde-ardósia TopoLab) com botão Continuar, toggle opcional de Pointer Lock (*Modo Câmera Livre*), Tela Cheia (`Fullscreen` + ícone `⛶` na Top Bar), slider de Sensibilidade da Câmera (`0.5×–2.0×`, salvo em `localStorage`), resumo de controles e `bindSceneCameraInput` (bloqueio de `contextmenu` + arraste com botão esquerdo/direito).
 - `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D, trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
-- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e integração mínima com o Walkie-Talkie).
+- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e gatilho de briefing obrigatório ao carregar/trocar mapa).
+- `js/fase1/walkieBriefings.js`: Banco de chamadas obrigatórias de Briefing de Missão (`pickMissionBriefing(terrainId)`) com 3 remetentes do escritório (Chefe, Cliente e Estagiário) e orientações sob medida para cada ilha (`flat`, `mid`, `below`, `above`).
 - `js/fase1/walkieDialogues.js`: Banco de diálogos bem-humorados de escritório real de topografia & arquitetura (chefe, arquiteta, clientes, estagiários, vizinhos intrometidos e família — 12 chamadas normais + 4 bravas/insistentes) com timbres vocais individuais e sorteio *shuffle bag* sem repetição.
-- `js/fase1/walkieTalkie.js`: Controlador e interface do Walkie-Talkie em campo (temporizador inteligente `55–85 s` que adia durante nivelamento/digitação, notificação `[V]`/`[X]` com expiração em `10 s`, chamadas insistentes após `2+` ignoradas, janela typewriter com respostas `[1]`/`[2]`/`[Esc]` e botão de Modo Silencioso Permanente).
+- `js/fase1/walkieTalkie.js`: Controlador e interface do Walkie-Talkie em campo: chamada obrigatória de briefing (`triggerMissionBriefing`, atraso de 5 s, ignora modo silencioso visualmente, sem botão `[X]`, sem expiração, limite de 2 toques curtos, bloqueio de `Esc` até escolher `[1]`/`[2]`) + temporizador inteligente (`55–85 s`) reiniciado após o briefing, chamadas insistentes após `2+` ignoradas e voz estilo *Animal Crossing*.
 - `js/fase1/theodoliteApp.js`: Controlador enxuto do TopoLab 3D em `fase1-teodolito.html` no estilo caderno + croqui: recebe `D`, `Z₁` e `Z₂` (ou `hᵢ`) na caderneta lateral, identifica automaticamente a situação topográfica (6 casos, incluindo `Z₁ = 90°` e `Z₂ = 90°`), renderiza o croqui ao vivo com `H` resolvido e exibe o passo a passo via `buildSolutionSteps`.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).

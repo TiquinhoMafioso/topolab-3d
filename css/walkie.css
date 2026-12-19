@@ -361,3 +361,32 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.28; }
 }
+
+/* Destaque dourado/âmbar para Briefing Obrigatório da Missão */
+.wk-ring-card.walkie-briefing {
+  border-color: #f59e0b;
+  box-shadow: 0 12px 30px rgba(245, 158, 11, 0.28), 0 0 0 2px rgba(251, 191, 36, 0.24);
+  animation: wk-slide-in 0.22s ease-out, wk-vibrate 1.9s ease-in-out infinite 0.3s, wk-pulse-briefing 1.6s ease-in-out infinite;
+}
+.wk-ring-card.walkie-briefing .wk-ring-head { color: #fcd34d; }
+.wk-ring-card.walkie-briefing #wk-ring-title {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.wk-ring-card.walkie-briefing .wk-led,
+.wk-convo-card.walkie-briefing .wk-led {
+  background: #f59e0b;
+  box-shadow: 0 0 9px #f59e0b;
+}
+.wk-ring-card.walkie-briefing #wk-btn-silence { display: none !important; }
+.wk-convo-card.walkie-briefing {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(245, 158, 11, 0.28);
+}
+@keyframes wk-pulse-briefing {
+  0%, 100% { border-color: #f59e0b; box-shadow: 0 12px 26px rgba(245, 158, 11, 0.22), 0 0 0 1px rgba(251, 191, 36, 0.24); }
+  50% { border-color: #fde68a; box-shadow: 0 12px 32px rgba(245, 158, 11, 0.44), 0 0 0 3px rgba(251, 191, 36, 0.34); }
+}

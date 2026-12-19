@@ -1,7 +1,16 @@
 /* ===== FASE 01 — CADERNO DE EXERCÍCIOS DIDÁTICOS (FOLHA ESPIRAL + CROQUI) ===== */
 
 :root {
-  --bg-desk: #162032;
+  --mat-bg: #2F4D47;
+  --mat-grid-minor: rgba(244, 241, 234, 0.05);
+  --mat-grid-major: rgba(244, 241, 234, 0.11);
+  --topbar-bg: #223834;
+  --topbar-border: rgba(244, 241, 234, 0.14);
+  --topbar-text: #F4F1EA;
+  --pill-bg: #1A2C29;
+  --pill-hover: #2C4742;
+  --pill-border: rgba(244, 241, 234, 0.18);
+
   --paper: #faf6ee;
   --ink: #1e293b;
   --ink-blue: #1d3a8a;
@@ -14,45 +23,55 @@
 
 html, body {
   min-height: 100%; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: radial-gradient(circle at 50% 0%, #24324a 0%, #0f172a 75%);
-  color: #f1f5f9; -webkit-font-smoothing: antialiased;
+  background-color: var(--mat-bg);
+  background-image:
+    radial-gradient(ellipse at 50% 40%, transparent 42%, rgba(15, 28, 25, 0.25) 100%),
+    linear-gradient(to right, var(--mat-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--mat-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-grid-minor) 1px, transparent 1px);
+  background-size: 100% 100%, 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-attachment: fixed;
+  color: var(--topbar-text); -webkit-font-smoothing: antialiased;
 }
 
-/* Top Bar limpa */
+/* Top Bar Base de Corte */
 .ex-topbar {
   position: sticky; top: 0; z-index: 25;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   min-height: 54px; padding: 7px 18px;
-  background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
-  border-bottom: 1px solid #263449;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--topbar-border);
+  box-shadow: 0 4px 16px rgba(10, 22, 20, 0.22);
 }
 .ex-top-left { display: flex; align-items: center; gap: 10px; }
 .ex-back-link {
   display: inline-flex; align-items: center; height: 31px; padding: 0 11px;
-  border-radius: 7px; border: 1px solid #334155; background: #1e293b;
-  color: #cbd5e1; text-decoration: none; font-size: 11.5px; font-weight: 600;
+  border-radius: 7px; border: 1px solid var(--pill-border); background: var(--pill-bg);
+  color: var(--topbar-text); text-decoration: none; font-size: 11.5px; font-weight: 600;
   transition: all 0.14s ease;
 }
-.ex-back-link:hover { border-color: #fbbf24; color: #fbbf24; }
+.ex-back-link:hover { background: var(--pill-hover); border-color: rgba(244, 241, 234, 0.36); color: #ffffff; }
 .ex-badge {
   font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 5px;
-  background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.38);
+  background: rgba(251, 191, 36, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.42);
 }
-.ex-topbar h1 { font-size: 14px; font-weight: 700; color: #f8fafc; }
+.ex-topbar h1 { font-size: 14px; font-weight: 700; color: var(--topbar-text); }
 
 /* Painel de Sequência (Streak) e Pontuação */
 .ex-score-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ex-stat-pill {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px;
-  background: #1e293b; border: 1px solid #334155; font-size: 11.5px; font-weight: 700;
-  font-variant-numeric: tabular-nums; color: #e2e8f0;
+  background: var(--pill-bg); border: 1px solid var(--pill-border); font-size: 11.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--topbar-text);
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
-.ex-stat-pill.is-streak { border-color: rgba(251, 146, 60, 0.5); color: #fdba74; }
-.ex-stat-pill.is-score { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+.ex-stat-pill.is-streak { border-color: rgba(251, 146, 60, 0.48); color: #fdba74; }
+.ex-stat-pill.is-score { border-color: rgba(110, 231, 183, 0.42); color: #86efac; }
 .ex-stat-pill.is-practice { text-decoration: none; transition: all 0.15s ease; }
-.ex-stat-pill.is-practice.is-locked { color: #94a3b8; border-style: dashed; cursor: default; }
+.ex-stat-pill.is-practice.is-locked { color: rgba(244, 241, 234, 0.65); border-style: dashed; cursor: default; }
 .ex-stat-pill.is-practice:not(.is-locked) {
-  background: #047857; border-color: #34d399; color: #ffffff; cursor: pointer;
+  background: #047857; border-color: #6ee7b7; color: #ffffff; cursor: pointer;
 }
 .ex-stat-pill.is-practice:not(.is-locked):hover { background: #059669; }
 
@@ -76,7 +95,7 @@ html, body {
   box-shadow:
     -4px 5px 0 #e6ddc9,
     -8px 10px 0 #d5cab2,
-    0 22px 54px rgba(2, 6, 23, 0.56);
+    0 14px 32px rgba(10, 22, 20, 0.35);
   overflow: hidden;
 }
 

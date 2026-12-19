@@ -42,9 +42,9 @@
   color: #1d4ed8;
 }
 .dr-filter-pill.active {
-  background: #1e293b;
-  border-color: #1e293b;
-  color: #fef08a;
+  background: var(--topbar-bg);
+  border-color: var(--topbar-bg);
+  color: var(--topbar-text);
 }
 
 /* ---- Palco SVG do exercício ---- */
@@ -73,7 +73,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(15, 28, 25, 0.62);
   backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
@@ -99,8 +99,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--topbar-bg);
+  color: var(--topbar-text);
+  border-bottom: 1px solid var(--topbar-border);
 }
 .dr-help-head h3 {
   font-size: 14px;
@@ -110,14 +111,14 @@
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #e2e8f0;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  color: var(--topbar-text);
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
 }
-.dr-help-close:hover { background: #334155; }
+.dr-help-close:hover { background: var(--pill-hover); }
 
 .dr-help-tabs {
   display: flex;

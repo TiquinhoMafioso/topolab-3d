@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `fa823ca` — Backup antes do Treino de Revisão da Fase 02 - Planimetria)
+> Última atualização: 19/12/2026 (Último commit Git: `ce6415e` — Backup antes do tema Base de Corte nos cadernos)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -24,7 +24,7 @@ Terreno interativo/
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
 │   ├── exDeskTools.css           (228 linhas — calculadora científica LCD e bloco de notas lateral da Fase 01)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
-│   ├── fase1Exercises.css        (243 linhas — folha de caderno espiral pautado e croqui da Fase 01)
+│   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
@@ -32,7 +32,7 @@ Terreno interativo/
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
-│   ├── trigReview.css            (193 linhas — Treino Rápido de Trigonometria, filtros de tema e Modal de Ajuda 5 abas)
+│   ├── trigReview.css            (194 linhas — Treino Rápido, filtros de tema e Modal de Ajuda com acabamento Base de Corte)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
     ├── authUi.js                 (339 linhas)

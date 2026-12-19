@@ -9,6 +9,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_2L5eAsPlqRLcqi55vG71Yg_zx0xUpCy';
 
 const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
 const UNLOCK_KEY = 'topolab_unlocked_level_v1';
+const ADM_SESSION_KEY = 'topolab_adm_session_v1';
 
 let clientInstance = null;
 let cachedProfile = null;
@@ -39,7 +40,17 @@ function toInternalEmail(username) {
 
 function emitAuthChange(profile) {
   cachedProfile = profile || null;
+  try {
+    if (cachedProfile?.is_admin) sessionStorage.setItem(ADM_SESSION_KEY, '1');
+    else sessionStorage.removeItem(ADM_SESSION_KEY);
+  } catch { /* modo privado */ }
   window.dispatchEvent(new CustomEvent('topolab:auth-change', { detail: cachedProfile }));
+}
+
+export function isAdminProfile(profile = cachedProfile) { return Boolean(profile?.is_admin); }
+export function isAdminSession() {
+  if (cachedProfile) return Boolean(cachedProfile.is_admin);
+  try { return sessionStorage.getItem(ADM_SESSION_KEY) === '1'; } catch { return false; }
 }
 
 export function getCachedProfile() {
@@ -211,6 +222,7 @@ export async function getCurrentProfile() {
     }
 
     let profile = await ensureProfileRow(sb, user);
+    if (profile.is_admin) { emitAuthChange(profile); return profile; }
     const localLvl = readLocalUnlockedLevel();
     const cloudLvl = Number(profile.unlocked_level) || 0;
     const mergedLvl = Math.max(localLvl, cloudLvl);
@@ -235,6 +247,7 @@ export async function getCurrentProfile() {
 }
 
 export async function syncLocalUnlockToCloud(unlockedLevel = 1) {
+  if (isAdminSession()) return;
   const merged = applyUnlockedLevelLocally(unlockedLevel);
   const sb = getClient();
   if (!sb) return;
@@ -256,6 +269,7 @@ export async function syncLocalUnlockToCloud(unlockedLevel = 1) {
 }
 
 export async function saveProgressAndScore({ unlockedLevel = 1, errorMeters = null } = {}) {
+  if (isAdminSession()) return { ok: true, skippedAdmin: true };
   const mergedLocal = applyUnlockedLevelLocally(unlockedLevel);
   const sb = getClient();
   if (!sb) return { ok: false, guest: true };
@@ -266,6 +280,7 @@ export async function saveProgressAndScore({ unlockedLevel = 1, errorMeters = nu
     if (!user) return { ok: false, guest: true };
 
     const cur = await ensureProfileRow(sb, user);
+    if (cur.is_admin) return { ok: true, skippedAdmin: true, profile: cur };
     const prevCount = Number(cur.completed_count) || 0;
     const prevScore = Number(cur.score) || 0;
     const prevBest = cur.best_error_cm === null || cur.best_error_cm === undefined ? null : Number(cur.best_error_cm);
@@ -301,15 +316,9 @@ export async function saveProgressAndScore({ unlockedLevel = 1, errorMeters = nu
 }
 
 export async function logResearchAttempt({
-  scenario,
-  attemptNumber,
-  targetH,
-  submittedH,
-  errorM,
-  isApproved,
-  errorDiagnosis,
-  timeSpentSec,
+  scenario, attemptNumber, targetH, submittedH, errorM, isApproved, errorDiagnosis, timeSpentSec,
 } = {}) {
+  if (isAdminSession()) return { ok: true, skippedAdmin: true };
   const sb = getClient();
   if (!sb) return { ok: false };
   try {
@@ -338,15 +347,30 @@ export async function fetchLeaderboard(limit = 20) {
   if (!sb) return { ok: false, rows: [], error: 'Sem conexão com o servidor.' };
   try {
     const { data, error } = await sb
-      .from('profiles')
-      .select('id, username, display_name, completed_count, best_error_cm, avg_error_cm, score')
+      .from('profiles').select('*')
       .order('score', { ascending: false })
       .order('best_error_cm', { ascending: true, nullsFirst: false })
-      .limit(limit);
-
+      .limit(limit + 15);
     if (error) return { ok: false, rows: [], error: friendlyError(error) };
-    return { ok: true, rows: Array.isArray(data) ? data : [] };
-  } catch (err) {
-    return { ok: false, rows: [], error: friendlyError(err) };
-  }
+    const rows = (Array.isArray(data) ? data : []).filter((r) => !r.is_admin).slice(0, limit);
+    return { ok: true, rows };
+  } catch (err) { return { ok: false, rows: [], error: friendlyError(err) }; }
+}
+
+export async function fetchAllResearchData() {
+  const sb = getClient();
+  if (!sb) return { ok: false, profiles: [], attempts: [], error: 'SDK do Supabase indisponível.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || !profile.is_admin) {
+      return { ok: false, profiles: [], attempts: [], error: 'Acesso restrito ao pesquisador/professor (ADM).' };
+    }
+    const [profRes, attRes] = await Promise.all([
+      sb.from('profiles').select('*').order('display_name', { ascending: true }),
+      sb.from('student_attempts').select('*').order('created_at', { ascending: true }),
+    ]);
+    if (profRes.error) return { ok: false, profiles: [], attempts: [], error: friendlyError(profRes.error) };
+    if (attRes.error) return { ok: false, profiles: [], attempts: [], error: friendlyError(attRes.error) };
+    return { ok: true, profiles: profRes.data || [], attempts: attRes.data || [] };
+  } catch (err) { return { ok: false, profiles: [], attempts: [], error: friendlyError(err) }; }
 }

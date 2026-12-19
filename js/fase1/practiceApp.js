@@ -4,7 +4,7 @@ import { PracticeNotebook } from './practiceNotebook.js';
 import { createWalkieTalkie } from './walkieTalkie.js';
 import { createPracticeScenario } from './practiceTerrains.js';
 import { BIOME_IDS } from './islandBiomes.js';
-import { getPhase1SolvedCount } from '../hub.js';
+import { isPracticeUnlocked } from '../hub.js';
 import { initAuthUi, isAuthModalOpen } from '../authUi.js';
 import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
 
@@ -378,8 +378,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
 // Auto-inicialização direta em `fase1-pratica.html` (desvinculada do escritório)
 if (document.getElementById('pr-standalone-root')) {
   (async () => {
-    if (getPhase1SolvedCount() < 10) await getCurrentProfile();
-    if (getPhase1SolvedCount() < 10) {
+    if (!isPracticeUnlocked()) await getCurrentProfile();
+    if (!isPracticeUnlocked()) {
       window.location.replace('fase1-exercicios.html');
     } else {
       const app = createPracticeApp({ standalonePractice: true });

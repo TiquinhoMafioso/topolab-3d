@@ -5,7 +5,7 @@ import { buildHighlightedStepsHtml } from './sketchHighlights.js';
 import { createSketchDoodleLoop } from './sketchDoodles.js';
 import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
-import { getCurrentProfile, syncLocalUnlockToCloud } from '../supabaseClient.js';
+import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession } from '../supabaseClient.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -68,14 +68,15 @@ let usedStepHelp = false;
 const PRACTICE_UNLOCK_TARGET = 10;
 
 function renderStats(popStreak = false) {
+  const isAdm = isAdminSession();
   const solved = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved || 0);
-  const unlocked = (stats.solved || 0) >= PRACTICE_UNLOCK_TARGET;
+  const unlocked = isAdm || (stats.solved || 0) >= PRACTICE_UNLOCK_TARGET;
   if (ui.statPractice) {
     ui.statPractice.classList.toggle('is-locked', !unlocked);
     ui.statPractice.setAttribute('aria-disabled', String(!unlocked));
     if (unlocked) {
       ui.statPractice.href = 'fase1-pratica.html';
-      ui.statPractice.textContent = '🧭 Começar Prática →';
+      ui.statPractice.textContent = isAdm ? '🛡️ Prática 3D (ADM) →' : '🧭 Começar Prática →';
       ui.statPractice.title = 'Desbloqueado! Ir para a Prática de Campo ao vivo';
     } else {
       ui.statPractice.removeAttribute('href');
@@ -268,7 +269,8 @@ ro.observe(ui.canvas.parentElement);
 renderStats(false);
 getCurrentProfile().then(() => {
   const synced = loadStats();
-  if (synced.solved > stats.solved) { stats.solved = synced.solved; renderStats(false); }
+  if (synced.solved > stats.solved) stats.solved = synced.solved;
+  renderStats(false);
 });
 initDeskTools({
   onSendToAnswer: (valStr) => {

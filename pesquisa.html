@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Pesquisa &amp; Professor — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%230f172a'/%3E%3Cpath d='M6 20 L11 13 L16 16 L22 8' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/research.css" />
+</head>
+<body>
+  <!-- ESTADO DE VERIFICAÇÃO / BLOQUEIO DE ACESSO -->
+  <section class="res-gate" id="res-gate">
+    <div class="res-gate-card">
+      <div class="res-gate-icon" id="res-gate-icon">🔒</div>
+      <h1 id="res-gate-title">Verificando permissões...</h1>
+      <p id="res-gate-desc">Aguarde enquanto conferimos sua conta de pesquisador/professor.</p>
+      <div class="res-gate-actions" id="res-gate-actions" hidden>
+        <a href="index.html" class="res-btn res-btn-primary">← Voltar ao Menu Principal</a>
+        <button type="button" class="res-btn res-btn-ghost" id="btn-gate-login">Entrar como ADM</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD ACADÊMICO (EXIBIDO APENAS PARA is_admin === true) -->
+  <div class="res-shell" id="res-dashboard" hidden>
+    <header class="res-topbar">
+      <div class="res-top-left">
+        <a href="index.html" class="res-back-link">← Menu Principal</a>
+        <div class="res-title-wrap">
+          <span class="res-kicker">PESQUISA ACADÊMICA · ADM</span>
+          <h1>Painel do Professor — Evolução e Diagnósticos</h1>
+        </div>
+      </div>
+      <div class="res-top-right">
+        <span class="res-updated" id="res-last-sync"></span>
+        <div id="res-auth-slot"></div>
+      </div>
+    </header>
+
+    <main class="res-main">
+      <!-- BARRA DE FILTROS E EXPORTAÇÃO -->
+      <section class="res-toolbar" aria-label="Filtros e exportação">
+        <div class="res-filters">
+          <label class="res-field">
+            <span>Aluno</span>
+            <select id="res-filter-student">
+              <option value="all">Todos os alunos</option>
+            </select>
+          </label>
+          <label class="res-field">
+            <span>Cenário</span>
+            <select id="res-filter-scenario">
+              <option value="all">Todos os cenários</option>
+            </select>
+          </label>
+          <button type="button" class="res-btn res-btn-secondary" id="btn-res-refresh">↻ Atualizar Dados</button>
+        </div>
+
+        <div class="res-export-box">
+          <label class="res-check">
+            <input type="checkbox" id="chk-res-anon" />
+            <span>Anonimizar alunos (Aluno_01, Aluno_02...)</span>
+          </label>
+          <button type="button" class="res-btn res-btn-primary" id="btn-res-csv">⬇ Exportar CSV</button>
+        </div>
+      </section>
+
+      <div class="res-alert" id="res-alert" hidden></div>
+
+      <!-- 4 CARDS DE KPIS DA TURMA -->
+      <section class="res-kpi-grid" aria-label="Indicadores da turma">
+        <article class="res-kpi-card">
+          <span class="kpi-label">Alunos Participantes</span>
+          <strong class="kpi-value" id="kpi-students">0</strong>
+          <span class="kpi-sub" id="kpi-students-sub">Com registros no filtro atual</span>
+        </article>
+        <article class="res-kpi-card">
+          <span class="kpi-label">Total de Tentativas</span>
+          <strong class="kpi-value" id="kpi-attempts">0</strong>
+          <span class="kpi-sub" id="kpi-attempts-sub">Entregas de relatório (erros e acertos)</span>
+        </article>
+        <article class="res-kpi-card is-emerald">
+          <span class="kpi-label">Taxa de Aprovação</span>
+          <strong class="kpi-value" id="kpi-approval">0%</strong>
+          <span class="kpi-sub" id="kpi-approval-sub">Dentro da tolerância (±35 cm)</span>
+        </article>
+        <article class="res-kpi-card is-amber">
+          <span class="kpi-label">Erro Médio Geral</span>
+          <strong class="kpi-value" id="kpi-avg-err">—</strong>
+          <span class="kpi-sub" id="kpi-avg-err-sub">Desvio absoluto médio em cm</span>
+        </article>
+      </section>
+
+      <!-- 2 GRÁFICOS (CHART.JS) -->
+      <section class="res-charts-grid" aria-label="Gráficos de análise">
+        <article class="res-card">
+          <div class="res-card-head">
+            <div>
+              <h2>1 | Evolução da Precisão</h2>
+              <p id="chart-precision-sub">Erro médio da turma (cm) por tentativa sequencial</p>
+            </div>
+          </div>
+          <div class="res-chart-wrap">
+            <canvas id="chart-precision"></canvas>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <div class="res-card-head">
+            <div>
+              <h2>2 | Principais Causas de Erro</h2>
+              <p>Distribuição de diagnósticos conceituais (excluindo aprovados)</p>
+            </div>
+          </div>
+          <div class="res-chart-wrap">
+            <canvas id="chart-causes"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- TABELA DETALHADA DE TENTATIVAS -->
+      <section class="res-card res-table-card" aria-label="Tabela detalhada de tentativas">
+        <div class="res-card-head">
+          <div>
+            <h2>3 | Registro Detalhado de Tentativas</h2>
+            <p id="res-table-count">0 registros exibidos</p>
+          </div>
+        </div>
+        <div class="res-table-scroll">
+          <table class="res-table">
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Aluno</th>
+                <th>Cenário</th>
+                <th class="is-num">Tentativa nº</th>
+                <th class="is-num">Erro (cm)</th>
+                <th class="is-num">Tempo (s)</th>
+                <th>Diagnóstico</th>
+              </tr>
+            </thead>
+            <tbody id="res-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module" src="js/researchDashboard.js"></script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import {
   onAuthChange,
   fetchLeaderboard,
   normalizeUsername,
+  isAdminProfile,
 } from './supabaseClient.js';
 
 /**
@@ -192,21 +193,26 @@ function renderAccountPane() {
   const completed = Number(profile.completed_count) || 0;
   const score = Number(profile.score) || 0;
 
+  const isAdm = isAdminProfile(profile);
+  const statsHtml = isAdm
+    ? `<div class="auth-adm-banner"><strong>🛡️ Modo Administrador (ADM) ativo</strong><br/>Tudo desbloqueado para demonstração e testes (Prática 3D, Exercícios e Escritório). Sua conta fica oculta do Ranking da Turma e seus testes não são registrados na base de pesquisa.</div>`
+    : `<div class="auth-stats-grid">
+        <div class="auth-stat-box"><span>Concluídos</span><strong>${completed}</strong></div>
+        <div class="auth-stat-box"><span>Melhor Precisão</span><strong>${bestTxt}</strong></div>
+        <div class="auth-stat-box"><span>Pontuação</span><strong>${score}</strong></div>
+      </div>
+      <div class="auth-notice">
+        Seu desbloqueio da Prática de Campo e pontuação ficam salvos automaticamente no seu perfil para acesso em qualquer computador.
+      </div>`;
+
   modalEls.loggedInView.innerHTML = `
     <div class="auth-prof-head">
       <div>
-        <div class="auth-prof-name">👤 ${esc(profile.display_name || profile.username)}</div>
-        <div class="auth-prof-user">@${esc(normalizeUsername(profile.username))} · Progresso sincronizado na nuvem</div>
+        <div class="auth-prof-name">${isAdm ? '<span class="auth-adm-pill">ADM</span> ' : '👤 '}${esc(profile.display_name || profile.username)}</div>
+        <div class="auth-prof-user">@${esc(normalizeUsername(profile.username))} · ${isAdm ? 'Acesso total liberado' : 'Progresso sincronizado na nuvem'}</div>
       </div>
     </div>
-    <div class="auth-stats-grid">
-      <div class="auth-stat-box"><span>Concluídos</span><strong>${completed}</strong></div>
-      <div class="auth-stat-box"><span>Melhor Precisão</span><strong>${bestTxt}</strong></div>
-      <div class="auth-stat-box"><span>Pontuação</span><strong>${score}</strong></div>
-    </div>
-    <div class="auth-notice">
-      Seu desbloqueio da Prática de Campo e pontuação ficam salvos automaticamente no seu perfil para acesso em qualquer computador.
-    </div>
+    ${statsHtml}
     <button type="button" class="auth-logout-btn" id="auth-btn-logout">Sair da Conta</button>
   `;
   modalEls.loggedInView.querySelector('#auth-btn-logout')?.addEventListener('click', async () => {
@@ -242,7 +248,10 @@ async function loadLeaderboardView() {
     `;
   }).join('');
 
-  modalEls.lbContent.innerHTML = `
+  const admNote = isAdminProfile()
+    ? '<div class="auth-adm-banner" style="margin-bottom:10px">🛡️ Sua conta <strong>ADM</strong> está oculta automaticamente deste ranking.</div>'
+    : '';
+  modalEls.lbContent.innerHTML = `${admNote}
     <table class="auth-lb-table">
       <thead>
         <tr>
@@ -303,7 +312,8 @@ export function initAuthUi({ mountEl, theme = 'light', onProfileSync = null } = 
       return;
     }
     const shortName = String(profile.display_name || profile.username || 'Aluno').trim().slice(0, 18);
-    btn.innerHTML = `<span>👤 ${esc(shortName)}</span><span class="auth-badge-sep">|</span><span class="auth-badge-rank" data-open-rank="1">🏆 Ranking</span>`;
+    const prefix = isAdminProfile(profile) ? '<span class="auth-adm-pill">ADM</span>' : '<span>👤</span>';
+    btn.innerHTML = `${prefix}<span>${esc(shortName)}</span><span class="auth-badge-sep">|</span><span class="auth-badge-rank" data-open-rank="1">🏆 Ranking</span>`;
     btn.title = 'Abrir Perfil ou Ranking da Turma';
   }
 

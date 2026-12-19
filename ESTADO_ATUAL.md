@@ -1,22 +1,23 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `e169ce7` — Backup antes da integração Supabase - Perfil, Ranking e Pesquisa)
+> Última atualização: 19/12/2026 (Último commit Git: `be9bcac` — Backup antes do Painel de Pesquisa/Professor)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (221 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + Perfil/Ranking Supabase)
+├── index.html                    (224 linhas — Menu Principal: TopoLab 3D + Escritório + Perfil/Ranking + botão ADM Pesquisa)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (164 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + sync nuvem)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
+├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
-│   ├── auth.css                  (345 linhas — badge Perfil/Ranking na Top Bar e modal de login/cadastro/ranking)
+│   ├── auth.css                  (386 linhas — badge Perfil/Ranking/ADM, botão Pesquisa e modal de login/cadastro/ranking)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
 │   ├── exDeskTools.css           (228 linhas — calculadora científica LCD e bloco de notas lateral da Fase 01)
@@ -28,13 +29,15 @@ Terreno interativo/
 │   ├── hub.css                   (215 linhas — 2 portais principais + trilha recolhível + botão de desbloqueio Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
+│   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
-    ├── authUi.js                 (329 linhas)
+    ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (189 linhas)
-    ├── supabaseClient.js         (352 linhas)
+    ├── hub.js                    (209 linhas)
+    ├── researchDashboard.js      (351 linhas)
+    ├── supabaseClient.js         (376 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -45,7 +48,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (274 linhas)
-    │   ├── exercisesApp.js       (285 linhas)
+    │   ├── exercisesApp.js       (287 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (381 linhas)
@@ -93,7 +96,8 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
-- `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), sincronização bidirecional de `unlocked_level` com `localStorage`, atualização de estatísticas/pontuação em `profiles`, busca do Ranking da Turma (`fetchLeaderboard`) e registro silencioso de tentativas para pesquisa (`logResearchAttempt` em `student_attempts`).
+- `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, atualização de `profiles`, `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
+- `js/researchDashboard.js`: Controlador do Painel de Pesquisa (`pesquisa.html`) com guarda `is_admin`, 4 KPIs da turma, filtros por aluno/cenário, 2 gráficos Chart.js (Evolução da Precisão e Principais Causas de Erro), tabela detalhada e exportação CSV UTF-8 com anonimização determinística (`Aluno_01`, `Aluno_02`...).
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).

@@ -1,5 +1,6 @@
 import { getCompany, getRankInfo } from './company.js';
 import { initAuthUi } from './authUi.js';
+import { isAdminSession } from './supabaseClient.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -11,6 +12,10 @@ const STORAGE_KEY = 'topolab_progress_v1';
 const F1_EXERCISES_KEY = 'topolab_f1_exercises_v1';
 const PRACTICE_UNLOCK_TARGET = 10;
 const TOTAL_PHASES = 3;
+
+export function isPracticeUnlocked() {
+  return isAdminSession() || getPhase1SolvedCount() >= PRACTICE_UNLOCK_TARGET;
+}
 
 export function getPhase1SolvedCount() {
   try {
@@ -91,21 +96,36 @@ function renderPhase1PracticeUnlock() {
   const fill = document.getElementById('f1-practice-fill');
   if (!btn || !lbl) return;
 
+  const isAdm = isAdminSession();
+  const researchLink = document.getElementById('hub-research-link');
+  if (researchLink) researchLink.hidden = !isAdm;
+
   const solved = getPhase1SolvedCount();
-  const clamped = Math.min(PRACTICE_UNLOCK_TARGET, solved);
-  const unlocked = solved >= PRACTICE_UNLOCK_TARGET;
+  const clamped = isAdm ? PRACTICE_UNLOCK_TARGET : Math.min(PRACTICE_UNLOCK_TARGET, solved);
+  const unlocked = isAdm || solved >= PRACTICE_UNLOCK_TARGET;
 
   if (fill) fill.style.width = `${(clamped / PRACTICE_UNLOCK_TARGET) * 100}%`;
   btn.classList.toggle('is-locked', !unlocked);
   btn.setAttribute('aria-disabled', String(!unlocked));
   if (unlocked) {
     btn.href = 'fase1-pratica.html';
-    lbl.textContent = '🧭 Começar Prática de Campo →';
+    lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
     btn.title = 'Desbloqueado! Abrir medição ao vivo em 3ª pessoa';
   } else {
     btn.removeAttribute('href');
     lbl.textContent = `🔒 Começar Prática (${clamped}/${PRACTICE_UNLOCK_TARGET} exercícios)`;
     btn.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) na Fase 01 para desbloquear`;
+  }
+
+  const officeBtn = document.querySelector('.portal-office .cta-office');
+  if (officeBtn) {
+    officeBtn.disabled = !isAdm;
+    officeBtn.classList.toggle('is-disabled', !isAdm);
+    officeBtn.setAttribute('aria-disabled', String(!isAdm));
+    officeBtn.innerHTML = isAdm
+      ? '<span>🛡️ Abrir Escritório (Modo ADM) →</span>'
+      : '<span>🔧 Modo Carreira em Manutenção</span>';
+    officeBtn.onclick = isAdm ? () => { window.location.href = 'escritorio.html'; } : null;
   }
 }
 
@@ -172,7 +192,7 @@ function initHubPage() {
   const f1PracticeBtn = document.getElementById('btn-f1-practice');
   if (f1PracticeBtn) {
     f1PracticeBtn.addEventListener('click', (e) => {
-      if (getPhase1SolvedCount() < PRACTICE_UNLOCK_TARGET) e.preventDefault();
+      if (!isPracticeUnlocked()) e.preventDefault();
     });
   }
 

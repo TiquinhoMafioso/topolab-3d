@@ -284,3 +284,93 @@ body.is-practice-mode { overflow: hidden; height: 100vh; height: 100dvh; }
   .pr-level-grid { grid-template-columns: 1fr; justify-items: center; }
   .pr-controls-hint { max-width: calc(100vw - 28px); font-size: 10px; }
 }
+
+/* Botão discreto de Tela Cheia na Top Bar */
+.pr-top-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 28px; border-radius: 7px;
+  border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+  font-size: 14px; line-height: 1; cursor: pointer; transition: all 0.14s ease;
+}
+.pr-top-icon-btn:hover, .pr-top-icon-btn.is-active {
+  border-color: #34d399; background: #223834; color: #f4f1ea;
+}
+
+/* ===== MENU DE PAUSA (ESC) — PALETA VERDE-ARDÓSIA TOPOLAB ===== */
+.pm-backdrop {
+  position: absolute; inset: 0; z-index: 45;
+  background: rgba(12, 24, 22, 0.72); backdrop-filter: blur(6px);
+  display: grid; place-items: center; padding: 16px;
+}
+.pm-backdrop[hidden] { display: none !important; }
+
+.pm-card {
+  width: 100%; max-width: 450px;
+  background: #1a2c29; color: #f4f1ea;
+  border: 1px solid rgba(244, 241, 234, 0.18); border-radius: 14px;
+  box-shadow: 0 24px 54px rgba(5, 14, 12, 0.62); overflow: hidden;
+}
+.pm-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: #223834; border-bottom: 1px solid rgba(244, 241, 234, 0.14);
+}
+.pm-kicker { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; color: #6ee7b7; }
+.pm-head h2 { font-size: 16px; font-weight: 800; color: #f4f1ea; margin-top: 2px; }
+.pm-close {
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(244, 241, 234, 0.18);
+  background: #1a2c29; color: #f4f1ea; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.pm-close:hover { background: #2c4742; }
+
+.pm-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pm-primary-btn {
+  width: 100%; padding: 11px 14px; border-radius: 10px; border: none;
+  background: #059669; color: #ffffff; font-family: inherit;
+  font-size: 13.5px; font-weight: 800; cursor: pointer; transition: background 0.14s;
+}
+.pm-primary-btn:hover { background: #047857; }
+
+.pm-group {
+  display: flex; flex-direction: column; gap: 11px; padding: 12px 13px;
+  border-radius: 10px; background: rgba(15, 28, 25, 0.55);
+  border: 1px solid rgba(244, 241, 234, 0.12);
+}
+.pm-toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;
+}
+.pm-toggle-row strong { display: block; font-size: 12.5px; color: #f4f1ea; }
+.pm-toggle-row span { display: block; font-size: 11px; color: rgba(244, 241, 234, 0.65); margin-top: 2px; }
+.pm-switch { width: 18px; height: 18px; accent-color: #10b981; cursor: pointer; flex-shrink: 0; }
+
+.pm-slider-row { display: flex; flex-direction: column; gap: 5px; }
+.pm-slider-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #e2e8f0; }
+.pm-slider-head output { color: #6ee7b7; font-variant-numeric: tabular-nums; }
+.pm-slider-row input[type="range"] { width: 100%; accent-color: #10b981; cursor: pointer; }
+
+.pm-action-btn {
+  width: 100%; padding: 9px 12px; border-radius: 8px;
+  border: 1px solid rgba(244, 241, 234, 0.22); background: #223834;
+  color: #f4f1ea; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.pm-action-btn:hover { background: #2c4742; border-color: #6ee7b7; }
+
+.pm-controls-box {
+  padding: 10px 12px; border-radius: 9px;
+  background: rgba(15, 28, 25, 0.42); border: 1px dashed rgba(244, 241, 234, 0.16);
+}
+.pm-controls-box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 7px; }
+.pm-controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 11px; color: #e2e8f0; }
+.pm-controls-grid kbd, .pm-esc-hint kbd {
+  padding: 1px 5px; border-radius: 4px; background: #0f1c19;
+  border: 1px solid rgba(244, 241, 234, 0.2); font-size: 10px; font-family: ui-monospace, monospace; color: #fbbf24;
+}
+
+.pm-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 18px; background: #142320; border-top: 1px solid rgba(244, 241, 234, 0.12);
+}
+.pm-menu-link {
+  text-decoration: none; font-size: 12px; font-weight: 700; color: #fca5a5;
+}
+.pm-menu-link:hover { color: #fecaca; text-decoration: underline; }
+.pm-esc-hint { font-size: 11px; color: #94a3b8; }

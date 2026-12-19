@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `01f19c3` — Backup antes de restringir posicionamento do tripé ao platô superior)
+> Última atualização: 19/12/2026 (Último commit Git: `a0abde4` — Backup antes de melhorar câmera 3D, botão direito e menu ESC)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -9,7 +9,7 @@ Terreno interativo/
 ├── index.html                    (220 linhas — Menu Principal: fundo cartográfico real + controle ADM F2/F3 + Perfil/Ranking)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
+├── fase1-pratica.html            (248 linhas — Fase 01: Ilhas 3D Bad North + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
 ├── fase1-revisao.html            (174 linhas — Fase 01: Treino Rápido aleatório + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
@@ -26,7 +26,7 @@ Terreno interativo/
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
-│   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
+│   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (270 linhas — papel cartográfico #F3F2ED + máscara radial + controle ADM F2/F3)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
@@ -61,12 +61,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (396 linhas)
+    │   ├── practiceApp.js        (397 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
+    │   ├── practicePauseMenu.js  (261 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
-    │   ├── practiceScene.js      (392 linhas)
+    │   ├── practiceScene.js      (365 linhas)
     │   ├── practiceTerrains.js   (339 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
@@ -155,6 +156,7 @@ Terreno interativo/
 - `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior (excluindo degraus/térreo) e função `getGroundHeight(x, z)`.
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
+- `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` (paleta verde-ardósia TopoLab) com botão Continuar, toggle opcional de Pointer Lock (*Modo Câmera Livre*), Tela Cheia (`Fullscreen` + ícone `⛶` na Top Bar), slider de Sensibilidade da Câmera (`0.5×–2.0×`, salvo em `localStorage`), resumo de controles e `bindSceneCameraInput` (bloqueio de `contextmenu` + arraste com botão esquerdo/direito).
 - `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D, trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
 - `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e integração mínima com o Walkie-Talkie).

@@ -1,0 +1,261 @@
+/**
+ * PracticePauseMenu — Menu de Pausa no ESC, Tela Cheia (Fullscreen),
+ * Pointer Lock opcional ("Modo Câmera Livre") e Sensibilidade da Câmera
+ * para a cena 3D de Prática de Campo (`fase1-pratica.html`).
+ */
+
+const CAM_PREFS_KEY = 'topolab_cam_prefs_v1';
+
+function loadCamPrefs() {
+  try {
+    const raw = localStorage.getItem(CAM_PREFS_KEY);
+    if (!raw) return { sensitivity: 1.0, pointerLock: false };
+    const p = JSON.parse(raw);
+    const sens = Math.max(0.5, Math.min(2.0, Number(p.sensitivity) || 1.0));
+    return { sensitivity: Math.round(sens * 10) / 10, pointerLock: Boolean(p.pointerLock) };
+  } catch {
+    return { sensitivity: 1.0, pointerLock: false };
+  }
+}
+
+function saveCamPrefs(prefs) {
+  try { localStorage.setItem(CAM_PREFS_KEY, JSON.stringify(prefs)); } catch { /* silencioso */ }
+}
+
+export function createPracticePauseMenu({ container, topFullscreenBtn = null, scene, onOpenChange = null } = {}) {
+  if (!container) return null;
+
+  const prefs = loadCamPrefs();
+  let openState = false;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'pm-backdrop';
+  overlay.id = 'pr-pause-overlay';
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="pm-card" role="dialog" aria-modal="true" aria-label="Menu de Pausa">
+      <div class="pm-head">
+        <div>
+          <span class="pm-kicker">PRÁTICA DE CAMPO 3D</span>
+          <h2>⏸ Menu de Pausa</h2>
+        </div>
+        <button type="button" class="pm-close" id="pm-btn-close" aria-label="Continuar">×</button>
+      </div>
+
+      <div class="pm-body">
+        <button type="button" class="pm-primary-btn" id="pm-btn-resume">▶ Continuar</button>
+
+        <div class="pm-group">
+          <label class="pm-toggle-row" for="pm-chk-lock">
+            <div>
+              <strong>🎯 Modo Câmera Livre (Travar Mouse)</strong>
+              <span>Clique na cena para girar sem segurar botão · ESC libera o cursor</span>
+            </div>
+            <input type="checkbox" id="pm-chk-lock" class="pm-switch" />
+          </label>
+
+          <div class="pm-slider-row">
+            <div class="pm-slider-head">
+              <label for="pm-slider-sens">Sensibilidade da Câmera</label>
+              <output id="pm-val-sens">1.0×</output>
+            </div>
+            <input type="range" id="pm-slider-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </div>
+
+          <button type="button" class="pm-action-btn" id="pm-btn-fullscreen">⛶ Tela Cheia (Fullscreen)</button>
+        </div>
+
+        <div class="pm-controls-box">
+          <h3>Resumo dos Controles</h3>
+          <div class="pm-controls-grid">
+            <span><kbd>WASD</kbd> / <kbd>Setas</kbd> Andar</span>
+            <span><kbd>Espaço</kbd> Pular degraus</span>
+            <span><kbd>Esq</kbd> / <kbd>Dir</kbd> Girar câmera</span>
+            <span><kbd>Scroll</kbd> Zoom da câmera</span>
+            <span><kbd>E</kbd> Armar / Usar Teodolito</span>
+            <span><kbd>T</kbd> Puxar Trena · <kbd>R</kbd> Recolher</span>
+            <span><kbd>F</kbd> Anotar medição</span>
+            <span><kbd>C</kbd> Caderneta · <kbd>V</kbd>/<kbd>X</kbd> Rádio</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pm-foot">
+        <a href="index.html" class="pm-menu-link">← Voltar ao Menu Principal</a>
+        <span class="pm-esc-hint"><kbd>ESC</kbd> para voltar</span>
+      </div>
+    </div>
+  `;
+  container.appendChild(overlay);
+
+  const el = {
+    btnClose: overlay.querySelector('#pm-btn-close'),
+    btnResume: overlay.querySelector('#pm-btn-resume'),
+    chkLock: overlay.querySelector('#pm-chk-lock'),
+    sliderSens: overlay.querySelector('#pm-slider-sens'),
+    valSens: overlay.querySelector('#pm-val-sens'),
+    btnFull: overlay.querySelector('#pm-btn-fullscreen'),
+  };
+
+  function applyPrefsToScene() {
+    el.chkLock.checked = prefs.pointerLock;
+    el.sliderSens.value = prefs.sensitivity.toFixed(1);
+    el.valSens.textContent = `${prefs.sensitivity.toFixed(1)}×`;
+    scene?.setCameraPrefs?.({ sensitivity: prefs.sensitivity, pointerLock: prefs.pointerLock });
+  }
+
+  function syncFullscreenUi() {
+    const isFull = Boolean(document.fullscreenElement);
+    el.btnFull.textContent = isFull ? '⤢ Sair da Tela Cheia' : '⛶ Tela Cheia (Fullscreen)';
+    if (topFullscreenBtn) {
+      topFullscreenBtn.textContent = isFull ? '⤢' : '⛶';
+      topFullscreenBtn.title = isFull ? 'Sair da Tela Cheia' : 'Ativar Tela Cheia (Fullscreen)';
+      topFullscreenBtn.classList.toggle('is-active', isFull);
+    }
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch { /* navegador bloqueou ou não suporta */ }
+    syncFullscreenUi();
+  }
+
+  function open() {
+    if (openState) return;
+    openState = true;
+    scene?.releasePointerLock?.();
+    scene?.keys?.clear();
+    syncFullscreenUi();
+    overlay.hidden = false;
+    onOpenChange?.(true);
+  }
+
+  function close(tryLock = false) {
+    if (!openState) return;
+    openState = false;
+    overlay.hidden = true;
+    onOpenChange?.(false);
+    if (tryLock && prefs.pointerLock) scene?.requestPointerLock?.();
+  }
+
+  function toggle() {
+    if (openState) close(false);
+    else open();
+  }
+
+  el.btnClose.addEventListener('click', () => close(true));
+  el.btnResume.addEventListener('click', () => close(true));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+
+  el.chkLock.addEventListener('change', () => {
+    prefs.pointerLock = el.chkLock.checked;
+    saveCamPrefs(prefs);
+    applyPrefsToScene();
+    if (!prefs.pointerLock) scene?.releasePointerLock?.();
+  });
+
+  el.sliderSens.addEventListener('input', () => {
+    prefs.sensitivity = Math.round(Number(el.sliderSens.value) * 10) / 10;
+    saveCamPrefs(prefs);
+    applyPrefsToScene();
+  });
+
+  el.btnFull.addEventListener('click', toggleFullscreen);
+  if (topFullscreenBtn) topFullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFullscreenUi);
+
+  applyPrefsToScene();
+  syncFullscreenUi();
+
+  return {
+    open,
+    close,
+    toggle,
+    isOpen: () => openState,
+    getPrefs: () => ({ ...prefs }),
+  };
+}
+
+/**
+ * Conecta controles de câmera ao canvas 3D: bloqueia menu de contexto (botão direito),
+ * suporta arraste com botões esquerdo/direito, sensibilidade configurável e Pointer Lock opcional.
+ */
+export function bindSceneCameraInput(sc) {
+  const dom = sc.renderer.domElement;
+  dom.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const applyDelta = (dx, dy) => {
+    const s = sc.camSensitivity || 1.0;
+    if (sc.mode === 'walk') {
+      sc.camYaw -= dx * 0.0055 * s;
+      sc.camPitch = Math.max(-0.58, Math.min(1.05, sc.camPitch + dy * 0.0042 * s));
+    } else if (sc.mode === 'ocular') {
+      const sens = (0.085 * s) / sc.zoom;
+      sc.hzDeg = (sc.hzDeg - dx * sens + 360) % 360;
+      sc.zenithDeg = Math.max(5, Math.min(160, sc.zenithDeg - dy * sens));
+      sc._applyOcularCamera();
+      sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
+    }
+  };
+
+  dom.addEventListener('pointerdown', (e) => {
+    if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level') return;
+    if (sc.pointerLockEnabled && document.pointerLockElement !== dom && e.button === 0) {
+      sc.requestPointerLock();
+      return;
+    }
+    sc.dragState = { x: e.clientX, y: e.clientY, yaw: sc.camYaw, pitch: sc.camPitch, hz: sc.hzDeg, z: sc.zenithDeg };
+    dom.setPointerCapture(e.pointerId);
+    dom.style.cursor = 'grabbing';
+  });
+
+  dom.addEventListener('pointermove', (e) => {
+    if (!sc.active || !sc.dragState || document.pointerLockElement === dom) return;
+    const dx = (e.clientX - sc.dragState.x) * (sc.camSensitivity || 1.0);
+    const dy = (e.clientY - sc.dragState.y) * (sc.camSensitivity || 1.0);
+    if (sc.mode === 'walk') {
+      sc.camYaw = sc.dragState.yaw - dx * 0.006;
+      sc.camPitch = Math.max(-0.58, Math.min(1.05, sc.dragState.pitch + dy * 0.0045));
+    } else if (sc.mode === 'ocular') {
+      const sens = 0.085 / sc.zoom;
+      sc.hzDeg = (sc.dragState.hz - dx * sens + 360) % 360;
+      sc.zenithDeg = Math.max(5, Math.min(160, sc.dragState.z - dy * sens));
+      sc._applyOcularCamera();
+      sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!sc.active || document.pointerLockElement !== dom || sc.mode === 'level') return;
+    applyDelta(e.movementX || 0, e.movementY || 0);
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === dom;
+    if (sc._wasLocked && !locked) {
+      const suppressed = sc._suppressLockEsc;
+      sc._suppressLockEsc = false;
+      if (!suppressed && sc.active) sc.callbacks.onPointerLockEsc?.();
+    } else if (!locked) {
+      sc._suppressLockEsc = false;
+    }
+    sc._wasLocked = locked;
+  });
+
+  const stop = (e) => {
+    if (!sc.dragState) return;
+    sc.dragState = null;
+    dom.style.cursor = sc.mode === 'ocular' ? 'grab' : 'default';
+    if (dom.hasPointerCapture(e.pointerId)) dom.releasePointerCapture(e.pointerId);
+  };
+  dom.addEventListener('pointerup', stop);
+  dom.addEventListener('pointercancel', stop);
+
+  dom.addEventListener('wheel', (e) => {
+    if (!sc.active) return;
+    if (sc.mode === 'ocular') { e.preventDefault(); sc.setOcularZoom(sc.zoom + (e.deltaY < 0 ? 0.3 : -0.3)); }
+    else if (sc.mode === 'walk') { e.preventDefault(); sc.camDist = Math.max(5.0, Math.min(24.0, sc.camDist + (e.deltaY > 0 ? 1.1 : -1.1))); }
+  }, { passive: false });
+}

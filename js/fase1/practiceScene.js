@@ -3,6 +3,7 @@ import { buildBadNorthTarget } from './islandBiomes.js';
 import { buildPracticeTheodolite, buildPracticeMarkersAndTapes, resolveTripodPlacement, updatePlacementRing } from './practiceProps.js';
 import { createPracticeScenario, buildScenarioEnvironment } from './practiceTerrains.js';
 import { PracticePlayer } from './practicePlayer.js';
+import { bindSceneCameraInput } from './practicePauseMenu.js';
 
 /**
  * PracticeScene — Cena 3D em 3ª pessoa para a Prática de Campo da Fase 01 (estilo Bad North).
@@ -15,7 +16,8 @@ export class PracticeScene {
     this.callbacks = callbacks;
     Object.assign(this, {
       active: false, mode: 'walk', targetH: 24, station: null, hi: 1.5, tapeMode: 'none',
-      camYaw: -Math.PI / 2, camPitch: 0.34, camDist: 9.8, dragState: null,
+      camYaw: -Math.PI / 2, camPitch: 0.34, camDist: 9.8, camSensitivity: 1.0,
+      pointerLockEnabled: false, _suppressLockEsc: false, _wasLocked: false, dragState: null,
       hzDeg: 90, zenithDeg: 88, zoom: 1.5, maxZoom: 6, shiftDown: false, _lastNear: false,
     });
     this.camPos = new THREE.Vector3(-44, 5, 2);
@@ -36,7 +38,7 @@ export class PracticeScene {
     this.theo = buildPracticeTheodolite(this.scene);
     Object.assign(this, buildPracticeMarkersAndTapes(this.scene));
     this.player = new PracticePlayer(this.scene);
-    this._bindPointerEvents();
+    bindSceneCameraInput(this);
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.mountEl);
     this.resize();
@@ -277,51 +279,22 @@ export class PracticeScene {
     );
   }
 
-  _bindPointerEvents() {
-    const dom = this.renderer.domElement;
-    dom.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !this.active || this.mode === 'level') return;
-      this.dragState = { x: e.clientX, y: e.clientY, yaw: this.camYaw, pitch: this.camPitch, hz: this.hzDeg, z: this.zenithDeg };
-      dom.setPointerCapture(e.pointerId);
-      dom.style.cursor = 'grabbing';
-    });
+  setCameraPrefs({ sensitivity, pointerLock } = {}) {
+    if (Number.isFinite(sensitivity)) this.camSensitivity = Math.max(0.5, Math.min(2.0, sensitivity));
+    if (typeof pointerLock === 'boolean') this.pointerLockEnabled = pointerLock;
+  }
 
-    dom.addEventListener('pointermove', (e) => {
-      if (!this.active || !this.dragState) return;
-      const dx = e.clientX - this.dragState.x;
-      const dy = e.clientY - this.dragState.y;
-      if (this.mode === 'walk') {
-        this.camYaw = this.dragState.yaw - dx * 0.006;
-        // Permite olhar livremente PARA CIMA (-0.58) e para baixo (+1.05)
-        this.camPitch = Math.max(-0.58, Math.min(1.05, this.dragState.pitch + dy * 0.0045));
-      } else if (this.mode === 'ocular') {
-        const sens = 0.085 / this.zoom;
-        this.hzDeg = (this.dragState.hz - dx * sens + 360) % 360;
-        this.zenithDeg = Math.max(5, Math.min(160, this.dragState.z - dy * sens));
-        this._applyOcularCamera();
-        this.callbacks.onOcularChange(this.hzDeg, this.zenithDeg, this.zoom);
-      }
-    });
+  requestPointerLock() {
+    if (!this.pointerLockEnabled || !this.active || this.mode === 'level') return;
+    const dom = this.renderer?.domElement;
+    if (dom && document.pointerLockElement !== dom) dom.requestPointerLock?.();
+  }
 
-    const stop = (e) => {
-      if (!this.dragState) return;
-      this.dragState = null;
-      dom.style.cursor = this.mode === 'ocular' ? 'grab' : 'default';
-      if (dom.hasPointerCapture(e.pointerId)) dom.releasePointerCapture(e.pointerId);
-    };
-    dom.addEventListener('pointerup', stop);
-    dom.addEventListener('pointercancel', stop);
-
-    dom.addEventListener('wheel', (e) => {
-      if (!this.active) return;
-      if (this.mode === 'ocular') {
-        e.preventDefault();
-        this.setOcularZoom(this.zoom + (e.deltaY < 0 ? 0.3 : -0.3));
-      } else if (this.mode === 'walk') {
-        e.preventDefault();
-        this.camDist = Math.max(5.0, Math.min(24.0, this.camDist + (e.deltaY > 0 ? 1.1 : -1.1)));
-      }
-    }, { passive: false });
+  releasePointerLock() {
+    if (document.pointerLockElement) {
+      this._suppressLockEsc = true;
+      document.exitPointerLock?.();
+    }
   }
 
   _emitProximity(force = false) {

@@ -2,6 +2,7 @@ import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
 import { createWalkieTalkie } from './walkieTalkie.js';
+import { createPracticePauseMenu } from './practicePauseMenu.js';
 import { createPracticeScenario } from './practiceTerrains.js';
 import { BIOME_IDS } from './islandBiomes.js';
 import { isPracticeUnlocked } from '../hub.js';
@@ -65,12 +66,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3200);
   }
 
-  let scene = null;
-  let leveling = null;
-  let notebook = null;
+  let scene = null, leveling = null, notebook = null, pauseMenu = null;
   const walkie = createWalkieTalkie({
     container: practiceShell,
-    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || isAuthModalOpen() || isTypingInField(),
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
+    onAnswer: () => scene?.releasePointerLock(),
   });
   initAuthUi({ mountEl: $('pr-auth-slot'), theme: 'dark' });
 
@@ -89,7 +89,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       return;
     }
 
-    ui.controlsHint.textContent = 'WASD / Setas: Andar  |  Arrastar Mouse: Câmera  |  C: Caderneta';
+    ui.controlsHint.textContent = 'WASD: Andar | Arrastar Mouse (Esq/Dir): Câmera | C: Caderneta | ESC: Menu';
     ui.tapeMenu.hidden = !st.tapeMenuOpen;
     if (st.tapeMenuOpen) { ui.promptsBar.innerHTML = ''; return; }
 
@@ -120,6 +120,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       showToast('Tripé montado! Pressione [E] para nivelar o teodolito.');
       renderPrompts();
     } else if (act === 'level') {
+      scene.releasePointerLock();
       st.tapeMenuOpen = false;
       scene.setTapeMode('none');
       scene.setMode('level');
@@ -196,14 +197,15 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     },
     onOcularChange: (hzDeg, zenithDeg, zoom) => {
       st.liveOcular = { z: zenithDeg, hz: hzDeg };
-      ui.lcdZ.textContent = `${zenithDeg.toFixed(2)}°`;
-      ui.lcdZDms.textContent = formatDMS(zenithDeg);
-      ui.lcdHz.textContent = `${hzDeg.toFixed(1)}°`;
-      ui.lcdZoom.textContent = `ZOOM ${zoom.toFixed(1)}×`;
-      ui.sliderZoom.value = zoom.toFixed(1);
-      ui.valZoom.textContent = `${zoom.toFixed(1)}×`;
+      ui.lcdZ.textContent = `${zenithDeg.toFixed(2)}°`; ui.lcdZDms.textContent = formatDMS(zenithDeg);
+      ui.lcdHz.textContent = `${hzDeg.toFixed(1)}°`; ui.lcdZoom.textContent = `ZOOM ${zoom.toFixed(1)}×`;
+      ui.sliderZoom.value = zoom.toFixed(1); ui.valZoom.textContent = `${zoom.toFixed(1)}×`;
+    },
+    onPointerLockEsc: () => {
+      if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
     },
   });
+  pauseMenu = createPracticePauseMenu({ container: practiceShell, topFullscreenBtn: $('btn-pr-fullscreen'), scene });
 
   leveling = new PracticeLeveling(ui.levelMount, {
     statusBadge: ui.levelStatus, warnText: ui.levelWarn, tipText: ui.levelTipText,
@@ -237,10 +239,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     onNewBuilding: () => startNewScenario('random'),
     onReturnToOffice: () => { if (onReturnToOffice) onReturnToOffice(); },
     onOpenChange: (isOpen) => {
-      if (isOpen) {
-        scene.keys.clear();
-        scene.triggerPlayerAction('write', 0.85);
-      }
+      if (isOpen) { scene.releasePointerLock(); scene.keys.clear(); scene.triggerPlayerAction('write', 0.85); }
     },
     onToast: (msg) => showToast(msg),
   });
@@ -304,16 +303,18 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if ((coModal && !coModal.hidden) || isAuthModalOpen()) return;
 
     if (k === 'escape') {
+      if (pauseMenu?.isOpen()) { pauseMenu.close(false); return; }
       if (walkie?.isOpen()) { walkie.handleKey(e); return; }
       if (notebook.isOpen()) { notebook.close(); return; }
       if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
       if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
       if (st.tapeMenuOpen) { st.tapeMenuOpen = false; renderPrompts(); return; }
       if (scene.tapeMode !== 'none') { handleAction('stow-tape'); return; }
+      pauseMenu?.open();
       return;
     }
 
-    if (isTypingInField()) return;
+    if (pauseMenu?.isOpen() || isTypingInField()) return;
 
     if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
     if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }

@@ -30,19 +30,27 @@
 
   <!-- LAYOUT 2 COLUNAS: CADERNO ESPIRAL + TOPOCALC FX & BLOCO DE NOTAS -->
   <main class="ex-stage">
-    <article class="ex-sheet">
+    <article class="ex-sheet" id="p2-sheet">
       <div class="ex-spiral" aria-hidden="true"></div>
 
       <div class="ex-paper-inner">
         <div class="ex-head-row">
-          <h2 id="p2-title">Treino #01 — Carregando...</h2>
+          <div class="dr-title-group">
+            <h2 id="p2-title">Treino #01 — Carregando...</h2>
+            <span class="dr-hard-pill" id="p2-hard-pill" hidden>⚡ Nível Difícil</span>
+          </div>
           <button type="button" class="ex-new-btn" id="btn-p2-skip" title="Pular este exercício e sortear outro">Pular exercício →</button>
         </div>
 
         <p class="ex-prompt" id="p2-prompt">Encontre o valor de ? no croqui abaixo.</p>
 
         <!-- Croqui SVG limpo em estilo caneta no caderno -->
-        <div class="dr-svg-wrap" id="p2-svg-wrap"></div>
+        <div class="dr-svg-wrap" id="p2-svg-wrap">
+          <div class="dr-challenge-stamp" id="p2-challenge-stamp" hidden aria-live="polite">
+            <span>★ DESAFIO • +35 PTS</span>
+          </div>
+          <div class="dr-svg-content" id="p2-svg-content"></div>
+        </div>
 
         <!-- Rodapé: Preciso de ajuda? à esquerda + Resposta à direita -->
         <div class="ex-bottom-grid">
@@ -137,7 +145,7 @@
     </aside>
   </main>
 
-  <!-- MODAL DE AJUDA MINIMALISTA (FOLHA DE CONSULTA RÁPIDA — 5 ABAS) -->
+  <!-- MODAL DE AJUDA MINIMALISTA (FOLHA DE CONSULTA RÁPIDA — 6 ABAS) -->
   <div class="dr-help-backdrop" id="p2-help-backdrop" hidden>
     <div class="dr-help-modal" role="dialog" aria-modal="true" aria-label="Folha de Consulta Rápida — Planimetria">
       <div class="dr-help-head">

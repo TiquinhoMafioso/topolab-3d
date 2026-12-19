@@ -1,7 +1,7 @@
 import { generatePlanimetryDrill, fmtBR } from './planimetryDrillGenerator.js';
 import { PLANIMETRY_HELP_TABS } from './planimetryReviewData.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
-import { playWriteSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
+import { playWriteSound, playPageFlipSound, playRewardSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
 import { addBonusScore, getCurrentProfile } from '../supabaseClient.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
@@ -16,6 +16,8 @@ enforcePhaseAccess('fase2');
  * sem interferir nos desbloqueios da Fase 01, e oferece consulta rápida em modal.
  */
 
+const CHALLENGE_UNLOCK_COUNT = 10;
+
 const readSharedScore = () => Math.max(0, Number(readScopedJson(F1_EXERCISES_BASE, { score: 0 }).score) || 0);
 function addSharedLocalScore(points) {
   const parsed = readScopedJson(F1_EXERCISES_BASE, { score: 0, streak: 0, bestStreak: 0, solved: 0 });
@@ -24,17 +26,23 @@ function addSharedLocalScore(points) {
   writeScopedJson(F1_EXERCISES_BASE, parsed);
   return parsed.score;
 }
-const readStreak = () => Math.max(0, Number(readScopedJson(F2_DRILL_BASE, { streak: 0 }).streak) || 0);
-const saveStreak = (streak) => writeScopedJson(F2_DRILL_BASE, { streak });
+function readDrillProgress() {
+  const p = readScopedJson(F2_DRILL_BASE, { streak: 0, solved: 0 });
+  return { streak: Math.max(0, Number(p.streak) || 0), solved: Math.max(0, Number(p.solved) || 0) };
+}
+const saveDrillProgress = (streakVal, solvedVal) => writeScopedJson(F2_DRILL_BASE, { streak: streakVal, solved: solvedVal });
 
 const $ = (id) => document.getElementById(id);
 
 const ui = {
+  sheet: $('p2-sheet'),
+  stamp: $('p2-challenge-stamp'),
+  hardPill: $('p2-hard-pill'),
   statStreak: $('p2-stat-streak'),
   statScore: $('p2-stat-score'),
   title: $('p2-title'),
   prompt: $('p2-prompt'),
-  svgWrap: $('p2-svg-wrap'),
+  svgContent: $('p2-svg-content'),
   btnSkip: $('btn-p2-skip'),
   btnHelp: $('btn-p2-help'),
   inputAns: $('p2-input-ans'),
@@ -55,7 +63,9 @@ const ui = {
 let currentDrill = null;
 let solvedCurrent = false;
 let usedHelp = false;
-let streak = readStreak();
+const initProgress = readDrillProgress();
+let streak = initProgress.streak;
+let drillSolved = initProgress.solved;
 let totalScore = readSharedScore();
 let activeHelpIdx = 0;
 
@@ -69,8 +79,28 @@ function renderStats(pop = false) {
   }
 }
 
+function applyChallengeEffects(isChallenge) {
+  ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+  ui.stamp?.classList.remove('is-slamming');
+  if (ui.hardPill) ui.hardPill.hidden = !isChallenge;
+  if (!isChallenge) {
+    if (ui.stamp) ui.stamp.hidden = true;
+    return;
+  }
+  if (ui.stamp) {
+    ui.stamp.hidden = false;
+    void ui.stamp.offsetWidth;
+    ui.stamp.classList.add('is-slamming');
+  }
+  if (ui.sheet) {
+    void ui.sheet.offsetWidth;
+    ui.sheet.classList.add('sheet-challenge', 'is-impact');
+  }
+  playChallengeStampSound();
+}
+
 function startDrill(withErase = false) {
-  currentDrill = generatePlanimetryDrill('all');
+  currentDrill = generatePlanimetryDrill({ allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT });
   solvedCurrent = false;
   usedHelp = false;
 
@@ -78,7 +108,19 @@ function startDrill(withErase = false) {
   ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
   ui.prompt.textContent = currentDrill.prompt;
   ui.unit.textContent = currentDrill.unit;
-  animateSvgSketch(ui.svgWrap, currentDrill.svg, { erasePrev: withErase });
+
+  const isChal = Boolean(currentDrill.isChallenge);
+  if (!isChal) applyChallengeEffects(false);
+  else {
+    ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+    if (ui.stamp) ui.stamp.hidden = true;
+    if (ui.hardPill) ui.hardPill.hidden = false;
+  }
+
+  animateSvgSketch(ui.svgContent, currentDrill.svg, {
+    erasePrev: withErase,
+    onDone: () => { if (isChal) applyChallengeEffects(true); },
+  });
 
   ui.inputAns.value = '';
   ui.inputAns.disabled = false;
@@ -121,9 +163,11 @@ function checkAnswer() {
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Correto ✓';
 
-    const pts = usedHelp ? 5 : 15;
+    const isHard = Boolean(currentDrill.isChallenge);
+    const pts = isHard ? (usedHelp ? 15 : 35) : (usedHelp ? 5 : 15);
     streak += 1;
-    saveStreak(streak);
+    drillSolved += 1;
+    saveDrillProgress(streak, drillSolved);
     totalScore = addSharedLocalScore(pts);
     addBonusScore(pts);
     renderStats(true);
@@ -132,23 +176,29 @@ function checkAnswer() {
     const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
     ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
-    ui.fbDetail.textContent = usedHelp
-      ? 'Acertou após consultar a folha de ajuda (+5 pts).'
-      : 'Acerto direto sem ajuda (+15 pts)!';
+    ui.fbDetail.textContent = drillSolved === CHALLENGE_UNLOCK_COUNT
+      ? '🎉 10 exercícios concluídos! Exercícios Desafio (+35 pts) agora podem aparecer no sorteio!'
+      : usedHelp
+        ? `Acertou após consultar a folha de ajuda (+${pts} pts).`
+        : isHard
+          ? `★ Desafio resolvido sem ajuda (+${pts} pts)!`
+          : `Acerto direto sem ajuda (+${pts} pts)!`;
     return;
   }
 
   streak = 0;
-  saveStreak(0);
+  saveDrillProgress(0, drillSolved);
   renderStats(false);
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
-  ui.fbDetail.textContent = currentDrill.isDecimal
-    ? 'Verifique o sinal (+/−), mantenha a calculadora em DEG (±0,1 m) ou abra "Preciso de ajuda?".'
-    : 'Revise o cálculo angular ou clique em "Preciso de ajuda?".';
+  ui.fbDetail.textContent = currentDrill.isChallenge
+    ? 'Revise a Lei dos Senos/Cossenos em DEG (±0,1 m) ou abra "Preciso de ajuda?" (aba 06).'
+    : currentDrill.isDecimal
+      ? 'Verifique o sinal (+/−), mantenha a calculadora em DEG (±0,1 m) ou abra "Preciso de ajuda?".'
+      : 'Revise o cálculo angular ou clique em "Preciso de ajuda?".';
 }
 
-// --- Modal de Ajuda Minimalista (5 abas secas) ---
+// --- Modal de Ajuda Minimalista (6 abas secas) ---
 function renderHelpTab(idx) {
   activeHelpIdx = idx;
   const tab = PLANIMETRY_HELP_TABS[idx];
@@ -166,6 +216,7 @@ function openHelpModal() {
   const mapIdx = {
     full_circle: 0, polygon_sum: 1, back_azimuth: 2,
     bearing_az: 3, delta_xy: 4, coord_transport: 4,
+    law_cosines: 5, law_sines: 5,
   };
   renderHelpTab(mapIdx[currentDrill?.type] ?? activeHelpIdx);
   ui.helpBackdrop.hidden = false;
@@ -204,7 +255,9 @@ initDeskTools({
 
 renderStats(false);
 getCurrentProfile().then(() => {
-  streak = readStreak();
+  const p = readDrillProgress();
+  streak = p.streak;
+  drillSolved = p.solved;
   totalScore = readSharedScore();
   renderStats(false);
 });

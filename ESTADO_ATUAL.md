@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `77818d4` — Backup antes de adicionar árvores low-poly aleatórias nos mapas 3D)
+> Última atualização: 19/12/2026 (Último commit Git: `c5876fa` — Backup antes de adicionar Desafios de Lei dos Senos e Cossenos na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -13,7 +13,7 @@ Terreno interativo/
 ├── fase1-revisao.html            (174 linhas — Fase 01: Treino Rápido aleatório + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
-├── fase2-revisao.html            (159 linhas — Fase 02: Treino Rápido 100% aleatório de Planimetria com TopoCalc FX e Consulta Rápida)
+├── fase2-revisao.html            (167 linhas — Fase 02: Treino Rápido aleatório + Desafios Senos/Cossenos após 10 acertos + Consulta 6 abas)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
@@ -95,10 +95,11 @@ Terreno interativo/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
     │   ├── planimetryDraw.js          (320 linhas)
-    │   ├── planimetryDrillGenerator.js (284 linhas)
+    │   ├── planimetryDrillGenerator.js (303 linhas)
+    │   ├── planimetryLawDrills.js     (256 linhas)
     │   ├── planimetryMath.js          (168 linhas)
-    │   ├── planimetryReviewApp.js     (211 linhas)
-    │   └── planimetryReviewData.js    (110 linhas)
+    │   ├── planimetryReviewApp.js     (264 linhas)
+    │   └── planimetryReviewData.js    (135 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
     ├── challenges.js             (181 linhas)
@@ -170,9 +171,10 @@ Terreno interativo/
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).
 - `js/fase2/planimetryCanvas.js`: Viewport 2D interativo da Fase 02 com pan, zoom, enquadramento, clique para lançar e arrasto de vértices com snap (`1 m`).
 - `js/fase2/planimetryApp.js`: Controlador da Fase 02 (Marco `M₀`, formulário Azimute/Distância, caderneta clicável e box de fórmulas Transporte/Gauss).
-- `js/fase2/planimetryDrillGenerator.js`: Gerador procedural de exercícios de Planimetria (Volta 360° e replementar, Soma de vértices `Sᵢ`/`Sₑ` e ângulo faltante, Azimute/Contra-Azimute `±180°`, Rumo ↔ Azimute nos 4 quadrantes, projeções `ΔX`/`ΔY` com sinal e transporte de coordenadas) com croquis SVG + seta do Norte `N`.
-- `js/fase2/planimetryReviewData.js`: Folha de consulta rápida enxuta (5 abas secas: Volta 360°, Poligonais, Azimute/Contra, Quadrantes e Coordenadas) para o modal *"Preciso de ajuda?"*.
-- `js/fase2/planimetryReviewApp.js`: Controlador do Treino Rápido de Planimetria (`fase2-revisao.html`) com filtros de tema, entrada de valores negativos (`ΔX`/`ΔY`), `TopoCalc FX` + Bloco de Notas e pontuação reduzida (`+15` sem ajuda / `+5` com ajuda).
+- `js/fase2/planimetryDrillGenerator.js`: Gerador procedural aleatório de exercícios de Planimetria (Volta 360° e replementar, Soma de vértices `Sᵢ`/`Sₑ` e ângulo faltante, Azimute/Contra-Azimute `±180°`, Rumo ↔ Azimute nos 4 quadrantes, projeções `ΔX`/`ΔY` com sinal, transporte de coordenadas e integração ~24% dos Desafios de `planimetryLawDrills.js` quando desbloqueados).
+- `js/fase2/planimetryLawDrills.js`: Gerador dos 2 Desafios exclusivos da Fase 02 (`isChallenge: true`, tolerância `±0,1 m`) com croquis SVG em planta compatíveis com `svgSketchAnimator.js`: **Lei dos Cossenos** (irradiação de `M₀` com lago/muro no trecho `A–B`) e **Lei dos Senos** (ponto inacessível `C` após margem ondulada em 2 passos `C = 180° − A − B`).
+- `js/fase2/planimetryReviewData.js`: Folha de consulta rápida enxuta (6 abas secas: Volta 360°, Poligonais, Azimute/Contra, Quadrantes, Coordenadas e `06 · Senos & Cossenos`) para o modal *"Preciso de ajuda?"*.
+- `js/fase2/planimetryReviewApp.js`: Controlador do Treino Rápido de Planimetria (`fase2-revisao.html`) 100% aleatório, entrada de valores negativos (`ΔX`/`ΔY`), `TopoCalc FX` + Bloco de Notas, liberação automática de Desafios após 10 acertos (persistida por usuário via `userStorage.js`) com carimbo `★ DESAFIO • +35 PTS`, pílula `⚡ Nível Difícil`, som `playChallengeStampSound()` e pontuação `+15/+5` (comum) ou `+35/+15` (Desafio) via `addBonusScore`.
 - `js/terrain.js`: Modelo altimétrico 60×60 da Fase 03, presets, escultura, perfis `A-A'`/`B-B'`, volumes e rampa hipsométrica.
 - `js/marchingSquares.js`: Extração de isolinhas (curvas mestras encadeadas e intermediárias) sobre a matriz de altitudes.
 - `js/challenges.js`: Regras e avaliação em tempo real dos desafios didáticos da Fase 03 (Platô e Rampa).

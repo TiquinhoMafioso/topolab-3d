@@ -1,3 +1,5 @@
+import { LAW_CHALLENGE_GENERATORS } from './planimetryLawDrills.js';
+
 /**
  * PlanimetryDrillGenerator — Gerador procedural de exercícios de Planimetria (Fase 02)
  * com croquis SVG em estilo caderno (caneta azul/grafite + "?" vermelho + seta do Norte N).
@@ -272,13 +274,30 @@ const GENERATORS = [
 ];
 
 let lastType = null;
+let lastChallengeType = null;
+let lastWasChallenge = false;
 let drillCounter = 0;
 
-export function generatePlanimetryDrill(category = 'all') {
-  const pool = category === 'all' ? GENERATORS : GENERATORS.filter((g) => g.category === category);
-  const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
-  const chosen = pick(candidates);
+export function generatePlanimetryDrill(options = {}) {
+  const allowChallenge = typeof options === 'object' && options !== null
+    ? Boolean(options.allowChallenge)
+    : false;
+  const category = typeof options === 'string' ? options : (options?.category || 'all');
+
+  let chosen = null;
+  if (allowChallenge && !lastWasChallenge && Math.random() < 0.24) {
+    const chalPool = LAW_CHALLENGE_GENERATORS.filter((g) => g.type !== lastChallengeType);
+    chosen = pick(chalPool.length ? chalPool : LAW_CHALLENGE_GENERATORS);
+    lastChallengeType = chosen.type;
+    lastWasChallenge = true;
+  } else {
+    const pool = category === 'all' ? GENERATORS : GENERATORS.filter((g) => g.category === category);
+    const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
+    chosen = pick(candidates);
+    lastWasChallenge = false;
+  }
+
   lastType = chosen.type;
   drillCounter += 1;
-  return { ...chosen.fn(), number: drillCounter };
+  return { isChallenge: false, ...chosen.fn(), number: drillCounter };
 }

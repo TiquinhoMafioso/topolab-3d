@@ -1,5 +1,5 @@
 /**
- * PlanimetryReviewData — Folha de consulta rápida minimalista (5 abas secas)
+ * PlanimetryReviewData — Folha de consulta rápida minimalista (6 abas secas)
  * exibida dentro do modal "Preciso de ajuda?" em `fase2-revisao.html`.
  */
 
@@ -105,6 +105,31 @@ export const PLANIMETRY_HELP_TABS = [
       'ΔY (Norte/Sul) = D × cos(Az)  (negativo se 90° < Az < 270°)',
       'Transporte: X₁ = X₀ + ΔX  |  Y₁ = Y₀ + ΔY',
       'Mantenha a calculadora em DEG (graus)',
+    ],
+  },
+  {
+    id: 'laws',
+    tabLabel: '06 · Senos & Cossenos',
+    title: 'Lei dos Senos e Lei dos Cossenos',
+    svg: `<svg viewBox="0 0 380 150" aria-label="Esquema triângulo qualquer A B C e lados a b c">
+      <polygon points="52,124 236,124 118,26" fill="rgba(219,234,254,0.42)" stroke="#1e293b" stroke-width="2.4" stroke-linejoin="round"/>
+      <circle cx="52" cy="124" r="3.4" fill="#1d4ed8"/>
+      <circle cx="236" cy="124" r="3.4" fill="#1d4ed8"/>
+      <circle cx="118" cy="26" r="3.4" fill="#dc2626"/>
+      <text x="36" y="132" fill="#1d4ed8" font-size="16" font-weight="700">A</text>
+      <text x="244" y="132" fill="#1d4ed8" font-size="16" font-weight="700">B</text>
+      <text x="112" y="17" fill="#dc2626" font-size="16" font-weight="700">C</text>
+      <text x="140" y="142" fill="#1e293b" font-size="16" font-weight="700">c</text>
+      <text x="68" y="72" fill="#1e293b" font-size="16" font-weight="700">b</text>
+      <text x="188" y="72" fill="#1e293b" font-size="16" font-weight="700">a</text>
+      <text x="262" y="48" fill="#1d4ed8" font-size="14" font-weight="700">a ⇄ Âng. A</text>
+      <text x="262" y="76" fill="#1d4ed8" font-size="14" font-weight="700">b ⇄ Âng. B</text>
+      <text x="262" y="104" fill="#dc2626" font-size="14" font-weight="700">c ⇄ Âng. C</text>
+    </svg>`,
+    rules: [
+      'Lei dos Cossenos: c² = a² + b² − 2 · a · b · cos(C)',
+      'Lei dos Senos: a / sen(A) = b / sen(B) = c / sen(C)',
+      'A + B + C = 180° (triângulo qualquer em planta)',
     ],
   },
 ];

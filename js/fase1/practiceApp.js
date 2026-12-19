@@ -1,6 +1,7 @@
 import { PracticeScene } from './practiceScene.js';
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
+import { createWalkieTalkie } from './walkieTalkie.js';
 import { createPracticeScenario } from './practiceTerrains.js';
 import { BIOME_IDS } from './islandBiomes.js';
 import { getPhase1SolvedCount } from '../hub.js';
@@ -65,6 +66,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   let scene = null;
   let leveling = null;
   let notebook = null;
+  const walkie = createWalkieTalkie({
+    container: practiceShell,
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || isTypingInField(),
+  });
 
   function renderPrompts() {
     if (!scene) return;
@@ -285,6 +290,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (coModal && !coModal.hidden) return;
 
     if (k === 'escape') {
+      if (walkie?.isOpen()) { walkie.handleKey(e); return; }
       if (notebook.isOpen()) { notebook.close(); return; }
       if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
       if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
@@ -295,6 +301,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
 
     if (isTypingInField()) return;
 
+    if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
     if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
     if (k === 'f' && (scene.mode === 'ocular' || st.liveTape)) { e.preventDefault(); jotLive(); return; }
     if (scene.mode === 'level') return;
@@ -346,9 +353,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       practiceShell.scrollTop = 0;
       scene.setActive(true);
       startNewScenario(kind);
+      walkie?.setActive(true);
     },
     pause() {
       st.active = false;
+      walkie?.setActive(false);
       leveling.stop();
       notebook.close();
       ui.levelOverlay.hidden = true;

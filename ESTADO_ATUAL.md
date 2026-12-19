@@ -1,15 +1,15 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 18/12/2026 (Último commit Git: `100e3b7` — Backup antes do pulo e boneco 3D estilo Bad North)
+> Última atualização: 19/12/2026 (Último commit Git: `9627f31` — Backup antes do sistema de Walkie-Talkie em campo)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (218 linhas — Menu Principal: TopoLab 3D + Escritório em Manutenção + desbloqueio Prática Fase 01)
-├── escritorio.html               (345 linhas — Hub Escritório / Modo Carreira em manutenção)
+├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (163 linhas — Fase 01 (1º acesso): Caderno Espiral + Calculadora + Bloco de Notas + progresso Prática)
-├── fase1-pratica.html            (243 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D estilo Bad North com 4 relevos e 4 biomas)
+├── fase1-pratica.html            (244 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D estilo Bad North com 4 relevos, 4 biomas e Walkie-Talkie)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
@@ -26,7 +26,8 @@ Terreno interativo/
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (215 linhas — 2 portais principais + trilha recolhível + botão de desbloqueio Prática)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
-│   └── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
+│   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
+│   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
@@ -44,11 +45,11 @@ Terreno interativo/
     │   ├── exercisesApp.js       (279 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
-    │   ├── paperAudio.js         (390 linhas)
+    │   ├── paperAudio.js         (381 linhas)
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (370 linhas)
+    │   ├── practiceApp.js        (379 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (392 linhas)
     │   ├── practicePlayer.js     (226 linhas)
@@ -67,7 +68,9 @@ Terreno interativo/
     │   ├── sketchTargets.js      (206 linhas)
     │   ├── theodoliteApp.js      (240 linhas)
     │   ├── tribrach3d.js         (350 linhas)
-    │   └── trigOverlay.js        (250 linhas)
+    │   ├── trigOverlay.js        (250 linhas)
+    │   ├── walkieDialogues.js    (312 linhas)
+    │   └── walkieTalkie.js       (371 linhas)
     ├── fase2/
     │   ├── planimetryApp.js      (274 linhas)
     │   ├── planimetryCanvas.js   (248 linhas)
@@ -105,7 +108,7 @@ Terreno interativo/
 - `js/fase1/sketchDraw.js`: Desenhador 2D em estilo croqui feito à mão (lápis grafite + caneta azul/vermelha) sobre folha pautada em 3 camadas (`sketch`, `geometry`, `labels`), com arcos `Z₁`/`Z₂`, linhas-guia sem sobreposição e suporte a `solvedLabel`.
 - `js/fase1/sketchHighlights.js`: Destaques didáticos estilo marca-texto no croqui e no Passo a Passo — preenche os triângulos retângulos (verde/âmbar), desenha os arcos dos ângulos internos (`α₁`/`α₂` ou `β₁`/`β₂`), destaca os catetos opostos com seus valores em metros e formata os passos com tags de cores sincronizadas.
 - `js/fase1/sketchTargets.js`: 7 estruturas desenhadas a lápis em estilo croqui (Edifício, Torre Eólica, Moinho de Vento, Farol Costeiro, Torre de Castelo, Muralha Histórica e Torre de Observação).
-- `js/fase1/paperAudio.js`: Sintetizador Web Audio API para sons de escrita, risco, folha, lápis esboçando (`playPencilSketchSound`), borracha apagando (`playEraserSound`), trava de perna, rosca, batente e carimbo/recompensa.
+- `js/fase1/paperAudio.js`: Sintetizador Web Audio API para sons de escrita, risco, folha, lápis esboçando (`playPencilSketchSound`), borracha apagando (`playEraserSound`), trava de perna, rosca, batente, carimbo/recompensa e efeitos de rádio (`playRadioRingSound`, `playRadioClickSound`, `playRadioVoiceBlip` com síntese vocálica por formantes estilo *Animal Crossing*).
 - `js/fase1/pixelCharacter.js`: Gerador/carregador de spritesheet pixel art `24×32` (4×3) com `NearestFilter` e troca ao vivo de skins (`default`, `skin_eng`, `skin_neon`).
 - `js/fase1/pixelTextures.js`: Gerador procedural de texturas pixel-art (`NearestFilter`) adaptado ao bioma ativo.
 - `js/fase1/pocketCalc.js`: Mini calculadora científica em graus (`+ − × ÷`, `sin`, `cos`, `tan`) desbloqueada na aba Anotações do caderno via `calc_pocket`.
@@ -123,7 +126,9 @@ Terreno interativo/
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
 - `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D e trena graduada em pixel art.
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D (`station.y`, câmera acompanhando desnível, trena horizontal `D` com projeção real, ocular até `Z = 160°` e zoom `6×`).
-- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos).
+- `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (desvinculado do escritório/carreira, seletor de 4 relevos + aleatório, atalhos `WASD`/`E`/`T`/`R`/`F`/`C`/`Esc` corrigidos e integração mínima com o Walkie-Talkie).
+- `js/fase1/walkieDialogues.js`: Banco de diálogos bem-humorados de escritório real de topografia & arquitetura (chefe, arquiteta, clientes, estagiários, vizinhos intrometidos e família — 12 chamadas normais + 4 bravas/insistentes) com timbres vocais individuais e sorteio *shuffle bag* sem repetição.
+- `js/fase1/walkieTalkie.js`: Controlador e interface do Walkie-Talkie em campo (temporizador inteligente `55–85 s` que adia durante nivelamento/digitação, notificação `[V]`/`[X]` com expiração em `10 s`, chamadas insistentes após `2+` ignoradas, janela typewriter com respostas `[1]`/`[2]`/`[Esc]` e botão de Modo Silencioso Permanente).
 - `js/fase1/theodoliteApp.js`: Controlador enxuto do TopoLab 3D em `fase1-teodolito.html` no estilo caderno + croqui: recebe `D`, `Z₁` e `Z₂` (ou `hᵢ`) na caderneta lateral, identifica automaticamente a situação topográfica (6 casos, incluindo `Z₁ = 90°` e `Z₂ = 90°`), renderiza o croqui ao vivo com `H` resolvido e exibe o passo a passo via `buildSolutionSteps`.
 - `js/fase2/planimetryMath.js`: Transporte de coordenadas (`ΔE = D·sen(Az)`, `ΔN = D·cos(Az)`), azimute/rumo, fechamento e área por Gauss (Shoelace).
 - `js/fase2/planimetryDraw.js`: Desenho técnico cartesiano (grade `E/N`, rosa dos ventos, Marco `M₀`, poligonal fechada, arcos de Azimute e projeções `ΔE`/`ΔN`).

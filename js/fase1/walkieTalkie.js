@@ -350,7 +350,7 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
       st.phase = 'idle'; st.currentCall = null; st.mandatory = false;
       if (st.active && !st.muted) scheduleNext();
     },
-    triggerMissionBriefing(terrainId) {
+    triggerMissionBriefing(terrainId, customCall = null) {
       clearAllTimers();
       ringCard.hidden = convoCard.hidden = true;
       st.phase = 'idle'; st.currentCall = null; st.mandatory = false;
@@ -361,7 +361,7 @@ export function createWalkieTalkie({ container, isBusy = () => false, onAnswer =
           briefingTimer = setTimeout(tryFire, BRIEFING_RETRY_MS);
           return;
         }
-        startIncomingCall(pickMissionBriefing(terrainId));
+        startIncomingCall(customCall || pickMissionBriefing(terrainId));
       };
       briefingTimer = setTimeout(tryFire, BRIEFING_DELAY_MS);
     },

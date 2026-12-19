@@ -1,0 +1,356 @@
+import { AltimetryScene } from './altimetryScene.js';
+import { AltimetryNotebook } from './altimetryNotebook.js';
+import { ALTIMETRY_TERRAIN_IDS, createAltimetryMission } from './altimetryMission.js';
+import { PracticeLeveling } from '../fase1/practiceLeveling.js';
+import { createPracticeScenario } from '../fase1/practiceTerrains.js';
+import { BIOME_IDS } from '../fase1/islandBiomes.js';
+import { createWalkieTalkie } from '../fase1/walkieTalkie.js';
+import { createPracticePauseMenu } from '../fase1/practicePauseMenu.js';
+import { recordPhaseVisit } from '../hub.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
+import { initAuthUi, isAuthModalOpen } from '../authUi.js';
+import { logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
+
+/**
+ * AltimetryApp — Controlador principal da Fase 02 (`altimetria-pratica.html`):
+ * Altimetria & Mira Falante nos 3 mapas elevados (Dois Platôs, Acrópole, Mirante),
+ * troca de equipamento (Teodolito | Nível Óptico), ocular K = 100 (FS/FM/FI) e Walkie-Talkie.
+ */
+
+function formatDMS(deg) {
+  const norm = ((deg % 360) + 360) % 360;
+  const d = Math.floor(norm);
+  const mFull = (norm - d) * 60;
+  const m = Math.floor(mFull);
+  const s = Math.round((mFull - m) * 60);
+  const sFix = s === 60 ? 0 : s;
+  const mFix = s === 60 ? m + 1 : m;
+  const dFix = mFix === 60 ? d + 1 : d;
+  return `${String(dFix).padStart(2, '0')}° ${String(mFix % 60).padStart(2, '0')}' ${String(sFix).padStart(2, '0')}"`;
+}
+
+function isTypingInField() {
+  const tag = document.activeElement?.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA';
+}
+
+function initAltimetryApp() {
+  const $ = (id) => document.getElementById(id);
+  const shell = $('practice-shell');
+  if (!shell) return;
+
+  const ui = {
+    scenTitle: $('alt-scenario-title'),
+    missionPill: $('alt-mission-pill'),
+    controlsHint: $('pr-controls-hint'),
+    promptsBar: $('pr-prompts-bar'),
+    equipBar: $('alt-equip-bar'),
+    equipBtns: document.querySelectorAll('.alt-equip-btn[data-equip]'),
+    scenBtns: document.querySelectorAll('.pr-scen-btn[data-scenario]'),
+    btnCycleBiome: $('btn-pr-cycle-biome'),
+    toast: $('pr-toast'),
+    levelOverlay: $('pr-level-overlay'),
+    levelMount: $('pr-level-3d-mount'),
+    levelStatus: $('pr-level-status'),
+    levelWarn: $('pr-level-warn'),
+    levelTipText: $('pr-level-tip-text'),
+    btnLvlAdjust: $('btn-lvl-adjust'),
+    btnLvlInspect: $('btn-lvl-inspect'),
+    btnConfirmLevel: $('btn-pr-confirm-level'),
+    btnCancelLevel: $('btn-pr-cancel-level'),
+    ocularOverlay: $('pr-ocular-overlay'),
+    lcdModel: $('alt-lcd-model'),
+    lcdZ: $('pr-lcd-z'),
+    lcdZDms: $('pr-lcd-z-dms'),
+    lcdHz: $('pr-lcd-hz'),
+    lcdZoom: $('pr-lcd-zoom'),
+    sliderZoom: $('pr-slider-zoom'),
+    valZoom: $('pr-val-zoom'),
+    btnExitOcular: $('btn-pr-exit-ocular'),
+    btnJotOcular: $('btn-pr-jot-ocular'),
+    hairFs: $('alt-hair-fs'),
+    hairFi: $('alt-hair-fi'),
+  };
+
+  const st = {
+    active: true,
+    scenario: null,
+    mission: null,
+    leveled: false,
+    nearTripod: false,
+    ocularAimInitialized: false,
+    liveOcular: { z: 90, hz: 90 },
+  };
+
+  let toastTimer = null;
+  const showToast = (msg) => {
+    ui.toast.textContent = msg;
+    ui.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3400);
+  };
+
+  let scene = null, leveling = null, notebook = null, pauseMenu = null;
+  const walkie = createWalkieTalkie({
+    container: shell,
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
+    onAnswer: () => scene?.releasePointerLock(),
+  });
+  initAuthUi({ mountEl: $('pr-auth-slot'), theme: 'dark' });
+
+  function renderEquipmentUI() {
+    if (!scene) return;
+    const eq = scene.equipment;
+    ui.equipBtns.forEach((b) => b.classList.toggle('active', b.dataset.equip === eq));
+    if (ui.lcdModel) {
+      ui.lcdModel.textContent = eq === 'level' ? 'NÍVEL ÓPTICO · Z=90°' : 'TEODOLITO · K=100';
+    }
+  }
+
+  function renderPrompts() {
+    if (!scene) return;
+    if (scene.mode === 'level') {
+      ui.promptsBar.innerHTML = '';
+      ui.equipBar.hidden = true;
+      return;
+    }
+    if (scene.mode === 'ocular') {
+      ui.equipBar.hidden = true;
+      ui.controlsHint.textContent = scene.equipment === 'level'
+        ? 'Arrastar / A-D: Girar 360° (Z=90° travado) | Shift: Fino | Scroll: Zoom 12× | C: Caderneta | Esc: Sair'
+        : 'Arrastar / WASD: Mirar | Shift: Fino | Scroll: Zoom 12× | F: Anotar Z | C: Caderneta | Esc: Sair';
+      ui.promptsBar.innerHTML =
+        '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
+      return;
+    }
+
+    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Arrastar Mouse: Câmera | M: Mira Falante | C: Caderneta | ESC: Menu';
+    ui.equipBar.hidden = Boolean(scene.station) && !st.nearTripod;
+
+    const parts = [];
+    if (!scene.station) {
+      parts.push('<button type="button" class="pr-chip-btn is-amber" data-act="install"><kbd>E</kbd> Instalar Tripé aqui</button>');
+    } else if (st.nearTripod) {
+      parts.push(st.leveled
+        ? `<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar ${scene.equipment === 'level' ? 'Nível Óptico' : 'Teodolito'}</button>`
+        : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Aparelho</button>');
+      parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
+    }
+    parts.push('<button type="button" class="pr-chip-btn is-mira" data-act="mira"><kbd>M</kbd> Posicionar Mira aqui</button>');
+    ui.promptsBar.innerHTML = parts.join('');
+  }
+
+  function handleAction(act) {
+    if (act === 'install') {
+      const res = scene.installTripodAtPlayer();
+      if (!res.ok) { showToast(res.reason); return; }
+      st.leveled = false;
+      st.ocularAimInitialized = false;
+      leveling.randomizeInitialState(scene.hi);
+      showToast('Tripé montado! Pressione [E] para nivelar o aparelho.');
+      renderPrompts();
+    } else if (act === 'level') {
+      scene.releasePointerLock();
+      scene.setMode('level');
+      ui.levelOverlay.hidden = false;
+      leveling.start();
+      renderPrompts();
+    } else if (act === 'ocular') {
+      const check = scene.isStationValid();
+      if (!check.valid) { showToast(check.reason); return; }
+      scene.setMode('ocular');
+      if (!st.ocularAimInitialized) { scene.initOcularAim(); st.ocularAimInitialized = true; }
+      ui.ocularOverlay.hidden = false;
+      renderEquipmentUI();
+      renderPrompts();
+    } else if (act === 'exit-ocular') {
+      ui.ocularOverlay.hidden = true;
+      scene.setMode('walk');
+      renderPrompts();
+    } else if (act === 'pickup') {
+      st.leveled = false;
+      st.ocularAimInitialized = false;
+      scene.pickupTripod();
+      showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.');
+      renderPrompts();
+    } else if (act === 'mira') {
+      const res = scene.placeMiraAtPlayer();
+      if (!res.ok) { showToast(res.reason); return; }
+      showToast(res.snappedTo
+        ? `Mira Falante posicionada na ${res.snappedTo}!`
+        : 'Mira Falante posicionada neste ponto (ponto de mudança / estação).');
+    }
+  }
+
+  function startNewMission(terrainKind = null, biomeId = null) {
+    const id = ALTIMETRY_TERRAIN_IDS.includes(terrainKind)
+      ? terrainKind
+      : ALTIMETRY_TERRAIN_IDS[Math.floor(Math.random() * ALTIMETRY_TERRAIN_IDS.length)];
+    st.scenario = createPracticeScenario(id, biomeId);
+    st.mission = createAltimetryMission(st.scenario);
+    st.leveled = false;
+    st.ocularAimInitialized = false;
+    ui.levelOverlay.hidden = true;
+    ui.ocularOverlay.hidden = true;
+    leveling.stop();
+
+    scene.setupMission(st.scenario, st.mission);
+    notebook.resetForMission(st.mission);
+    ui.scenTitle.textContent = st.mission.title;
+    ui.missionPill.textContent = st.mission.badge;
+    ui.missionPill.classList.toggle('is-niv', st.mission.mode === 'nivelamento');
+    ui.scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
+
+    renderEquipmentUI();
+    renderPrompts();
+    walkie?.triggerMissionBriefing(st.scenario.id, st.mission.briefing);
+    showToast(`${st.mission.badge}: ${st.mission.shortDesc}`);
+  }
+
+  scene = new AltimetryScene($('practice-3d-mount'), {
+    onProximityChange: (near) => { st.nearTripod = near; renderPrompts(); },
+    onOcularChange: (hzDeg, zenithDeg, zoom, stadiaHalfPct) => {
+      st.liveOcular = { z: zenithDeg, hz: hzDeg };
+      ui.lcdZ.textContent = `${zenithDeg.toFixed(2)}°`;
+      ui.lcdZDms.textContent = formatDMS(zenithDeg);
+      ui.lcdHz.textContent = `${hzDeg.toFixed(1)}°`;
+      ui.lcdZoom.textContent = `ZOOM ${zoom.toFixed(1)}×`;
+      ui.sliderZoom.value = zoom.toFixed(1);
+      ui.valZoom.textContent = `${zoom.toFixed(1)}×`;
+      if (ui.hairFs && ui.hairFi) {
+        const clamped = Math.min(46, Math.max(0.8, stadiaHalfPct));
+        ui.hairFs.style.top = `calc(50% - ${clamped.toFixed(3)}%)`;
+        ui.hairFi.style.top = `calc(50% + ${clamped.toFixed(3)}%)`;
+      }
+    },
+    onPointerLockEsc: () => {
+      if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
+    },
+  });
+
+  pauseMenu = createPracticePauseMenu({ container: shell, topFullscreenBtn: $('btn-pr-fullscreen'), scene });
+  leveling = new PracticeLeveling(ui.levelMount, {
+    statusBadge: ui.levelStatus, warnText: ui.levelWarn, tipText: ui.levelTipText,
+    btnViewAdjust: ui.btnLvlAdjust, btnViewInspect: ui.btnLvlInspect, btnConfirm: ui.btnConfirmLevel,
+  }, {
+    onHiChange: (actualHi) => scene.setInstrumentHeight(actualHi),
+  });
+
+  notebook = new AltimetryNotebook({
+    drawer: $('pr-notebook-drawer'), toggleBtn: $('btn-pr-notebook'), btnClose: $('btn-nb-close'),
+    tabGuide: $('nb-tab-guide'), tabNotes: $('nb-tab-notes'), paneGuide: $('nb-pane-guide'), paneNotes: $('nb-pane-notes'),
+    missionCard: $('nb-mission-card'), taqBlock: $('alt-nb-taq'), nivBlock: $('alt-nb-niv'),
+    inFs: $('alt-in-fs'), inFm: $('alt-in-fm'), inFi: $('alt-in-fi'), inZ: $('alt-in-z'), inDh: $('alt-in-dh'),
+    lanceBody: $('alt-lance-body'), btnAddLance: $('btn-alt-add-lance'), lancePreview: $('alt-lance-preview'),
+    answerLabel: $('alt-answer-label'), inAnswer: $('alt-in-answer'), btnSubmit: $('btn-nb-submit'),
+    notesList: $('nb-notes-list'), notesEmpty: $('nb-notes-empty'),
+    calcToggle: $('nb-calc-toggle'), calcBox: $('nb-calc-box'),
+    feedbackBox: $('nb-feedback'), feedbackMsg: $('nb-feedback-msg'), feedbackDiag: $('nb-feedback-diag'),
+    btnBackField: $('btn-nb-back-field'), btnNewMission: $('btn-nb-new-building'), btnGuideNew: $('btn-nb-guide-new'),
+  }, {
+    getDiagnosticTruth: () => scene.getDiagnosticTruth(),
+    onNewMission: () => startNewMission(null),
+    onSubmitted: (report) => {
+      logResearchAttempt(report);
+      if (report.isApproved) saveProgressAndScore({ unlockedLevel: 2, errorMeters: report.errorM });
+    },
+    onOpenChange: (isOpen) => {
+      if (isOpen) { scene.releasePointerLock(); scene.keys.clear(); scene.triggerPlayerAction('write', 0.85); }
+    },
+    onToast: showToast,
+  });
+
+  ui.equipBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      scene.setEquipment(btn.dataset.equip);
+      renderEquipmentUI();
+      renderPrompts();
+      showToast(btn.dataset.equip === 'level'
+        ? 'Nível Óptico acoplado (luneta horizontal travada em Z = 90°).'
+        : 'Teodolito acoplado (leitura angular livre + taqueometria K = 100).');
+    });
+  });
+
+  ui.scenBtns.forEach((btn) => btn.addEventListener('click', () => startNewMission(btn.dataset.scenario)));
+  ui.btnCycleBiome?.addEventListener('click', () => {
+    const curIdx = BIOME_IDS.indexOf(st.scenario?.biome?.id || 'chalk');
+    startNewMission(st.scenario?.id || 'mid', BIOME_IDS[(curIdx + 1) % BIOME_IDS.length]);
+  });
+
+  ui.promptsBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (btn) handleAction(btn.dataset.act);
+  });
+  ui.btnConfirmLevel.addEventListener('click', () => {
+    st.leveled = true; leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk');
+    renderPrompts();
+    showToast('Aparelho nivelado! Pressione [E] para olhar pela ocular ou [M] para mover a Mira Falante.');
+  });
+  ui.btnCancelLevel.addEventListener('click', () => {
+    leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
+  });
+  ui.sliderZoom.addEventListener('input', (e) => scene.setOcularZoom(Number(e.target.value)));
+  ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));
+  ui.btnJotOcular.addEventListener('click', () => {
+    if (scene.mode === 'ocular') notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz, scene.equipment);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!st.active) return;
+    scene.shiftDown = e.shiftKey;
+    const k = e.key.toLowerCase();
+    if (isAuthModalOpen()) return;
+
+    if (k === 'escape') {
+      if (pauseMenu?.isOpen()) { pauseMenu.close(false); return; }
+      if (walkie?.isOpen()) { walkie.handleKey(e); return; }
+      if (notebook.isOpen()) { notebook.close(); return; }
+      if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
+      if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
+      pauseMenu?.open();
+      return;
+    }
+    if (pauseMenu?.isOpen() || isTypingInField()) return;
+    if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
+    if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
+    if (k === 'f' && scene.mode === 'ocular') {
+      e.preventDefault();
+      notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz, scene.equipment);
+      return;
+    }
+    if (scene.mode === 'level') return;
+    if ((e.code === 'Space' || k === ' ') && scene.mode === 'walk' && !notebook.isOpen()) {
+      e.preventDefault(); scene.requestJump(); return;
+    }
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      e.preventDefault(); scene.keys.add(k); return;
+    }
+    if (scene.mode === 'ocular') {
+      if (k === 'e') handleAction('exit-ocular');
+      else if (k === '+' || k === '=') scene.setOcularZoom(scene.zoom + 0.8);
+      else if (k === '-') scene.setOcularZoom(scene.zoom - 0.8);
+      return;
+    }
+    if (k === 'm') handleAction('mira');
+    else if (k === 'e') {
+      if (!scene.station) handleAction('install');
+      else if (st.nearTripod) handleAction(st.leveled ? 'ocular' : 'level');
+    } else if (k === 'r' && scene.station && st.nearTripod) handleAction('pickup');
+  });
+
+  window.addEventListener('keyup', (e) => {
+    scene.shiftDown = e.shiftKey;
+    scene.keys.delete(e.key.toLowerCase());
+  });
+  window.addEventListener('blur', () => scene.keys.clear());
+
+  scene.setActive(true);
+  walkie?.setActive(true);
+  startNewMission(null);
+}
+
+enforcePhaseAccess('altimetria').then((ok) => {
+  if (!ok) return;
+  recordPhaseVisit('altimetria');
+  initAltimetryApp();
+});

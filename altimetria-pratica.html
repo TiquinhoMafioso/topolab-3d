@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 02 | Altimetria &amp; Mira Falante — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%230f172a'/%3E%3Crect x='12' y='5' width='4' height='18' fill='%23ffffff'/%3E%3Cpath d='M12 8h4M12 12h4M12 16h4M12 20h4' stroke='%23dc2626' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase1Practice.css" />
+  <link rel="stylesheet" href="css/notebook.css" />
+  <link rel="stylesheet" href="css/walkie.css" />
+  <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/altimetria.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="is-practice-mode">
+  <div class="pr-app-shell" id="alt-practice-root">
+    <!-- BARRA SUPERIOR — FASE 02 ALTIMETRIA & MIRA FALANTE -->
+    <header class="pr-topbar">
+      <div class="pr-top-left">
+        <a href="index.html" class="pr-back-link" title="Voltar ao Menu Principal">← Menu</a>
+        <span class="pr-badge alt-badge">FASE 02 · ALTIMETRIA</span>
+        <span class="alt-mission-pill" id="alt-mission-pill">TAQUEOMETRIA</span>
+        <h1 id="alt-scenario-title">Altimetria &amp; Mira Falante</h1>
+      </div>
+
+      <div class="pr-top-right">
+        <div class="pr-scenario-bar" role="group" aria-label="Escolher mapa com desnível">
+          <button type="button" class="pr-scen-btn" data-scenario="mid">Dois Platôs</button>
+          <button type="button" class="pr-scen-btn" data-scenario="below">Acrópole</button>
+          <button type="button" class="pr-scen-btn" data-scenario="above">Mirante</button>
+          <button type="button" class="pr-scen-btn is-rand" id="btn-pr-cycle-biome" title="Alternar bioma e regenerar árvores">🎨 Bioma</button>
+        </div>
+        <button type="button" class="pr-top-icon-btn" id="btn-pr-fullscreen" title="Ativar Tela Cheia (Fullscreen)" aria-label="Alternar Tela Cheia">⛶</button>
+        <div id="pr-auth-slot"></div>
+      </div>
+    </header>
+
+    <!-- PALCO 3D EM TELA CHEIA -->
+    <div class="practice-shell" id="practice-shell">
+      <div id="practice-3d-mount"></div>
+
+      <div class="pr-controls-hint" id="pr-controls-hint">
+        WASD: Andar | Espaço: Pular | Arrastar Mouse: Câmera | M: Mira Falante | C: Caderneta | ESC: Menu
+      </div>
+
+      <div class="pr-toast" id="pr-toast" hidden></div>
+
+      <!-- HUD INFERIOR: SELETOR DE EQUIPAMENTO + PROMPTS CONTEXTUAIS -->
+      <div class="pr-bottom-center">
+        <div class="alt-equip-bar" id="alt-equip-bar" role="group" aria-label="Escolher equipamento do tripé">
+          <span class="alt-equip-lbl">Aparelho:</span>
+          <button type="button" class="alt-equip-btn active" data-equip="theodolite">📐 Teodolito</button>
+          <button type="button" class="alt-equip-btn" data-equip="level">🔭 Nível Óptico</button>
+        </div>
+        <div class="pr-prompts-bar" id="pr-prompts-bar"></div>
+      </div>
+
+      <button type="button" class="pr-notebook-toggle" id="btn-pr-notebook" title="Abrir ou fechar Caderneta de Altimetria (C ou Tab)">
+        📓 <kbd>C</kbd> Caderneta
+      </button>
+
+      <!-- OVERLAY: NIVELAMENTO 3D EM 2 PASSOS (REUTILIZADO) -->
+      <div class="pr-overlay-center" id="pr-level-overlay" hidden>
+        <div class="pr-level-card">
+          <div class="pr-level-head">
+            <div class="pr-level-title-row">
+              <h3>Nivelamento do Aparelho em Campo</h3>
+              <span class="pr-level-step-badge">Base Nivelante 3D</span>
+            </div>
+            <span class="pr-level-status" id="pr-level-status">Desnivelado</span>
+          </div>
+          <div class="pr-level-stage">
+            <div id="pr-level-3d-mount"></div>
+            <div class="pr-level-orbit-hint">Arraste fundo: orbitar 3D · Scroll: zoom · Clique na trava + arraste perna · Arraste parafuso</div>
+            <div class="pr-level-warn" id="pr-level-warn" hidden></div>
+          </div>
+          <div class="pr-level-tip" id="pr-level-tip-text">
+            Use as pernas do tripé para aproximar a bolha e os parafusos calantes para centralizar. Lembre-se de travar todas as pernas.
+          </div>
+          <div class="pr-level-footer">
+            <div class="pr-level-views">
+              <button type="button" class="pr-view-btn active" id="btn-lvl-adjust"><kbd>1</kbd> Ajustar (Lateral)</button>
+              <button type="button" class="pr-view-btn" id="btn-lvl-inspect"><kbd>2</kbd> Conferir Bolha (Topo)</button>
+            </div>
+            <div class="pr-level-actions">
+              <button type="button" class="pr-btn" id="btn-pr-cancel-level">Cancelar</button>
+              <button type="button" class="pr-btn pr-btn-emerald" id="btn-pr-confirm-level" disabled>Confirmar Nivelamento</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OVERLAY: OCULAR ESTADIMÉTRICA CALIBRADA (K = 100 — FS / FM / FI) -->
+      <div class="pr-ocular-overlay" id="pr-ocular-overlay" hidden>
+        <div class="alt-reticle-layer" aria-hidden="true">
+          <div class="alt-vignette"></div>
+          <div class="alt-scope-ring"></div>
+          <div class="alt-hair-v"></div>
+          <div class="alt-hair-h alt-hair-stadia" id="alt-hair-fs" style="top:45%"><span class="alt-hair-tag">FS</span></div>
+          <div class="alt-hair-h alt-hair-fm"><span class="alt-hair-tag">FM</span></div>
+          <div class="alt-hair-h alt-hair-stadia" id="alt-hair-fi" style="top:55%"><span class="alt-hair-tag">FI</span></div>
+        </div>
+
+        <div class="pr-ocular-left">
+          <div class="pr-lcd">
+            <div class="pr-lcd-head"><span id="alt-lcd-model">TEODOLITO · K=100</span><span id="pr-lcd-zoom">ZOOM 2.5×</span></div>
+            <div class="pr-lcd-row"><span class="pr-lcd-lbl">Z (Zênite)</span><span class="pr-lcd-val" id="pr-lcd-z">90.00°</span></div>
+            <div class="pr-lcd-dms" id="pr-lcd-z-dms">90° 00' 00"</div>
+            <div class="pr-lcd-row"><span class="pr-lcd-lbl">Hz (Horiz.)</span><span class="pr-lcd-val" id="pr-lcd-hz">000.0°</span></div>
+          </div>
+          <button type="button" class="pr-jot-btn" id="btn-pr-jot-ocular">✏️ Anotar Ângulo <kbd>F</kbd></button>
+          <div class="pr-ocular-zoom">
+            <div class="slider-header">
+              <label for="pr-slider-zoom">Zoom da Luneta (até 12×)</label>
+              <output id="pr-val-zoom">2.5×</output>
+            </div>
+            <input type="range" id="pr-slider-zoom" class="rng-amber" min="1" max="12" step="0.2" value="2.5" />
+          </div>
+          <button type="button" class="pr-btn" id="btn-pr-exit-ocular">Sair da Ocular (E / Esc)</button>
+        </div>
+      </div>
+
+      <!-- CADERNO ESPIRAL PAUTADO MANUSCRITO (FASE 02 — ALTIMETRIA) -->
+      <aside class="pr-notebook-drawer" id="pr-notebook-drawer" aria-label="Caderneta de Altimetria" aria-hidden="true">
+        <div class="nb-tabs" role="tablist">
+          <button type="button" class="nb-tab" id="nb-tab-guide" role="tab">Missão &amp; Fórmulas</button>
+          <button type="button" class="nb-tab active" id="nb-tab-notes" role="tab">Caderneta</button>
+          <button type="button" class="nb-close-btn" id="btn-nb-close" title="Fechar (C / Esc)">×</button>
+        </div>
+
+        <div class="nb-sheet">
+          <div class="nb-spiral" aria-hidden="true"></div>
+          <div class="nb-sheet-head">
+            <h2>Caderneta de Altimetria</h2>
+            <span class="nb-sheet-sub">Fase 02 · Mira Falante</span>
+          </div>
+
+          <div class="nb-body">
+            <div class="nb-pane" id="nb-pane-guide" hidden>
+              <div class="nb-contract-card" id="nb-mission-card"></div>
+              <ul class="nb-keys-list">
+                <li><kbd>WASD</kbd> Caminhar / Mirar na ocular</li>
+                <li><kbd>Espaço</kbd> Pular degraus de rocha</li>
+                <li><kbd>E</kbd> Instalar tripé / Nivelar / Ocular</li>
+                <li><kbd>M</kbd> Posicionar / mover Mira Falante</li>
+                <li><kbd>F</kbd> Anotar ângulo Z e Hz da ocular</li>
+                <li><kbd>R</kbd> Recolher tripé para mudar estação</li>
+                <li><kbd>C</kbd> Abrir ou guardar caderneta</li>
+              </ul>
+              <button type="button" class="nb-paper-btn" id="btn-nb-guide-new" style="align-self:flex-start;margin-top:6px;">
+                Sortear Nova Missão 🎲
+              </button>
+            </div>
+
+            <div class="nb-pane" id="nb-pane-notes">
+              <!-- Bloco Taqueometria -->
+              <div id="alt-nb-taq">
+                <div class="nb-section-label">Leitura na Mira (K = 100)</div>
+                <div class="alt-nb-grid">
+                  <label class="alt-nb-field">FS (m)<input type="text" inputmode="decimal" id="alt-in-fs" placeholder="2,45" /></label>
+                  <label class="alt-nb-field">FM (m)<input type="text" inputmode="decimal" id="alt-in-fm" placeholder="2,20" /></label>
+                  <label class="alt-nb-field">FI (m)<input type="text" inputmode="decimal" id="alt-in-fi" placeholder="1,95" /></label>
+                </div>
+                <div class="alt-nb-grid" style="grid-template-columns:1fr 1fr">
+                  <label class="alt-nb-field">Z Mira (°)<input type="text" inputmode="decimal" id="alt-in-z" placeholder="95,40" /></label>
+                  <label class="alt-nb-field">D_H calc. (m)<input type="text" inputmode="decimal" id="alt-in-dh" placeholder="49,55" /></label>
+                </div>
+              </div>
+
+              <!-- Bloco Nivelamento Geométrico -->
+              <div id="alt-nb-niv" hidden>
+                <div class="nb-section-label">Referência: Estaca A = 100,00 m</div>
+                <table class="alt-lance-table">
+                  <thead><tr><th>#</th><th>Ré (m)</th><th>Vante (m)</th></tr></thead>
+                  <tbody id="alt-lance-body"></tbody>
+                </table>
+                <div class="alt-lance-foot">
+                  <span id="alt-lance-preview">Preencha Ré e Vante de cada lance</span>
+                  <button type="button" class="alt-add-lance-btn" id="btn-alt-add-lance">+ Lance</button>
+                </div>
+              </div>
+
+              <div class="nb-notes-head">
+                <span class="nb-section-label">Leituras da ocular ([F])</span>
+                <button type="button" class="nb-calc-toggle" id="nb-calc-toggle">🧮 Calc</button>
+              </div>
+              <div id="nb-calc-box" class="nb-calc-box" hidden></div>
+              <div class="nb-notes-empty" id="nb-notes-empty">Olhe na ocular e pressione [F] para anotar Z e Hz.</div>
+              <ul class="nb-notes-list" id="nb-notes-list"></ul>
+            </div>
+          </div>
+
+          <div class="nb-footer">
+            <div class="nb-answer-line">
+              <label for="alt-in-answer" id="alt-answer-label">Altura Total H:</label>
+              <input type="text" inputmode="decimal" id="alt-in-answer" class="nb-underline-input" placeholder="____" autocomplete="off" />
+              <span>m</span>
+            </div>
+            <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Entregar Relatório</button>
+
+            <div class="nb-feedback" id="nb-feedback" hidden>
+              <strong id="nb-feedback-msg"></strong>
+              <div class="nb-feedback-diag" id="nb-feedback-diag"></div>
+              <div class="nb-feedback-actions">
+                <button type="button" class="nb-paper-btn" id="btn-nb-back-field">Voltar ao Campo</button>
+                <button type="button" class="nb-paper-btn is-accent" id="btn-nb-new-building" hidden>Próxima Missão 🎲</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/altimetria/altimetryApp.js"></script>
+</body>
+</html>

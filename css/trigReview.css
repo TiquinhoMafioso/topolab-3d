@@ -1,340 +1,193 @@
 /* ============================================================
-   FASE 01 — CADERNO DE REVISÃO DE TRIGONOMETRIA (FOLHA ESPIRAL)
-   Mesma identidade visual do Caderno de Exercícios + Post-it lateral
+   FASE 01 — TREINO RÁPIDO DE TRIGONOMETRIA + MODAL DE AJUDA
+   Complementa css/fase1Exercises.css e css/exDeskTools.css
    ============================================================ */
 
-:root {
-  --paper: #faf6ee;
-  --ink: #1e293b;
-  --ink-blue: #1d4ed8;
-  --ink-red: #dc2626;
-  --rule: rgba(59, 130, 246, 0.22);
-  --margin: rgba(220, 38, 38, 0.34);
-  --hand-font: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html, body {
-  min-height: 100%;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: radial-gradient(circle at 50% 0%, #24324a 0%, #0f172a 75%);
-  color: #f1f5f9;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ---- Top Bar escura ---- */
-.rv-topbar {
-  position: sticky; top: 0; z-index: 25;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  min-height: 54px; padding: 8px 18px;
-  background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
-  border-bottom: 1px solid #263449;
-}
-.rv-top-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rv-back-link {
-  display: inline-flex; align-items: center; height: 31px; padding: 0 11px;
-  border-radius: 7px; border: 1px solid #334155; background: #1e293b;
-  color: #cbd5e1; text-decoration: none; font-size: 11.5px; font-weight: 600;
-  transition: all 0.14s ease;
-}
-.rv-back-link:hover { border-color: #fbbf24; color: #fbbf24; }
-.rv-badge {
-  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 5px;
-  background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.38);
-}
-.rv-topbar h1 { font-size: 14px; font-weight: 700; color: #f8fafc; }
-
-.rv-go-ex-btn {
-  display: inline-flex; align-items: center; height: 32px; padding: 0 13px;
-  border-radius: 8px; background: #d97706; color: #ffffff;
-  text-decoration: none; font-size: 12px; font-weight: 700;
+.dr-go-f1-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: #d97706;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 11.5px;
+  font-weight: 700;
   transition: background 0.14s ease;
 }
-.rv-go-ex-btn:hover { background: #b45309; }
+.dr-go-f1-btn:hover { background: #b45309; }
 
-/* ---- Layout principal (Caderno + Post-it lateral) ---- */
-.rv-stage {
-  max-width: 1240px;
-  margin: 20px auto 34px;
-  padding: 0 18px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 24px;
-  align-items: start;
-}
-
-/* ---- 5 Abas marcadoras estilo Post-it ---- */
-.rv-tabs {
+/* ---- Filtro discreto no topo da folha ---- */
+.dr-filter-bar {
   display: flex;
-  gap: 6px;
-  padding-left: 44px;
   flex-wrap: wrap;
-  position: relative;
-  z-index: 5;
-}
-.rv-tab {
-  border: 1px solid rgba(15, 23, 42, 0.22);
-  border-bottom: none;
-  border-radius: 9px 9px 0 0;
-  padding: 7px 13px 6px;
-  font-family: var(--hand-font);
-  font-size: 16px;
-  font-weight: 700;
-  color: #1e293b;
-  cursor: pointer;
-  transform: translateY(3px);
-  opacity: 0.84;
-  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
-}
-.rv-tab:hover { opacity: 0.98; transform: translateY(1px); }
-.rv-tab.active {
-  opacity: 1;
-  transform: translateY(1px);
-  box-shadow: 0 -3px 10px rgba(2, 6, 23, 0.22);
-  padding-bottom: 8px;
-}
-.rv-tab.is-amber { background: #fde68a; }
-.rv-tab.is-blue { background: #bfdbfe; }
-.rv-tab.is-emerald { background: #a7f3d0; }
-.rv-tab.is-rose { background: #fecdd3; }
-.rv-tab.is-violet { background: #ddd6fe; }
-
-/* ---- Folha pautada com espiral ---- */
-.rv-sheet {
-  position: relative;
-  background-color: var(--paper);
-  color: var(--ink);
-  border-radius: 4px 14px 14px 4px;
-  border: 1px solid #d6cbb8;
-  box-shadow:
-    -4px 5px 0 #e6ddc9,
-    -8px 10px 0 #d5cab2,
-    0 22px 54px rgba(2, 6, 23, 0.56);
-  overflow: hidden;
-}
-.rv-spiral {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 38px; z-index: 4; pointer-events: none;
-  background-color: #efe8d8; border-right: 1px solid rgba(148, 163, 184, 0.45);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='28' viewBox='0 0 38 28'%3E%3Ccircle cx='25' cy='14' r='4.6' fill='%23334155'/%3E%3Ccircle cx='25' cy='14' r='3' fill='%230f172a'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%2394a3b8' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%23f1f5f9' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M4 19 C11 23, 21 22, 25 16' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: repeat-y;
-}
-.rv-paper-inner {
-  position: relative;
-  padding: 18px 24px 22px 62px;
-  background-image:
-    linear-gradient(to right, transparent 0, transparent 50px, var(--margin) 50px, var(--margin) 51.5px, transparent 51.5px),
-    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--rule) 27px, var(--rule) 28px);
-}
-
-.rv-sheet-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-.rv-sheet-num {
-  display: inline-block;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
-  color: #b45309; background: rgba(254, 243, 199, 0.9);
-  border: 1px solid #fcd34d; border-radius: 5px; padding: 1px 7px;
-  margin-bottom: 2px;
-}
-.rv-sheet-head h2 {
-  font-family: var(--hand-font);
-  font-size: 27px; font-weight: 700; line-height: 28px; color: #0f172a;
-}
-
-.rv-nav-btns { display: flex; gap: 6px; }
-.rv-nav-btn {
-  padding: 5px 11px; border-radius: 7px; border: 1px dashed #64748b;
-  background: rgba(255, 255, 255, 0.78); color: #1e293b;
-  font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
-}
-.rv-nav-btn:hover:not(:disabled) { background: #fef08a; border-color: #b45309; }
-.rv-nav-btn:disabled { opacity: 0.4; cursor: default; }
-
-.rv-intro {
-  font-family: var(--hand-font);
-  font-size: 18.5px; line-height: 28px; color: #1e293b;
+  gap: 6px;
   margin-bottom: 10px;
 }
-
-/* ---- Palco SVG de Croqui ---- */
-.rv-svg-card {
-  background: rgba(255, 255, 255, 0.62);
-  border: 1.5px dashed rgba(100, 116, 139, 0.42);
-  border-radius: 10px;
-  padding: 8px;
-  margin-bottom: 12px;
+.dr-filter-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(100, 116, 139, 0.38);
+  background: rgba(255, 255, 255, 0.72);
+  color: #475569;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
 }
-.rv-svg-stage {
-  width: 100%;
+.dr-filter-pill:hover {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+}
+.dr-filter-pill.active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fef08a;
+}
+
+/* ---- Palco SVG do exercício ---- */
+.dr-svg-wrap {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1.5px dashed rgba(100, 116, 139, 0.36);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0 14px;
   min-height: 270px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.rv-svg-stage svg {
+.dr-svg-wrap svg {
   width: 100%;
-  max-height: 310px;
+  max-width: 540px;
+  max-height: 280px;
   height: auto;
   display: block;
   font-family: var(--hand-font);
 }
 
-/* ---- Controles interativos na folha ---- */
-.rv-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 10px 13px;
-  border-radius: 9px;
-  background: rgba(241, 245, 249, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  margin-bottom: 12px;
+/* ---- Modal de Ajuda Minimalista (5 abas secas) ---- */
+.dr-help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
 }
-.rv-slider-group {
-  display: flex; align-items: center; gap: 9px; flex: 1 1 210px;
-}
-.rv-slider-group label {
-  font-size: 12.5px; font-weight: 700; color: #0f172a; white-space: nowrap;
-}
-.rv-slider-group input[type="range"] {
-  flex: 1; accent-color: #2563eb; cursor: pointer;
-}
-.rv-slider-val {
-  min-width: 48px; text-align: right;
-  font-family: var(--hand-font); font-size: 19px; font-weight: 700; color: var(--ink-blue);
-}
+.dr-help-backdrop[hidden] { display: none !important; }
 
-.rv-pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.rv-ctrl-btn {
-  padding: 6px 11px; border-radius: 8px;
-  border: 1.5px solid #cbd5e1; background: #ffffff; color: #1e293b;
-  font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
-  transition: all 0.14s ease;
-}
-.rv-ctrl-btn:hover { border-color: #2563eb; color: #1d4ed8; }
-.rv-ctrl-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
-.rv-ctrl-btn.is-accent { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
-.rv-ctrl-btn.is-accent.active { background: #d97706; border-color: #d97706; color: #ffffff; }
-
-/* ---- Cálculo ao vivo ---- */
-.rv-live-math {
-  font-family: var(--hand-font);
-  font-size: 19px;
-  line-height: 28px;
-  color: #0f172a;
-  background: rgba(219, 234, 254, 0.45);
-  border-left: 4px solid #2563eb;
-  border-radius: 0 8px 8px 0;
-  padding: 8px 13px;
-}
-.rv-live-math .m-blue { color: #1d4ed8; font-weight: 700; }
-.rv-live-math .m-red { color: #dc2626; font-weight: 700; }
-.rv-live-math .m-green { color: #047857; font-weight: 700; }
-
-/* ---- Coluna Direita: Post-it + Mini-Teste ---- */
-.rv-side-col {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-top: 32px;
-}
-
-.rv-postit {
-  position: relative;
-  background: linear-gradient(175deg, #fef08a 0%, #fde047 100%);
-  color: #1e293b;
-  border-radius: 3px 3px 14px 3px;
-  padding: 18px 18px 16px;
-  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  transform: rotate(0.7deg);
-}
-.rv-postit-pin {
-  position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
-  width: 58px; height: 15px; border-radius: 3px;
-  background: rgba(255, 255, 255, 0.48); border: 1px solid rgba(180, 83, 9, 0.22);
-}
-.rv-postit h3 {
-  font-family: var(--hand-font);
-  font-size: 21px; font-weight: 700; color: #713f12;
-  border-bottom: 1.5px dashed rgba(113, 63, 18, 0.35);
-  padding-bottom: 5px; margin-bottom: 10px;
-}
-.rv-formula-list {
-  list-style: none;
-  display: flex; flex-direction: column; gap: 7px;
-  font-family: var(--hand-font); font-size: 17.5px; line-height: 1.3;
-}
-.rv-formula-list li {
-  background: rgba(255, 255, 255, 0.46);
-  border-radius: 6px; padding: 5px 9px;
-}
-.rv-tip-box {
-  margin-top: 11px;
-  padding: 8px 10px;
-  border-radius: 7px;
-  background: rgba(15, 23, 42, 0.08);
-  font-size: 12px; line-height: 1.45; color: #422006; font-weight: 600;
-}
-
-/* ---- Mini-Teste Relâmpago ---- */
-.rv-quiz-card {
+.dr-help-modal {
+  width: 100%;
+  max-width: 500px;
   background: #faf6ee;
   color: #1e293b;
+  border-radius: 14px;
   border: 1.5px solid #cbd5e1;
-  border-top: 4px solid #2563eb;
-  border-radius: 12px;
-  padding: 15px 16px;
-  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.36);
+  box-shadow: 0 24px 56px rgba(2, 6, 23, 0.45);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
-.rv-quiz-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin-bottom: 9px;
-}
-.rv-quiz-head h3 { font-size: 14px; font-weight: 800; color: #0f172a; }
-.rv-quiz-new {
-  padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1;
-  background: #ffffff; color: #334155; font-family: inherit;
-  font-size: 11px; font-weight: 700; cursor: pointer;
-}
-.rv-quiz-new:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
 
-.rv-quiz-q {
-  font-family: var(--hand-font);
-  font-size: 18px; line-height: 1.35; color: #1e293b;
+.dr-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #0f172a;
+  color: #f8fafc;
+}
+.dr-help-head h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dr-help-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dr-help-close:hover { background: #334155; }
+
+.dr-help-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 14px 8px;
+  background: #f1eadc;
+  border-bottom: 1px solid #d6cbb8;
+}
+.dr-help-tab {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dr-help-tab:hover { border-color: #2563eb; color: #1d4ed8; }
+.dr-help-tab.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.dr-help-body {
+  padding: 14px 18px 18px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(59, 130, 246, 0.16) 27px,
+    rgba(59, 130, 246, 0.16) 28px
+  );
+}
+.dr-help-svg {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed rgba(100, 116, 139, 0.4);
+  border-radius: 9px;
+  padding: 6px;
   margin-bottom: 10px;
 }
-.rv-quiz-input-row {
-  display: flex; align-items: center; gap: 6px;
+.dr-help-svg svg {
+  width: 100%;
+  max-height: 165px;
+  height: auto;
+  display: block;
+  font-family: var(--hand-font);
 }
-.rv-quiz-input-row input {
-  flex: 1; min-width: 0; padding: 8px 10px;
-  border-radius: 8px; border: 1.5px solid #94a3b8; background: #ffffff;
-  font-family: var(--hand-font); font-size: 18px; font-weight: 700; color: #0f172a;
-  outline: none;
+.dr-help-body h4 {
+  font-family: var(--hand-font);
+  font-size: 21px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 6px;
 }
-.rv-quiz-input-row input:focus { border-color: #2563eb; }
-.rv-quiz-unit {
-  font-family: var(--hand-font); font-size: 20px; font-weight: 700; color: #475569;
+.dr-help-rules {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--hand-font);
+  font-size: 18px;
+  line-height: 1.3;
+  color: #1e293b;
 }
-.rv-quiz-check {
-  padding: 8px 12px; border-radius: 8px; border: none;
-  background: #1d4ed8; color: #ffffff; font-family: inherit;
-  font-size: 12px; font-weight: 700; cursor: pointer;
-}
-.rv-quiz-check:hover { background: #1e40af; }
-
-.rv-quiz-fb {
-  margin-top: 10px; padding: 8px 10px; border-radius: 8px;
-  font-size: 12.2px; line-height: 1.4; font-weight: 600;
-}
-.rv-quiz-fb.is-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.rv-quiz-fb.is-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-
-@media (max-width: 960px) {
-  .rv-stage { grid-template-columns: 1fr; }
-  .rv-side-col { margin-top: 0; }
-  .rv-postit { transform: none; }
+.dr-help-rules li::before {
+  content: '• ';
+  color: #1d4ed8;
+  font-weight: 700;
 }

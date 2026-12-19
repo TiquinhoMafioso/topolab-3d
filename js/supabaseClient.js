@@ -374,3 +374,23 @@ export async function fetchAllResearchData() {
     return { ok: true, profiles: profRes.data || [], attempts: attRes.data || [] };
   } catch (err) { return { ok: false, profiles: [], attempts: [], error: friendlyError(err) }; }
 }
+
+/** Soma pontos reduzidos de revisão/treino ao placar sem alterar completed_count ou unlocked_level. */
+export async function addBonusScore(points) {
+  const pts = Math.max(0, Math.round(Number(points) || 0));
+  if (pts <= 0 || isAdminSession()) return { ok: false };
+  const sb = getClient();
+  if (!sb) return { ok: false };
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) return { ok: false };
+    const cur = await ensureProfileRow(sb, user);
+    if (cur.is_admin) return { ok: true, skippedAdmin: true };
+    const { data: updated } = await sb.from('profiles')
+      .update({ score: (Number(cur.score) || 0) + pts })
+      .eq('id', user.id).select('*').single();
+    if (updated) emitAuthChange(updated);
+    return { ok: true, profile: updated };
+  } catch { return { ok: false }; }
+}

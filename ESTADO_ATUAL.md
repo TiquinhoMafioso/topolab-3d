@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `418b8f5` — Backup antes do Caderno de Revisão de Trigonometria)
+> Última atualização: 19/12/2026 (Último commit Git: `f464430` — Backup antes de converter Revisão em Treino Rápido Minimalista)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -10,7 +10,7 @@ Terreno interativo/
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
-├── fase1-revisao.html            (96 linhas — Fase 01: Caderno Espiral de Revisão de Trigonometria em 5 folhas interativas)
+├── fase1-revisao.html            (167 linhas — Fase 01: Treino Rápido de Trigonometria com TopoCalc FX, Bloco de Notas e Modal de Ajuda)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (201 linhas — Fase 02: Planimetria & Marco)
 ├── fase3-planialtimetria.html    (617 linhas — Fase 03: Planialtimetria 3D)
@@ -31,7 +31,7 @@ Terreno interativo/
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
-│   ├── trigReview.css            (340 linhas — Caderno Espiral de Revisão, 5 abas post-it e Mini-Teste Relâmpago)
+│   ├── trigReview.css            (193 linhas — Treino Rápido de Trigonometria, filtros de tema e Modal de Ajuda 5 abas)
 │   └── walkie.css                (363 linhas — HUD do Walkie-Talkie de campo, card vibrante, chamada insistente e conversa)
 └── js/
     ├── authUi.js                 (339 linhas)
@@ -39,7 +39,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (209 linhas)
     ├── researchDashboard.js      (351 linhas)
-    ├── supabaseClient.js         (376 linhas)
+    ├── supabaseClient.js         (396 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -76,9 +76,10 @@ Terreno interativo/
     │   ├── sketchTargets.js      (206 linhas)
     │   ├── theodoliteApp.js      (240 linhas)
     │   ├── tribrach3d.js         (350 linhas)
+    │   ├── trigDrillGenerator.js (287 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (259 linhas)
-    │   ├── trigReviewData.js     (362 linhas)
+    │   ├── trigReviewApp.js      (217 linhas)
+    │   ├── trigReviewData.js     (115 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (371 linhas)
     ├── fase2/
@@ -100,7 +101,7 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
-- `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, atualização de `profiles`, `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
+- `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
 - `js/researchDashboard.js`: Controlador do Painel de Pesquisa (`pesquisa.html`) com guarda `is_admin`, 4 KPIs da turma, filtros por aluno/cenário, 2 gráficos Chart.js (Evolução da Precisão e Principais Causas de Erro), tabela detalhada e exportação CSV UTF-8 com anonimização determinística (`Aluno_01`, `Aluno_02`...).
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
@@ -129,9 +130,10 @@ Terreno interativo/
 - `js/fase1/scene25d.js`: Cena Three.js HD-2D (`FOV 30°`, sombras suaves `PCFSoftShadowMap`, `THREE.Fog` calibrado no horizonte), segunda `PerspectiveCamera` (`FOV 10°`) renderizando a visão real da luneta em `#scope-canvas`, auto-enquadramento e raycasting em `Z = 0`.
 - `js/fase1/sciCalc.js`: Calculadora científica em graus (`DEG`: `sin`, `cos`, `tan`, `√`, `x²`, `π`, `Ans`, parênteses, atalhos `+ Anotar` e `Usar em H →`) + Bloco de Notas amarelo pautado persistido em `localStorage['topolab_f1_notepad_v1']`.
 - `js/fase1/scopeView.js`: Helper de badges HUD translúcidos leves e sincronização do selo `ALVO NO TOPO` no visor circular da luneta 3D.
+- `js/fase1/trigDrillGenerator.js`: Gerador procedural de 7 tipos de exercícios de revisão (Complementares, Suplementares, Paralelas/Regra do Z/OPV/Colaterais, Soma do Triângulo, Soma do Quadrilátero, Pitágoras e Razões Trigonométricas) com croquis SVG em traço de caderno e `?` em vermelho.
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
-- `js/fase1/trigReviewData.js`: Conteúdo didático, croquis SVG interativos em estilo caderno e geradores de Mini-Teste Relâmpago das 5 folhas de Revisão (Ângulos & Regra do Z, Retângulo/Triângulos, Catetos/Pitágoras, SOH-CAH-TOA e Zênite `Z`).
-- `js/fase1/trigReviewApp.js`: Controlador do Caderno de Revisão (`fase1-revisao.html`) gerenciando abas post-it, sliders/botões interativos, cálculo ao vivo, resumo lateral e correção instantânea do Mini-Teste Relâmpago.
+- `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (5 abas secas com esquema SVG + regras curtas) exibida somente dentro do modal *"Preciso de ajuda?"*.
+- `js/fase1/trigReviewApp.js`: Controlador do Treino Rápido Minimalista (`fase1-revisao.html`) com filtros de tema, `TopoCalc FX` + Bloco de Notas, pontuação reduzida (`+15` sem ajuda / `+5` com ajuda, sem contar para o desbloqueio da Prática 3D) e modal de consulta rápida.
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra, 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.

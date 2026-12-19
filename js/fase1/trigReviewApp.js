@@ -1,259 +1,217 @@
-import { REVIEW_SHEETS, fmtBR } from './trigReviewData.js';
-import { playPageFlipSound, playWriteSound, playRewardSound } from './paperAudio.js';
+import { generateTrigDrill, fmtBR } from './trigDrillGenerator.js';
+import { HELP_TABS } from './trigReviewData.js';
+import { initDeskTools } from './sciCalc.js';
+import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
+import { addBonusScore } from '../supabaseClient.js';
 
 /**
- * TrigReviewApp — Controlador do Caderno de Revisão de Trigonometria (`fase1-revisao.html`).
- * Gerencia as 5 folhas pautadas, os controles deslizantes/botões dos croquis SVG,
- * o Post-it de resumo lateral e o Mini-Teste Relâmpago com correção instantânea.
+ * TrigReviewApp — Treino Rápido Minimalista de Geometria & Trigonometria (`fase1-revisao.html`).
+ * Sorteia exercícios diretos (7 tipos), pontua de forma reduzida (+15 sem ajuda / +5 com ajuda)
+ * sem contar para o desbloqueio da prática 3D, e mantém o resumo em modal compacto.
  */
+
+const SHARED_SCORE_KEY = 'topolab_f1_exercises_v1';
+const DRILL_STREAK_KEY = 'topolab_f1_drill_v1';
+
+function readSharedScore() {
+  try {
+    const raw = localStorage.getItem(SHARED_SCORE_KEY);
+    return raw ? Math.max(0, Number(JSON.parse(raw)?.score) || 0) : 0;
+  } catch { return 0; }
+}
+
+function addSharedLocalScore(points) {
+  try {
+    const raw = localStorage.getItem(SHARED_SCORE_KEY);
+    const parsed = raw ? JSON.parse(raw) : { score: 0, streak: 0, bestStreak: 0, solved: 0 };
+    // Soma apenas ao placar de pontos, SEM incrementar parsed.solved (não burla desbloqueio da prática 3D)
+    parsed.score = (Number(parsed.score) || 0) + points;
+    localStorage.setItem(SHARED_SCORE_KEY, JSON.stringify(parsed));
+    return parsed.score;
+  } catch { return readSharedScore() + points; }
+}
+
+function readDrillStreak() {
+  try { return Math.max(0, Number(JSON.parse(localStorage.getItem(DRILL_STREAK_KEY) || '{}').streak) || 0); }
+  catch { return 0; }
+}
+function saveDrillStreak(streak) {
+  try { localStorage.setItem(DRILL_STREAK_KEY, JSON.stringify({ streak })); } catch { /* silencioso */ }
+}
 
 const $ = (id) => document.getElementById(id);
 
 const ui = {
-  tabs: document.querySelectorAll('.rv-tab[data-sheet]'),
-  sheetNum: $('rv-sheet-num'),
-  sheetTitle: $('rv-sheet-title'),
-  sheetIntro: $('rv-sheet-intro'),
-  btnPrev: $('btn-rv-prev'),
-  btnNext: $('btn-rv-next'),
-  svgStage: $('rv-svg-stage'),
-  controls: $('rv-controls'),
-  liveMath: $('rv-live-math'),
-  formulaList: $('rv-formula-list'),
-  tipBox: $('rv-tip-box'),
-  quizQ: $('rv-quiz-question'),
-  quizInput: $('rv-quiz-input'),
-  quizUnit: $('rv-quiz-unit'),
-  btnQuizNew: $('btn-quiz-new'),
-  btnQuizCheck: $('btn-quiz-check'),
-  quizFb: $('rv-quiz-fb'),
+  statStreak: $('dr-stat-streak'),
+  statScore: $('dr-stat-score'),
+  filterBar: $('dr-filter-bar'),
+  title: $('dr-title'),
+  prompt: $('dr-prompt'),
+  svgWrap: $('dr-svg-wrap'),
+  btnSkip: $('btn-dr-skip'),
+  btnHelp: $('btn-dr-help'),
+  inputAns: $('dr-input-ans'),
+  unit: $('dr-unit'),
+  btnCheck: $('btn-dr-check'),
+  feedback: $('dr-feedback'),
+  fbTitle: $('dr-fb-title'),
+  fbDetail: $('dr-fb-detail'),
+  btnNext: $('btn-dr-next'),
+  helpBackdrop: $('dr-help-backdrop'),
+  btnHelpClose: $('btn-dr-help-close'),
+  helpTabs: $('dr-help-tabs'),
+  helpSvg: $('dr-help-svg'),
+  helpTitle: $('dr-help-title'),
+  helpRules: $('dr-help-rules'),
 };
 
-let activeIdx = 0;
-let activeQuiz = null;
-const sheetStates = REVIEW_SHEETS.map((s) => ({ ...s.defaults }));
+let activeCategory = 'all';
+let currentDrill = null;
+let solvedCurrent = false;
+let usedHelp = false;
+let drillStreak = readDrillStreak();
+let totalScore = readSharedScore();
+let activeHelpIdx = 0;
 
-function renderControls(sheet, st) {
-  const wrap = ui.controls;
-  if (sheet.id === 'angles') {
-    wrap.innerHTML = `
-      <div class="rv-pill-group">
-        <button type="button" class="rv-ctrl-btn ${st.mode === 'parallel' ? 'active' : ''}" data-mode="parallel">Paralelas (Regra do Z)</button>
-        <button type="button" class="rv-ctrl-btn ${st.mode === 'comp' ? 'active' : ''}" data-mode="comp">Complementares (90°)</button>
-        <button type="button" class="rv-ctrl-btn ${st.mode === 'supp' ? 'active' : ''}" data-mode="supp">Suplementares (180°)</button>
-      </div>
-      <div class="rv-slider-group">
-        <label for="sl-theta">Ângulo θ</label>
-        <input id="sl-theta" type="range" min="20" max="75" step="1" value="${st.theta}" />
-        <span class="rv-slider-val" id="val-theta">${st.theta}°</span>
-      </div>`;
-    wrap.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        st.mode = btn.dataset.mode;
-        renderControls(sheet, st);
-        updateLiveGraphics();
-      });
-    });
-    const sl = wrap.querySelector('#sl-theta');
-    sl.addEventListener('input', () => {
-      st.theta = Number(sl.value);
-      wrap.querySelector('#val-theta').textContent = `${st.theta}°`;
-      updateLiveGraphics();
-    });
-    return;
+function renderStats(pop = false) {
+  ui.statStreak.textContent = `🔥 Sequência: ${drillStreak}`;
+  ui.statScore.textContent = `⭐ ${totalScore} pts`;
+  if (pop) {
+    ui.statStreak.classList.remove('is-pop');
+    void ui.statStreak.offsetWidth;
+    ui.statStreak.classList.add('is-pop');
   }
-
-  if (sheet.id === 'rect') {
-    wrap.innerHTML = `
-      <button type="button" class="rv-ctrl-btn is-accent ${st.split ? 'active' : ''}" id="btn-rect-split">
-        ${st.split ? '🧩 Juntar Retângulo (360°)' : '✂️ Traçar Diagonal / Dividir'}
-      </button>
-      <div class="rv-slider-group">
-        <label for="sl-alpha">Ângulo agudo α</label>
-        <input id="sl-alpha" type="range" min="20" max="70" step="1" value="${st.alpha}" />
-        <span class="rv-slider-val" id="val-alpha">${st.alpha}°</span>
-      </div>`;
-    wrap.querySelector('#btn-rect-split').addEventListener('click', () => {
-      st.split = !st.split;
-      playWriteSound();
-      renderControls(sheet, st);
-      updateLiveGraphics();
-    });
-    const sl = wrap.querySelector('#sl-alpha');
-    sl.addEventListener('input', () => {
-      st.alpha = Number(sl.value);
-      wrap.querySelector('#val-alpha').textContent = `${st.alpha}°`;
-      updateLiveGraphics();
-    });
-    return;
-  }
-
-  if (sheet.id === 'pythagoras') {
-    wrap.innerHTML = `
-      <button type="button" class="rv-ctrl-btn is-accent" id="btn-swap-ref">
-        🔄 Trocar ângulo de referência (atual: ${st.refAngle === 'alpha' ? 'α' : 'β'})
-      </button>
-      <div class="rv-slider-group">
-        <label for="sl-b">Cateto b</label>
-        <input id="sl-b" type="range" min="3" max="16" step="1" value="${st.b}" />
-        <span class="rv-slider-val" id="val-b">${st.b} m</span>
-      </div>
-      <div class="rv-slider-group">
-        <label for="sl-c">Cateto c</label>
-        <input id="sl-c" type="range" min="3" max="16" step="1" value="${st.c}" />
-        <span class="rv-slider-val" id="val-c">${st.c} m</span>
-      </div>`;
-    wrap.querySelector('#btn-swap-ref').addEventListener('click', () => {
-      st.refAngle = st.refAngle === 'alpha' ? 'beta' : 'alpha';
-      playWriteSound();
-      renderControls(sheet, st);
-      updateLiveGraphics();
-    });
-    const slB = wrap.querySelector('#sl-b');
-    const slC = wrap.querySelector('#sl-c');
-    slB.addEventListener('input', () => {
-      st.b = Number(slB.value);
-      wrap.querySelector('#val-b').textContent = `${st.b} m`;
-      updateLiveGraphics();
-    });
-    slC.addEventListener('input', () => {
-      st.c = Number(slC.value);
-      wrap.querySelector('#val-c').textContent = `${st.c} m`;
-      updateLiveGraphics();
-    });
-    return;
-  }
-
-  if (sheet.id === 'sohcahtoa') {
-    wrap.innerHTML = `
-      <div class="rv-slider-group">
-        <label for="sl-D">Distância D (CA)</label>
-        <input id="sl-D" type="range" min="10" max="60" step="2" value="${st.D}" />
-        <span class="rv-slider-val" id="val-D">${st.D} m</span>
-      </div>
-      <div class="rv-slider-group">
-        <label for="sl-a4">Ângulo α</label>
-        <input id="sl-a4" type="range" min="15" max="65" step="1" value="${st.alpha}" />
-        <span class="rv-slider-val" id="val-a4">${st.alpha}°</span>
-      </div>`;
-    const slD = wrap.querySelector('#sl-D');
-    const slA = wrap.querySelector('#sl-a4');
-    slD.addEventListener('input', () => {
-      st.D = Number(slD.value);
-      wrap.querySelector('#val-D').textContent = `${st.D} m`;
-      updateLiveGraphics();
-    });
-    slA.addEventListener('input', () => {
-      st.alpha = Number(slA.value);
-      wrap.querySelector('#val-a4').textContent = `${st.alpha}°`;
-      updateLiveGraphics();
-    });
-    return;
-  }
-
-  // Folha 05: Zênite (Z)
-  wrap.innerHTML = `
-    <div class="rv-slider-group">
-      <label for="sl-Z">Ângulo Zenital (Z)</label>
-      <input id="sl-Z" type="range" min="30" max="140" step="1" value="${st.Z}" />
-      <span class="rv-slider-val" id="val-Z">${st.Z}°</span>
-    </div>
-    <div class="rv-pill-group">
-      <button type="button" class="rv-ctrl-btn ${st.Z < 90 ? 'active' : ''}" data-z="58">Cima (58°)</button>
-      <button type="button" class="rv-ctrl-btn ${st.Z === 90 ? 'active' : ''}" data-z="90">Horiz. (90°)</button>
-      <button type="button" class="rv-ctrl-btn ${st.Z > 90 ? 'active' : ''}" data-z="118">Baixo (118°)</button>
-    </div>`;
-  const slZ = wrap.querySelector('#sl-Z');
-  slZ.addEventListener('input', () => {
-    st.Z = Number(slZ.value);
-    wrap.querySelector('#val-Z').textContent = `${st.Z}°`;
-    wrap.querySelectorAll('[data-z]').forEach((b) => {
-      const zPreset = Number(b.dataset.z);
-      b.classList.toggle('active', (zPreset < 90 && st.Z < 90) || (zPreset === 90 && st.Z === 90) || (zPreset > 90 && st.Z > 90));
-    });
-    updateLiveGraphics();
-  });
-  wrap.querySelectorAll('[data-z]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      st.Z = Number(btn.dataset.z);
-      renderControls(sheet, st);
-      updateLiveGraphics();
-    });
-  });
 }
 
-function updateLiveGraphics() {
-  const sheet = REVIEW_SHEETS[activeIdx];
-  const st = sheetStates[activeIdx];
-  ui.svgStage.innerHTML = sheet.renderSvg(st);
-  ui.liveMath.innerHTML = sheet.renderMath(st);
+function startDrill(withFlip = false) {
+  currentDrill = generateTrigDrill(activeCategory);
+  solvedCurrent = false;
+  usedHelp = false;
+  if (withFlip) playPageFlipSound();
+
+  const numStr = String(currentDrill.number).padStart(2, '0');
+  ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
+  ui.prompt.textContent = currentDrill.prompt;
+  ui.svgWrap.innerHTML = currentDrill.svg;
+  ui.unit.textContent = currentDrill.unit;
+
+  ui.inputAns.value = '';
+  ui.inputAns.disabled = false;
+  ui.btnCheck.disabled = false;
+  ui.btnCheck.textContent = 'Corrigir';
+  ui.feedback.hidden = true;
+  ui.feedback.className = 'ex-feedback';
+  ui.inputAns.focus();
 }
 
-function loadNewQuiz() {
-  const sheet = REVIEW_SHEETS[activeIdx];
-  activeQuiz = sheet.makeQuiz();
-  ui.quizQ.textContent = activeQuiz.q;
-  ui.quizUnit.textContent = activeQuiz.unit;
-  ui.quizInput.value = '';
-  ui.quizFb.hidden = true;
-  ui.quizFb.className = 'rv-quiz-fb';
-}
-
-function checkQuiz() {
-  if (!activeQuiz) return;
-  const raw = ui.quizInput.value.replace(',', '.').trim();
+function checkAnswer() {
+  if (!currentDrill || solvedCurrent) return;
+  const raw = ui.inputAns.value.replace(',', '.').trim();
   const val = Number(raw);
-  ui.quizFb.hidden = false;
+  ui.feedback.hidden = false;
+
   if (!raw || !Number.isFinite(val)) {
-    ui.quizFb.className = 'rv-quiz-fb is-err';
-    ui.quizFb.textContent = 'Digite um número válido para conferir.';
+    ui.feedback.className = 'ex-feedback is-err';
+    ui.fbTitle.textContent = 'Digite um número válido.';
+    ui.fbDetail.textContent = '';
     return;
   }
-  const ok = Math.abs(val - activeQuiz.ans) <= activeQuiz.tol;
+
+  const diff = Math.abs(val - currentDrill.answer);
+  const ok = currentDrill.tol === 0 ? diff < 1e-6 : diff <= currentDrill.tol;
+
   if (ok) {
+    solvedCurrent = true;
+    ui.inputAns.disabled = true;
+    ui.btnCheck.disabled = true;
+    ui.btnCheck.textContent = 'Correto ✓';
+
+    const pts = usedHelp ? 5 : 15;
+    drillStreak += 1;
+    saveDrillStreak(drillStreak);
+    totalScore = addSharedLocalScore(pts);
+    addBonusScore(pts);
+    renderStats(true);
     playRewardSound();
-    ui.quizFb.className = 'rv-quiz-fb is-ok';
-    ui.quizFb.textContent = `✓ Perfeito! ${activeQuiz.exp}`;
-  } else {
-    ui.quizFb.className = 'rv-quiz-fb is-err';
-    const expected = Number.isInteger(activeQuiz.ans) ? activeQuiz.ans : fmtBR(activeQuiz.ans, 2);
-    ui.quizFb.textContent = `Quase! O esperado era ${expected}${activeQuiz.unit} (${activeQuiz.exp}). Clique em "Outro exemplo" para tentar de novo!`;
+
+    const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
+    ui.feedback.className = 'ex-feedback is-ok';
+    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
+    ui.fbDetail.textContent = usedHelp
+      ? 'Acertou após consultar a folha de ajuda (+5 pts).'
+      : 'Acerto direto sem ajuda (+15 pts)!';
+    return;
   }
+
+  drillStreak = 0;
+  saveDrillStreak(0);
+  renderStats(false);
+  ui.feedback.className = 'ex-feedback is-err';
+  ui.fbTitle.textContent = '✗ Não bateu.';
+  ui.fbDetail.textContent = currentDrill.isDecimal
+    ? 'Revise sua conta (calculadora em DEG, precisão ±0,1) ou clique em "Preciso de ajuda?".'
+    : 'Revise o cálculo do ângulo ou clique em "Preciso de ajuda?".';
 }
 
-function openSheet(index, withSound = true) {
-  activeIdx = Math.max(0, Math.min(REVIEW_SHEETS.length - 1, index));
-  if (withSound) playPageFlipSound();
-  const sheet = REVIEW_SHEETS[activeIdx];
-  const st = sheetStates[activeIdx];
-
-  ui.tabs.forEach((tab) => {
-    const isAct = Number(tab.dataset.sheet) === activeIdx;
-    tab.classList.toggle('active', isAct);
-    tab.setAttribute('aria-selected', String(isAct));
+// --- Modal de Ajuda Minimalista (5 abas secas) ---
+function renderHelpTab(idx) {
+  activeHelpIdx = idx;
+  const tab = HELP_TABS[idx];
+  ui.helpTabs.querySelectorAll('.dr-help-tab').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.idx) === idx);
   });
-
-  ui.sheetNum.textContent = sheet.num;
-  ui.sheetTitle.textContent = sheet.title;
-  ui.sheetIntro.textContent = sheet.intro;
-  ui.btnPrev.disabled = activeIdx === 0;
-  ui.btnNext.disabled = activeIdx === REVIEW_SHEETS.length - 1;
-
-  ui.formulaList.innerHTML = sheet.formulas.map((f) => `<li>${f}</li>`).join('');
-  ui.tipBox.textContent = sheet.tip;
-
-  renderControls(sheet, st);
-  updateLiveGraphics();
-  loadNewQuiz();
+  ui.helpSvg.innerHTML = tab.svg;
+  ui.helpTitle.textContent = tab.title;
+  ui.helpRules.innerHTML = tab.rules.map((r) => `<li>${r}</li>`).join('');
 }
 
-ui.tabs.forEach((tab) => {
-  tab.addEventListener('click', () => openSheet(Number(tab.dataset.sheet), true));
-});
-ui.btnPrev.addEventListener('click', () => openSheet(activeIdx - 1, true));
-ui.btnNext.addEventListener('click', () => openSheet(activeIdx + 1, true));
-ui.btnQuizNew.addEventListener('click', () => { playWriteSound(); loadNewQuiz(); ui.quizInput.focus(); });
-ui.btnQuizCheck.addEventListener('click', checkQuiz);
-ui.quizInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkQuiz(); });
+function openHelpModal() {
+  usedHelp = true;
+  playPageFlipSound();
+  // Abre na aba mais relevante para o tipo atual
+  const mapIdx = { comp: 0, supp: 0, parallel: 0, tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3 };
+  renderHelpTab(mapIdx[currentDrill?.type] ?? activeHelpIdx);
+  ui.helpBackdrop.hidden = false;
+}
 
-openSheet(0, false);
+function closeHelpModal() {
+  ui.helpBackdrop.hidden = true;
+}
+
+ui.helpTabs.innerHTML = HELP_TABS
+  .map((t, i) => `<button type="button" class="dr-help-tab" data-idx="${i}">${t.tabLabel}</button>`)
+  .join('');
+ui.helpTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('.dr-help-tab[data-idx]');
+  if (btn) { playWriteSound(); renderHelpTab(Number(btn.dataset.idx)); }
+});
+
+ui.btnHelp.addEventListener('click', openHelpModal);
+ui.btnHelpClose.addEventListener('click', closeHelpModal);
+ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
+
+ui.filterBar.addEventListener('click', (e) => {
+  const btn = e.target.closest('.dr-filter-pill[data-cat]');
+  if (!btn) return;
+  activeCategory = btn.dataset.cat;
+  ui.filterBar.querySelectorAll('.dr-filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+  startDrill(true);
+});
+
+ui.btnSkip.addEventListener('click', () => startDrill(true));
+ui.btnNext.addEventListener('click', () => startDrill(true));
+ui.btnCheck.addEventListener('click', checkAnswer);
+ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+
+initDeskTools({
+  onSendToAnswer: (valStr) => {
+    if (!ui.inputAns.disabled) {
+      ui.inputAns.value = valStr;
+      ui.inputAns.focus();
+    }
+  },
+});
+
+renderStats(false);
+startDrill(false);

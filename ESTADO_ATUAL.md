@@ -1,12 +1,12 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `47529ba` — Backup antes de adicionar Exercício Desafio de Ângulos Sobrepostos)
+> Última atualização: 19/12/2026 (Último commit Git: `1760890` — Backup antes do novo fundo de curvas de nível no Menu Principal)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (231 linhas — Menu Principal: TopoLab 3D + controle ADM de bloqueio F2/F3 + Perfil/Ranking)
+├── index.html                    (220 linhas — Menu Principal: fundo cartográfico real + controle ADM F2/F3 + Perfil/Ranking)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01 (desbloqueio 10 ex.): Ilhas 3D Bad North + Walkie-Talkie + Perfil/Ranking Supabase)
@@ -28,7 +28,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (286 linhas — Top Bar própria, tela cheia, HUD, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── hub.css                   (265 linhas — 2 portais + trilha + controle ADM de bloqueio temporário das Fases 02/03)
+│   ├── hub.css                   (270 linhas — papel cartográfico #F3F2ED + máscara radial + controle ADM F2/F3)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -38,10 +38,11 @@ Terreno interativo/
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (257 linhas)
-    ├── phaseLocks.js             (92 linhas)
+    ├── hub.js                    (259 linhas)
+    ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── supabaseClient.js         (396 linhas)
+    ├── topoBg.js                 (218 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -114,6 +115,7 @@ Terreno interativo/
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/hub.js`: Menu Principal em 2 portais (trilha recolhível das 3 fases didáticas, persistência `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03 e resumo do escritório).
 - `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente as Fases 02 e 03 para alunos.
+- `js/topoBg.js`: Gerador cartográfico procedural em Canvas (`Marching Squares` + suavização Chaikin) que renderiza curvas de nível reais sem cruzamentos em verde-ardósia (mestras e intermediárias) com cotas de altitude discretas nas bordas do Menu Principal.
 - `js/office/officeSprites.js`: Gerador procedural de texturas e sprites 2D pixel-art (`NearestFilter`) para a mesa de madeira, piso, monitores, placa personalizada do escritório, plantas, 3 colegas trabalhando e pedestres/carros na rua.
 - `js/office/officeScene.js`: Cena Three.js HD-2D em 1ª pessoa sentado na mesa com paralaxe suave no mouse, 4 objetos clicáveis (Papelada, Telefone com tremor/LED, Pasta de Alvarás e Caixa de Entrada com badge), colegas animados e janela panorâmica para a rua viva.
 - `js/office/officeApp.js`: Controlador do Hub do Escritório em `escritorio.html` (modal de cadastro inicial, mural com 3 contratos, diálogo de ligação telefônica, abertura da Loja/Ranking, cartas de feedback e alternância limpa Mesa ↔ Campo 3D).

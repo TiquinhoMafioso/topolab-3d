@@ -2,6 +2,7 @@ import { getCompany, getRankInfo } from './company.js';
 import { initAuthUi } from './authUi.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
+import { initTopoBackground } from './topoBg.js';
 
 /**
  * TopoLab 3D — Hub Principal (2 Portais: Laboratório Didático vs. Escritório de Topografia).
@@ -199,6 +200,7 @@ function initHubPage() {
   const root = document.getElementById('hub-root');
   if (!root) return;
 
+  initTopoBackground('hub-topo-bg');
   renderHubState();
 
   initAuthUi({

@@ -3,6 +3,7 @@ import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
 import { createWalkieTalkie } from './walkieTalkie.js';
 import { createPracticePauseMenu } from './practicePauseMenu.js';
+import { createSketchMode3d } from './sketchMode3d.js';
 import { createPracticeScenario } from './practiceTerrains.js';
 import { BIOME_IDS, ISLAND_BIOMES } from './islandBiomes.js';
 import { isPracticeUnlocked } from '../hub.js';
@@ -53,6 +54,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   const st = {
     active: false, targetH: 22, scenario: null, leveled: false, nearTripod: false,
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
+    measured: { D: null, hi: null, z1: null },
   };
   const scenTitleEl = $('pr-scenario-title');
   let lastBiomeId = null;
@@ -66,20 +68,18 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3200);
   }
 
-  let scene = null, leveling = null, notebook = null, pauseMenu = null;
+  let scene = null, leveling = null, notebook = null, pauseMenu = null, sketchMode = null;
   const walkie = createWalkieTalkie({
     container: practiceShell,
-    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || sketchMode?.isActive() || isAuthModalOpen() || isTypingInField(),
     onAnswer: () => scene?.releasePointerLock(),
   });
   getCurrentProfile().then(() => pauseMenu?.refreshAdminTools?.());
 
   function renderPrompts() {
     if (!scene) return;
-    if (scene.mode === 'level') {
-      ui.promptsBar.innerHTML = '';
-      ui.tapeMenu.hidden = true;
-      return;
+    if (scene.mode === 'level' || sketchMode?.isActive()) {
+      ui.promptsBar.innerHTML = ''; ui.tapeMenu.hidden = true; return;
     }
     if (scene.mode === 'ocular') {
       ui.controlsHint.textContent = 'Arrastar / WASD / Setas: Mirar  |  Shift: Fino  |  Scroll: Zoom  |  C: Caderneta  |  Esc: Sair';
@@ -103,9 +103,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
         ? '<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar Teodolito</button>'
         : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Teodolito</button>');
       parts.push('<button type="button" class="pr-chip-btn" data-act="tape-menu"><kbd>T</kbd> Puxar Trena</button>');
+      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
       parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
     } else {
-      parts.push('<span class="pr-chip-passive">Aproxime-se do tripé para usar, puxar a trena ou recolher</span>');
+      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
     }
     ui.promptsBar.innerHTML = parts.join('');
   }
@@ -114,19 +115,12 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (act === 'install') {
       const res = scene.installTripodAtPlayer();
       if (!res.ok) { showToast(res.reason); return; }
-      st.leveled = false;
-      st.ocularAimInitialized = false;
+      st.leveled = false; st.ocularAimInitialized = false;
       leveling.randomizeInitialState(scene.hi);
-      showToast('Tripé montado! Pressione [E] para nivelar o teodolito.');
-      renderPrompts();
+      showToast('Tripé montado! Pressione [E] para nivelar o teodolito.'); renderPrompts();
     } else if (act === 'level') {
-      scene.releasePointerLock();
-      st.tapeMenuOpen = false;
-      scene.setTapeMode('none');
-      scene.setMode('level');
-      ui.levelOverlay.hidden = false;
-      leveling.start();
-      renderPrompts();
+      scene.releasePointerLock(); st.tapeMenuOpen = false; scene.setTapeMode('none'); scene.setMode('level');
+      ui.levelOverlay.hidden = false; leveling.start(); renderPrompts();
     } else if (act === 'ocular') {
       const check = scene.isStationValid();
       if (!check.valid) { showToast(check.reason); return; }
@@ -147,12 +141,13 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       scene.setTapeMode('none');
       renderPrompts();
     } else if (act === 'pickup') {
-      st.tapeMenuOpen = false;
-      st.leveled = false;
-      st.ocularAimInitialized = false;
-      scene.pickupTripod();
-      showToast('Tripé recolhido. Caminhe até outro ponto e pressione [E] para montar.');
-      renderPrompts();
+      st.tapeMenuOpen = false; st.leveled = false; st.ocularAimInitialized = false;
+      st.measured = { D: null, hi: null, z1: null };
+      scene.pickupTripod(); showToast('Tripé recolhido. Caminhe até outro ponto e pressione [E] para montar.'); renderPrompts();
+    } else if (act === 'sketch-3d') {
+      if (scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
+        scene.releasePointerLock(); sketchMode?.toggle();
+      }
     }
   }
 
@@ -161,6 +156,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     const chosenBiome = biomeId || pickRandomBiomeId(); lastBiomeId = chosenBiome;
     st.scenario = createPracticeScenario(resolvedKind, chosenBiome);
     st.targetH = st.scenario.targetH; st.leveled = false; st.tapeMenuOpen = false; st.ocularAimInitialized = false;
+    st.measured = { D: null, hi: null, z1: null };
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true; ui.tapeBadge.hidden = true;
     leveling.stop(); notebook.resetForNewBuilding(); scene.setupScenario(st.scenario);
     notebook.setContract({ title: st.scenario.title, shortTag: st.scenario.shortTag, desc: st.scenario.desc, scenarioId: st.scenario.id });
@@ -184,6 +180,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       ui.tapeBadge.hidden = false;
       ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : 'Distância Horizontal (D)';
       ui.tapeBadgeVal.textContent = info.mode === 'hi' ? `hᵢ = ${info.value.toFixed(2)} m` : `${info.value.toFixed(2)} m`;
+      if (info.mode === 'hi') st.measured.hi = info.value;
+      else if (info.mode === 'D') st.measured.D = info.value;
     },
     onOcularChange: (hzDeg, zenithDeg, zoom) => {
       st.liveOcular = { z: zenithDeg, hz: hzDeg };
@@ -195,11 +193,19 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
     },
   });
+  sketchMode = createSketchMode3d({
+    scene: scene.scene, camera: scene.camera, renderer: scene.renderer, container: practiceShell,
+    worldGroup: scene.worldGroup, buildingGroup: scene.buildingGroup, theoGroup: scene.theo.group,
+    getContext: () => ({ station: scene.station, hi: scene.hi, targetH: st.targetH, baseY: st.scenario?.buildingBaseY ?? 0, measured: st.measured }),
+    onStateChange: () => renderPrompts(),
+  });
+  scene.setSketchController(sketchMode);
+
   pauseMenu = createPracticePauseMenu({
     container: practiceShell, escPillBtn: $('btn-hud-esc'), scene, exercisesUrl: 'fase1-exercicios.html',
     controls: [
       ['WASD', 'Andar'], ['Espaço', 'Pular degraus'], ['Esq/Dir', 'Girar câmera'], ['Scroll', 'Zoom'],
-      ['E', 'Armar / Usar Teodolito'], ['T', 'Puxar Trena'], ['R', 'Recolher Tripé'], ['F', 'Anotar · C Caderneta'],
+      ['E', 'Armar / Usar Teodolito'], ['T', 'Puxar Trena · R Recolher'], ['B', 'Modo Croqui 3D'], ['F', 'Anotar · C Caderneta'],
     ],
     adminTools: {
       biomes: BIOME_IDS.map((id) => ({ id, label: ISLAND_BIOMES[id].name })),
@@ -224,12 +230,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     btnNewBuilding: $('btn-nb-new-building'), btnGuideNew: $('btn-nb-guide-new'),
   }, {
     getGroundTruth: () => ({
-      targetH: st.targetH,
-      station: scene.station,
-      hi: scene.hi,
-      D: scene.getStationDistance(),
-      buildingBaseY: st.scenario?.buildingBaseY ?? 0,
-      scenarioId: st.scenario?.id || 'flat',
+      targetH: st.targetH, station: scene.station, hi: scene.hi, D: scene.getStationDistance(),
+      buildingBaseY: st.scenario?.buildingBaseY ?? 0, scenarioId: st.scenario?.id || 'flat',
     }),
     standalonePractice: true,
     onReportSubmitted: (report) => {
@@ -255,18 +257,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   ui.btnTapeCancel.addEventListener('click', () => { st.tapeMenuOpen = false; renderPrompts(); });
 
   ui.btnConfirmLevel.addEventListener('click', () => {
-    st.leveled = true;
-    leveling.stop();
-    ui.levelOverlay.hidden = true;
-    scene.setMode('walk');
-    renderPrompts();
+    st.leveled = true; leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
     showToast('Teodolito nivelado! Pressione [E] para olhar pela ocular ou [T] para puxar a trena.');
   });
   ui.btnCancelLevel.addEventListener('click', () => {
-    leveling.stop();
-    ui.levelOverlay.hidden = true;
-    scene.setMode('walk');
-    renderPrompts();
+    leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
   });
 
   ui.sliderZoom.addEventListener('input', (e) => scene.setOcularZoom(Number(e.target.value)));
@@ -276,6 +271,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (scene.mode === 'ocular') {
       const check = scene.isStationValid();
       if (!check.valid) { showToast(check.reason); return; }
+      st.measured.z1 = st.liveOcular.z;
       notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
     } else if (st.liveTape) {
       notebook.addTapeNote(st.liveTape);
@@ -293,6 +289,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if ((coModal && !coModal.hidden) || isAuthModalOpen()) return;
 
     if (k === 'escape') {
+      if (sketchMode?.isActive()) { sketchMode.exit(false); return; }
       if (pauseMenu?.isOpen()) { pauseMenu.close(false); return; }
       if (walkie?.isOpen()) { walkie.handleKey(e); return; }
       if (notebook.isOpen()) { notebook.close(); return; }
@@ -305,6 +302,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     }
 
     if (pauseMenu?.isOpen() || isTypingInField()) return;
+    if (k === 'b' && scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
+      e.preventDefault(); handleAction('sketch-3d'); return;
+    }
+    if (sketchMode?.isActive()) return;
 
     if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
     if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }

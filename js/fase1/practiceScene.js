@@ -38,6 +38,7 @@ export class PracticeScene {
     this.theo = buildPracticeTheodolite(this.scene);
     Object.assign(this, buildPracticeMarkersAndTapes(this.scene));
     this.player = new PracticePlayer(this.scene);
+    this.sketchCtrl = null;
     bindSceneCameraInput(this);
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.mountEl);
@@ -79,6 +80,7 @@ export class PracticeScene {
     this.hi = 1.5;
     this.tapeMode = 'none';
     this.mode = 'walk';
+    this.sketchCtrl?.exit(true);
     this.theo.group.visible = false;
     this.tapeHiMesh.visible = this.tapeDMesh.visible = false;
     this.hoverRing.visible = this.previewSight.visible = false;
@@ -104,6 +106,8 @@ export class PracticeScene {
     this.camera.fov = 44; this.camera.updateProjectionMatrix();
     this._emitProximity(true);
   }
+
+  setSketchController(ctrl) { this.sketchCtrl = ctrl; }
 
   setActive(isActive) {
     this.active = isActive;
@@ -169,6 +173,7 @@ export class PracticeScene {
   }
 
   pickupTripod() {
+    this.sketchCtrl?.exit(true);
     this.station = null;
     this.theo.group.visible = false;
     this.setTapeMode('none');
@@ -321,6 +326,11 @@ export class PracticeScene {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
     if (!this.active) return;
+    if (this.sketchCtrl?.isActive()) {
+      this.sketchCtrl.update(dt);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
 
     if (this.mode === 'walk') {
       const circles = this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r }));

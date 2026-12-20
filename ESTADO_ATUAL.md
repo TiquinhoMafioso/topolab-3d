@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `df9f6c3` — Backup antes de corrigir conflito CSS e visual de caderno do Menu ESC)
+> Última atualização: 20/12/2026 (Último commit Git: `f3baefd` — Backup antes de adicionar Modo Croqui 3D didático na Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -11,7 +11,7 @@ Terreno interativo/
 ├── altimetria-pratica.html       (239 linhas — Fase 02: Prática 3D sem Top Bar fixa, pílula ESC, Menu Caderneta + ADM e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (230 linhas — Fase 01: Prática 3D sem Top Bar fixa, pílula ESC, Menu Caderneta + ADM e tela R.E.P.O.)
+├── fase1-pratica.html            (231 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], Menu Caderneta + ADM e tela R.E.P.O.)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -39,6 +39,7 @@ Terreno interativo/
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (212 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
+│   ├── sketchMode3d.css          (103 linhas — etiquetas manuscritas projetadas e faixa HUD do Modo Croqui 3D na Fase 01)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (94 linhas — pílulas Respiro Mental / Revisão Ativa, badge `🔁 X` e cartão de equação manuscrita)
 │   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
@@ -75,13 +76,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (387 linhas)
+    │   ├── practiceApp.js        (388 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
-    │   ├── practiceScene.js      (366 linhas)
+    │   ├── practiceScene.js      (376 linhas)
     │   ├── practiceTerrains.js   (319 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
@@ -92,6 +93,8 @@ Terreno interativo/
     │   ├── sketchDoodles.js      (361 linhas)
     │   ├── sketchDraw.js         (341 linhas)
     │   ├── sketchHighlights.js   (226 linhas)
+    │   ├── sketchMode3d.js       (327 linhas)
+    │   ├── sketchModeLabels.js   (98 linhas)
     │   ├── sketchTargets.js      (206 linhas)
     │   ├── svgSketchAnimator.js  (277 linhas)
     │   ├── theodoliteApp.js      (240 linhas)

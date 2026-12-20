@@ -1,0 +1,98 @@
+import * as THREE from 'three';
+
+/**
+ * SketchModeLabels — Projeção 3D -> 2D das etiquetas manuscritas e faixa HUD
+ * do Modo Croqui 3D ("Raio-X Didático") na Fase 01, sempre sem revelar o gabarito.
+ */
+
+const fmtNum = (v, dec = 2) => Number(v).toFixed(dec).replace('.', ',');
+
+const TAG_DEFS = [
+  { key: 'D_base',  cls: 'is-red' },
+  { key: 'D_horiz', cls: 'is-red' },
+  { key: 'hi',      cls: 'is-amber' },
+  { key: 'Z1',      cls: 'is-blue' },
+  { key: 'alpha',   cls: 'is-green' },
+  { key: 'dh',      cls: 'is-red' },
+  { key: 'H',       cls: 'is-total' },
+];
+
+export function createSketchModeLabels({ container, onRequestExit }) {
+  const layer = document.createElement('div');
+  layer.className = 'sk3d-labels-layer';
+  layer.hidden = true;
+
+  const tags = {};
+  for (const def of TAG_DEFS) {
+    const el = document.createElement('div');
+    el.className = `sk3d-tag ${def.cls}`;
+    el.hidden = true;
+    layer.appendChild(el);
+    tags[def.key] = el;
+  }
+
+  const hud = document.createElement('div');
+  hud.className = 'sk3d-hud-bar';
+  hud.hidden = true;
+  hud.innerHTML = `
+    <span class="sk3d-hud-title">✏️ MODO CROQUI 3D</span>
+    <span class="sk3d-hud-keys">WASD Voar · Espaço/Shift Subir/Descer · Arrastar Girar · Scroll Zoom</span>
+    <button type="button" class="sk3d-exit-btn" id="btn-sk3d-exit"><kbd>B</kbd> Voltar ao Campo</button>
+  `;
+  hud.querySelector('#btn-sk3d-exit').addEventListener('click', () => onRequestExit?.());
+
+  container.appendChild(layer);
+  container.appendChild(hud);
+
+  const proj = new THREE.Vector3();
+
+  function setVisible(visible) {
+    layer.hidden = !visible;
+    hud.hidden = !visible;
+    if (!visible) Object.values(tags).forEach((el) => { el.hidden = true; });
+  }
+
+  function update({ anchors, camera, width, height, measured = {}, opacity = 1 }) {
+    if (!anchors || !camera || opacity <= 0.05) {
+      layer.style.opacity = '0';
+      return;
+    }
+    layer.style.opacity = String(Math.min(1, opacity));
+
+    const hasD = Number.isFinite(measured.D);
+    const hasHi = Number.isFinite(measured.hi);
+    const hasZ1 = Number.isFinite(measured.z1);
+
+    const texts = {
+      D_base:  hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
+      D_horiz: hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
+      hi:      hasHi ? `hᵢ = ${fmtNum(measured.hi, 2)} m` : 'hᵢ = ?',
+      Z1:      hasZ1 ? `Z₁ = ${fmtNum(measured.z1, 1)}°` : 'Z₁ = ?',
+      alpha:   hasZ1 ? `α = ${fmtNum(90 - measured.z1, 1)}°` : 'α = 90° − Z₁',
+      dh:      'Δh = ?',
+      H:       'H = ?',
+    };
+
+    for (const def of TAG_DEFS) {
+      const el = tags[def.key];
+      const worldPt = anchors[def.key];
+      if (!worldPt) { el.hidden = true; continue; }
+
+      proj.copy(worldPt).project(camera);
+      // Esconde se atrás da câmera ou fora da tela
+      if (proj.z > 1 || proj.z < -1) { el.hidden = true; continue; }
+      const sx = (proj.x * 0.5 + 0.5) * width;
+      const sy = (-proj.y * 0.5 + 0.5) * height;
+      if (sx < -40 || sx > width + 40 || sy < -30 || sy > height + 30) {
+        el.hidden = true;
+        continue;
+      }
+      el.hidden = false;
+      el.textContent = texts[def.key];
+      el.style.left = `${sx.toFixed(1)}px`;
+      el.style.top = `${sy.toFixed(1)}px`;
+    }
+  }
+
+  return { setVisible, update };
+}

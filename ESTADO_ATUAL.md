@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `62c8ffc` — Backup antes de animar rotação real da luneta do teodolito conforme visada)
+> Última atualização: 20/12/2026 (Último commit Git: `4a309e8` — Backup antes de simplificar estado inicial do Modo Croqui 3D antes da primeira visada)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -94,8 +94,8 @@ Terreno interativo/
     │   ├── sketchDoodles.js      (361 linhas)
     │   ├── sketchDraw.js         (341 linhas)
     │   ├── sketchHighlights.js   (226 linhas)
-    │   ├── sketchMode3d.js       (391 linhas)
-    │   ├── sketchModeLabels.js   (99 linhas)
+    │   ├── sketchMode3d.js       (399 linhas)
+    │   ├── sketchModeLabels.js   (109 linhas)
     │   ├── sketchTargets.js      (206 linhas)
     │   ├── sketchWaveShader.js   (168 linhas)
     │   ├── svgSketchAnimator.js  (277 linhas)
@@ -177,7 +177,7 @@ Terreno interativo/
 - `js/fase1/sketchDoodles.js`: Loop ambiente raro (~1 vez por minuto) sobre o croqui dos exercícios com entradas/saídas naturais pelas bordas da folha (pombo chegando voando e gato escalando a torre pela lateral para dar o bote; pessoa entrando pela borda, tropeçando na ladeira e saindo andando; criança chegando com papelão, escorregando no barranco e saindo correndo).
 - `js/fase1/sketchDraw.js`: Desenhador 2D em estilo croqui feito à mão (lápis grafite + caneta azul/vermelha) sobre folha pautada em 3 camadas (`sketch`, `geometry`, `labels`), com arcos `Z₁`/`Z₂`, linhas-guia sem sobreposição e suporte a `solvedLabel`.
 - `js/fase1/sketchHighlights.js`: Destaques didáticos estilo marca-texto no croqui e no Passo a Passo — preenche os triângulos retângulos (verde/âmbar), desenha os arcos dos ângulos internos (`α₁`/`α₂` ou `β₁`/`β₂`), destaca os catetos opostos com seus valores em metros e formata os passos com tags de cores sincronizadas.
-- `js/fase1/sketchMode3d.js`: Controlador do **Modo Croqui 3D ("Raio-X Didático")** na Fase 01 (`[B]`): dispara a onda radial de croqui a lápis a partir dos pés do topógrafo (`sketchWaveShader.js`, `0 → 92 m` em `1,1 s` e retorno em `0,75 s`), projeta o raio real da **última visada da luneta** (`aimZ`, `aimHz`, `hasAimed`) sobre a fachada do prédio alvo (`aimHitY = O.y + D·tan(90° − aimZ)`), exibindo guia tracejada se ainda não mirou ou raio tracejado âmbar de `20 m` com aviso `⚠️ Luneta fora do prédio alvo` se apontar para longe, mantendo a cota externa `H = ?` até o topo real do prédio, tocando som de risco de lápis via Web Audio API e liberando voo criativo com retorno animado exato.
+- `js/fase1/sketchMode3d.js`: Controlador do **Modo Croqui 3D ("Raio-X Didático")** na Fase 01 (`[B]`): dispara a onda radial de croqui a lápis a partir dos pés do topógrafo (`sketchWaveShader.js`, `0 → 92 m` em `1,1 s` e retorno em `0,75 s`); antes da primeira visada (`hasAimed === false`) desenha apenas o traçado vertical do Zênite e o plano horizontal tracejado sem etiquetas; após mirar na ocular, projeta o raio real da **última visada da luneta** (`aimZ`, `aimHz`) sobre a fachada do prédio alvo (`aimHitY = O.y + D·tan(90° − aimZ)`), ou raio tracejado âmbar de `20 m` com aviso `⚠️ Luneta fora do prédio alvo` se apontar para longe, mantendo `H = ?` até o topo real do prédio e voo criativo com retorno animado exato.
 - `js/fase1/sketchModeLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas sem sobreposição (uma única etiqueta `D` na horizontal, `Δh = ?` e `H = ?` separados, `hᵢ`, `Z₁`, `α`, sempre sem spoiler do gabarito) e faixa HUD inferior com atalhos de voo e botão `[B] Voltar ao Campo`.
 - `js/fase1/sketchWaveShader.js`: Shader de onda radial (`material.onBeforeCompile`) com uniforms compartilhados (`uSketchOrigin`, `uSketchRadius`, `uSketchActive`): converte toda a cena (inclusive terreno verde texturizado, falésias, árvores, casinhas, prédio alvo e água) por luminância em papel croqui bege (`#efe7d6`–`#d0c4ad`) com hachura diagonal orgânica de grafite, granulação de papel, anel escuro na frente de onda e revelação progressiva de arestas (`EdgesGeometry`) conforme o raio ultrapassa cada objeto.
 - `js/fase1/sketchTargets.js`: 7 estruturas desenhadas a lápis em estilo croqui (Edifício, Torre Eólica, Moinho de Vento, Farol Costeiro, Torre de Castelo, Muralha Histórica e Torre de Observação).

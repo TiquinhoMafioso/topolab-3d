@@ -88,14 +88,27 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, 
   const boxes = targetBoxes?.length ? targetBoxes : [{ minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 }];
 
   const aimed = Boolean(hasAimed) && Number.isFinite(aimZ) && Number.isFinite(aimHz);
-  const azRad = aimed ? (aimHz * Math.PI) / 180 : 0;
-  const hx = Math.sin(azRad), hz = -Math.cos(azRad);
-  const hitT = aimed
-    ? (intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0) ?? intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0.45))
-    : null;
+
+  // Caso 1: Ainda não abriu/mirou pela ocular — apenas Zênite (vertical) + Plano Horizontal tracejados
+  if (!aimed) {
+    const tz = Math.max(-3.2, Math.min(3.2, station.z));
+    const B_horiz = new THREE.Vector3(0, O.y, tz);
+    const horizVec = new THREE.Vector3().subVectors(B_horiz, O);
+    const D = Math.max(0.5, horizVec.length()), dirH = horizVec.clone().normalize();
+    const sideVec = new THREE.Vector3().crossVectors(dirUp, dirH).normalize();
+    const zenithTop = O.clone().add(new THREE.Vector3(0, Math.min(5.2, Math.max(3.2, D * 0.2)), 0));
+    group.add(makeLine([O, zenithTop], 0x2563eb, true), makeLine([O, B_horiz], 0xdc2626, true));
+    const mid = O.clone().lerp(B_horiz, 0.45);
+    const idealPos = mid.clone().addScaledVector(sideVec, Math.max(16, D * 0.92)).add(new THREE.Vector3(0, 5.5, 0));
+    return { group, anchors: {}, idealPos, idealLook: mid, revealDist: Math.max(4, D * 0.35) };
+  }
+
+  const azRad = (aimHz * Math.PI) / 180, hx = Math.sin(azRad), hz = -Math.cos(azRad);
+  const hitT = intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0)
+    ?? intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0.45);
 
   // Caso 3: Já mirou, mas a luneta está apontada para fora do prédio alvo
-  if (aimed && hitT === null) {
+  if (hitT === null) {
     const zRad = (aimZ * Math.PI) / 180;
     const dirH = new THREE.Vector3(hx, 0, hz).normalize();
     const dirSight = new THREE.Vector3(Math.sin(zRad) * hx, Math.cos(zRad), Math.sin(zRad) * hz).normalize();
@@ -122,9 +135,8 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, 
     return { group, anchors, idealPos, idealLook: mid, revealDist: 5 };
   }
 
-  // Caso 1 (esquema guia) ou Caso 2 (visada real acertando a fachada do prédio alvo)
-  const hitX = aimed ? station.x + hx * hitT : 0;
-  const hitZ = aimed ? station.z + hz * hitT : Math.max(-3.2, Math.min(3.2, station.z));
+  // Caso 2: Visada real acertando a fachada do prédio alvo
+  const hitX = station.x + hx * hitT, hitZ = station.z + hz * hitT;
   const B_base = new THREE.Vector3(hitX, baseY + 0.06, hitZ);
   const B_horiz = new THREE.Vector3(hitX, O.y, hitZ);
   const B_roof = new THREE.Vector3(hitX, baseY + targetH, hitZ);
@@ -133,17 +145,14 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, 
   const D = Math.max(0.5, horizVec.length()), dirH = horizVec.clone().normalize();
   const sideVec = new THREE.Vector3().crossVectors(dirUp, dirH).normalize();
 
-  let B_aim = B_roof;
-  if (aimed) {
-    const alphaRad = ((90 - aimZ) * Math.PI) / 180;
-    const aimHitY = Math.max(baseY + 0.08, Math.min(baseY + targetH + 22, O.y + D * Math.tan(alphaRad)));
-    B_aim = new THREE.Vector3(hitX, aimHitY, hitZ);
-  }
+  const alphaRad = ((90 - aimZ) * Math.PI) / 180;
+  const aimHitY = Math.max(baseY + 0.08, Math.min(baseY + targetH + 22, O.y + D * Math.tan(alphaRad)));
+  const B_aim = new THREE.Vector3(hitX, aimHitY, hitZ);
   const dirSight = new THREE.Vector3().subVectors(B_aim, O).normalize();
 
   group.add(makeLine([P_ground, B_base], 0xdc2626, true));
   group.add(makeLine([P_ground, O], 0xd97706, false), makeLine([B_base, B_horiz], 0xd97706, true));
-  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_aim], 0xef4444, !aimed), makeLine([B_horiz, B_aim], 0xdc2626, false));
+  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_aim], 0xef4444, false), makeLine([B_horiz, B_aim], 0xdc2626, false));
 
   // Linha de cota externa H acompanha SEMPRE a altura total real do prédio (contraste visual com a visada)
   const cOff = sideVec.clone().multiplyScalar(2.2);

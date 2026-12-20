@@ -40,6 +40,7 @@ export function createSketchModeLabels({ container, onRequestExit }) {
     <span class="sk3d-hud-keys">WASD Voar · Espaço/Shift Subir/Descer · Arrastar Girar · Scroll Zoom</span>
     <button type="button" class="sk3d-exit-btn" id="btn-sk3d-exit"><kbd>B</kbd> Voltar ao Campo</button>
   `;
+  const hudKeys = hud.querySelector('.sk3d-hud-keys');
   hud.querySelector('#btn-sk3d-exit').addEventListener('click', () => onRequestExit?.());
 
   container.appendChild(layer);
@@ -63,7 +64,16 @@ export function createSketchModeLabels({ container, onRequestExit }) {
     const hasD = Number.isFinite(measured.D);
     const hasHi = Number.isFinite(measured.hi);
     const hasZ1 = Boolean(aim.hasAimed) && Number.isFinite(aim.z);
-    const alphaVal = hasZ1 ? 90 - aim.z : 0;
+    if (hudKeys) {
+      hudKeys.textContent = hasZ1
+        ? 'WASD Voar · Espaço/Shift Subir/Descer · Arrastar Girar · Scroll Zoom'
+        : 'Abra a ocular [E] para traçar o triângulo da visada · WASD Voar · Arrastar Girar';
+    }
+    if (!hasZ1) {
+      Object.values(tags).forEach((el) => { el.hidden = true; });
+      return;
+    }
+    const alphaVal = 90 - aim.z;
 
     const texts = {
       D_horiz:   hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',

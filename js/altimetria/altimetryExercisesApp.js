@@ -14,6 +14,7 @@ import { addBonusScore, getCurrentProfile, isAdminSession } from '../supabaseCli
 import { F2_ALT_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
+import { createStreakFeedback } from '../streakFeedback.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -82,6 +83,7 @@ function initApp() {
     promptEl: ui.prompt,
     stageEl: $('alt-svg-wrap'),
   });
+  const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
 
   // Popula as fórmulas secas no modal de ajuda
   ui.helpRules.innerHTML = ALTIMETRY_HELP_FORMULAS
@@ -107,6 +109,7 @@ function initApp() {
 
     ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
     ui.statScore.textContent = `⭐ ${stats.score} pts`;
+    streakFx.applyTier(stats.streak);
     if (pop) {
       ui.statStreak.classList.remove('is-pop');
       void ui.statStreak.offsetWidth;
@@ -218,8 +221,8 @@ function initApp() {
       stats.score += pts;
       saveStats(stats);
       addBonusScore(pts);
-      renderStats(true);
-      playRewardSound();
+      renderStats(false);
+      streakFx.onHit({ points: pts, newStreak: stats.streak, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall });
 
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
@@ -240,9 +243,11 @@ function initApp() {
     if (!isBreather) {
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: usedFormulaHelp, isChallenge: Boolean(currentEx.isChallenge) });
       flowUi.updateQueue(studyFlow.getPendingCount());
+      const prevStreak = stats.streak;
       stats.streak = 0;
       saveStats(stats);
       renderStats(false);
+      streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak });
     }
     ui.feedback.className = 'ex-feedback is-err';
     ui.fbTitle.textContent = '✗ Não bateu.';

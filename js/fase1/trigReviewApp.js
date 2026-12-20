@@ -7,6 +7,7 @@ import { addBonusScore, getCurrentProfile } from '../supabaseClient.js';
 import { F1_EXERCISES_BASE, F1_DRILL_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
+import { createStreakFeedback } from '../streakFeedback.js';
 
 /**
  * TrigReviewApp — Treino Rápido Minimalista de Geometria & Trigonometria (`fase1-revisao.html`).
@@ -79,6 +80,7 @@ const flowUi = createStudyFlowUi({
   promptEl: ui.prompt,
   stageEl: $('dr-svg-wrap'),
 });
+const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
 
 const pad2 = (n) => String(Math.round(n)).padStart(2, '0');
 const setInputsDisabled = (disabled) => {
@@ -88,6 +90,7 @@ const setInputsDisabled = (disabled) => {
 function renderStats(pop = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${drillStreak}`;
   ui.statScore.textContent = `⭐ ${totalScore} pts`;
+  streakFx.applyTier(drillStreak);
   if (pop) {
     ui.statStreak.classList.remove('is-pop');
     void ui.statStreak.offsetWidth;
@@ -228,8 +231,8 @@ function checkAnswer() {
     saveDrillProgress(drillStreak, drillSolved);
     totalScore = addSharedLocalScore(pts);
     addBonusScore(pts);
-    renderStats(true);
-    playRewardSound();
+    renderStats(false);
+    streakFx.onHit({ points: pts, newStreak: drillStreak, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall });
 
     ui.feedback.className = 'ex-feedback is-ok';
     ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt} (+${pts} pts)`;
@@ -250,9 +253,11 @@ function checkAnswer() {
   if (!currentDrill.isBreather) {
     studyFlow.recordResult({ skillKey: currentDrill.type, isCorrect: false, usedHelp, isChallenge: Boolean(currentDrill.isChallenge) });
     flowUi.updateQueue(studyFlow.getPendingCount());
+    const prevStreak = drillStreak;
     drillStreak = 0;
     saveDrillProgress(0, drillSolved);
     renderStats(false);
+    streakFx.onMiss({ prevStreak, bestStreak: 0 });
   }
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';

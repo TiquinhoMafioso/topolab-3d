@@ -1,0 +1,159 @@
+/* StreakFeedback — Animações, níveis visuais de sequência e textos flutuantes
+ * harmonizados com a Base de Corte (#2F4D47) e caderno pautado. */
+
+.sf-streak-pill {
+  font-weight: 800 !important;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Tier 0: Neutro / apagado mas legível */
+.sf-streak-pill.streak-tier-0 {
+  background: rgba(26, 44, 41, 0.92) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(244, 241, 234, 0.22) !important;
+}
+
+/* Tier 1 (1–2): Aquecendo — âmbar suave */
+.sf-streak-pill.streak-tier-1 {
+  background: rgba(180, 83, 9, 0.28) !important;
+  color: #fde68a !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+
+/* Tier 2 (3–4): Embalado — laranja vibrante */
+.sf-streak-pill.streak-tier-2 {
+  background: rgba(234, 88, 12, 0.34) !important;
+  color: #fed7aa !important;
+  border-color: rgba(251, 146, 60, 0.78) !important;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.26);
+}
+
+/* Tier 3 (5–9): Quente — dourado/vermelho com brilho sutil */
+.sf-streak-pill.streak-tier-3 {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.45), rgba(220, 38, 38, 0.42)) !important;
+  color: #fef08a !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.38);
+}
+
+/* Tier 4 (10+): Imparável — gradiente quente animado */
+.sf-streak-pill.streak-tier-4 {
+  background: linear-gradient(120deg, #b45309, #dc2626, #d97706, #b45309) !important;
+  background-size: 220% 220% !important;
+  color: #ffffff !important;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.52);
+  animation: sfHotGlow 2.4s ease infinite;
+}
+
+/* Estado explícito de perda de sequência (💔 X → 0) */
+.sf-streak-pill.is-streak-lost {
+  background: rgba(127, 29, 29, 0.55) !important;
+  color: #fecaca !important;
+  border-color: #f87171 !important;
+}
+
+.is-sf-pop { animation: streakPop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1) !important; }
+.is-sf-shake { animation: streakShake 0.48s ease-in-out !important; }
+
+/* Textos flutuantes (sem pointer-events e sem layout shift) */
+.sf-float-tag {
+  position: fixed;
+  z-index: 95;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(10, 22, 20, 0.36);
+}
+.sf-float-tag.is-up {
+  background: #14532d;
+  color: #dcfce7;
+  border: 1.5px solid #4ade80;
+  animation: floatUpFade 1.25s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+.sf-float-tag.is-gold {
+  background: #78350f;
+  color: #fef08a;
+  border: 1.5px solid #fbbf24;
+  animation: floatUpFade 1.4s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+.sf-float-tag.is-sage {
+  background: #1f5140;
+  color: #e6f2ec;
+  border: 1.5px solid #86bba6;
+  animation: floatUpFade 1.2s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+.sf-float-tag.is-streak-tag {
+  background: #9a3412;
+  color: #ffedd5;
+  border-color: #fb923c;
+  font-size: 11.5px;
+}
+.sf-float-tag.is-down {
+  background: #450a0a;
+  color: #fecaca;
+  border: 1.5px solid #f87171;
+  font-size: 11.5px;
+  animation: floatDownFade 1.55s ease-out forwards;
+}
+
+/* Micro-banner celebratório nos marcos (3, 5, 10, 15, 20...) */
+.sf-milestone-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  z-index: 98;
+  pointer-events: none;
+  transform: translateX(-50%);
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #223834 0%, #1a2c29 100%);
+  color: #fde68a;
+  border: 2px solid #f59e0b;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 12px 30px rgba(10, 22, 20, 0.45), 0 0 0 3px rgba(245, 158, 11, 0.2);
+  animation: milestoneStamp 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes streakPop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.22); }
+  70% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+@keyframes streakShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes floatUpFade {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.86); }
+  18% { opacity: 1; transform: translate(-50%, -6px) scale(1.04); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.96); }
+}
+@keyframes floatDownFade {
+  0% { opacity: 0; transform: translate(-50%, -4px) scale(0.92); }
+  18% { opacity: 1; transform: translate(-50%, 4px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 34px) scale(0.96); }
+}
+@keyframes milestoneStamp {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.82); }
+  14% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+  24% { transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+}
+@keyframes sfHotGlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}

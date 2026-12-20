@@ -9,6 +9,7 @@ import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession, addBonusScor
 import { F1_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
+import { createStreakFeedback } from '../streakFeedback.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -62,6 +63,7 @@ const flowUi = createStudyFlowUi({
 });
 const ansLabelEl = document.querySelector('label[for="ex-input-ans"]');
 const ansUnitEl = ui.inputAns.nextElementSibling;
+const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
 
 const PRACTICE_UNLOCK_TARGET = 10;
 
@@ -85,6 +87,7 @@ function renderStats(popStreak = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
   ui.statBest.textContent = `🏆 Recorde: ${stats.bestStreak}`;
   ui.statScore.textContent = `⭐ ${stats.score} pts`;
+  streakFx.applyTier(stats.streak);
   if (popStreak) {
     ui.statStreak.classList.remove('is-pop');
     void ui.statStreak.offsetWidth;
@@ -212,8 +215,8 @@ function evaluateAnswer() {
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
       stats.score += 5;
       saveStats(stats);
-      renderStats(true);
-      playRewardSound();
+      renderStats(false);
+      streakFx.onHit({ points: 5, newStreak: stats.streak, isBreather: true });
       addBonusScore(5);
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(targetVal, 2)}${currentEx.unit || ''} (+5 pts)`;
@@ -230,8 +233,8 @@ function evaluateAnswer() {
     const gained = baseGained + (flowRes.masteredRecall ? 10 : 0);
     stats.score += gained;
     saveStats(stats);
-    renderStats(firstTry);
-    playRewardSound();
+    renderStats(false);
+    streakFx.onHit({ points: gained, newStreak: stats.streak, masteredRecall: flowRes.masteredRecall });
     addBonusScore(gained);
     if (stats.solved >= PRACTICE_UNLOCK_TARGET) syncLocalUnlockToCloud(1);
 
@@ -254,9 +257,11 @@ function evaluateAnswer() {
   if (!isBreather) {
     studyFlow.recordResult({ skillKey: currentEx.situation, isCorrect: false, usedHelp: false });
     flowUi.updateQueue(studyFlow.getPendingCount());
+    const prevStreak = stats.streak;
     stats.streak = 0;
     saveStats(stats);
     renderStats(false);
+    streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak });
   }
 
   ui.feedback.className = 'ex-feedback is-err';
@@ -290,9 +295,11 @@ ui.btnSteps.addEventListener('click', () => {
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Bloqueado';
     if (stats.streak > 0) {
+      const prevStreak = stats.streak;
       stats.streak = 0;
       saveStats(stats);
       renderStats(false);
+      streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak });
     }
     ui.feedback.hidden = false;
     ui.feedback.className = 'ex-feedback is-info';

@@ -8,6 +8,7 @@ import { enforcePhaseAccess } from '../phaseLocks.js';
 import { F1_EXERCISES_BASE, F2_DRILL_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
+import { createStreakFeedback } from '../streakFeedback.js';
 
 enforcePhaseAccess('fase2');
 
@@ -76,10 +77,12 @@ const flowUi = createStudyFlowUi({
   promptEl: ui.prompt,
   stageEl: $('p2-svg-wrap'),
 });
+const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
 
 function renderStats(pop = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${streak}`;
   ui.statScore.textContent = `⭐ ${totalScore} pts`;
+  streakFx.applyTier(streak);
   if (pop) {
     ui.statStreak.classList.remove('is-pop');
     void ui.statStreak.offsetWidth;
@@ -200,8 +203,8 @@ function checkAnswer() {
     saveDrillProgress(streak, drillSolved);
     totalScore = addSharedLocalScore(pts);
     addBonusScore(pts);
-    renderStats(true);
-    playRewardSound();
+    renderStats(false);
+    streakFx.onHit({ points: pts, newStreak: streak, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall });
 
     const ansTxt = currentDrill.isDecimal || isBreather ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
@@ -223,9 +226,11 @@ function checkAnswer() {
   if (!currentDrill.isBreather) {
     studyFlow.recordResult({ skillKey: currentDrill.type, isCorrect: false, usedHelp, isChallenge: Boolean(currentDrill.isChallenge) });
     flowUi.updateQueue(studyFlow.getPendingCount());
+    const prevStreak = streak;
     streak = 0;
     saveDrillProgress(0, drillSolved);
     renderStats(false);
+    streakFx.onMiss({ prevStreak, bestStreak: 0 });
   }
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';

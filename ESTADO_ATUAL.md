@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `cf455ea` — Backup antes de enriquecer mapa Colinas e adicionar trena vertical h_i na Fase 02)
+> Última atualização: 20/12/2026 (Último commit Git: `8db010a` — Backup antes de refazer ilha Colinas no estilo Bad North de baixa altitude)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -114,8 +114,8 @@ Terreno interativo/
     │   ├── altimetryNotebook.js         (270 linhas)
     │   ├── altimetryScene.js            (397 linhas)
     │   ├── altimetryTape.js             (124 linhas)
-    │   ├── gentleHillsTerrain.js        (251 linhas)
-    │   ├── hillsProps.js                (215 linhas)
+    │   ├── gentleHillsTerrain.js        (265 linhas)
+    │   ├── hillsProps.js                (198 linhas)
     │   ├── internAi.js                  (320 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
     │   └── miraRod3d.js                 (273 linhas)

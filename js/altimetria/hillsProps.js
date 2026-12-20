@@ -1,215 +1,198 @@
 import * as THREE from 'three';
+import { createBadNorthCottage } from '../fase1/islandBiomes.js';
 
 /**
- * HillsProps — Detalhes de cenário e props baixos (altura <= 0,80 m) para o mapa "Colinas"
- * (`gentleHillsTerrain.js`): píer de madeira, trilha de terra/pedrinhas, cerca rústica,
- * caixotes de obra, rochas facetadas, tufos de grama e flores por bioma.
+ * HillsProps — Ruínas costeiras baixas (muretas, pilares e arcos nas bordas externas),
+ * 2 casinhas nórdicas caiadas de branco, vegetação rasteira com pontinhos creme/amarelos
+ * agrupada nas quinas e anéis sutis de ondulação na água (estilo Bad North).
  */
 
-const FLOWER_PALETTES = {
-  chalk:   [0xfef08a, 0xf9a8d4, 0xffffff],
-  heather: [0xc084fc, 0xf472b6, 0xfde68a],
-  slate:   [0xfbbf24, 0xfb923c, 0xfef3c7],
-  frost:   [0xbae6fd, 0xe0f2fe, 0xf8fafc],
-};
+function buildRuinWallSegment(x0, z0, x1, z1, h, getY, mat, trimMat) {
+  const g = new THREE.Group();
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const ang = Math.atan2(x1 - x0, z1 - z0);
+  const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+  const my = Math.min(getY(x0, z0), getY(x1, z1));
 
-function isClearSpot(x, z, excludePoints, minDist = 3.2) {
-  for (const p of excludePoints) {
-    if (Math.hypot(x - p.x, z - p.z) < (p.r || minDist)) return false;
-  }
-  return true;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.75, h, len), mat);
+  wall.position.set(mx, my + h * 0.5 - 0.08, mz);
+  wall.rotation.y = ang;
+  wall.castShadow = true; wall.receiveShadow = true;
+  g.add(wall);
+
+  // Pedras quebradas no topo para silhueta desgastada
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, len * 0.55), trimMat);
+  cap.position.set(mx, my + h - 0.06, mz);
+  cap.rotation.y = ang;
+  g.add(cap);
+  return { group: g, mid: { x: mx, z: mz, r: Math.min(1.2, len * 0.35) } };
 }
 
-function buildWoodenPier(getY) {
+function buildLowRuinArch(x, z, rotY, getY, mat) {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.92, flatShading: true });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x573922, roughness: 0.94, flatShading: true });
+  const y = getY(x, z);
+  g.position.set(x, y - 0.08, z);
+  g.rotation.y = rotY;
 
-  // Píer saindo da margem oeste perto do barco drakkar (-57, 9) para fora (-64, 9)
-  const startX = -54.5, z0 = 9.0, length = 7.4;
-  const deckY = Math.max(0.52, getY(startX, z0) + 0.12);
+  for (const ox of [-0.95, 0.95]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.32, 0.62), mat);
+    col.position.set(ox, 0.66, 0);
+    col.castShadow = true; col.receiveShadow = true;
+    g.add(col);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.36, 0.68), mat);
+  lintel.position.set(0, 1.38, 0);
+  lintel.rotation.z = 0.03;
+  lintel.castShadow = true;
+  g.add(lintel);
+  return { group: g, collider: { x, z, r: 1.0 } };
+}
 
-  // Vigas longitudinais
-  for (const oz of [-0.72, 0.72]) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, 0.16), darkWood);
-    beam.position.set(startX - length * 0.5, deckY - 0.1, z0 + oz);
-    beam.castShadow = true; beam.receiveShadow = true;
-    g.add(beam);
-  }
-  // Tábuas transversais
-  const planks = 14;
-  for (let i = 0; i < planks; i++) {
-    const px = startX - 0.25 - (i / (planks - 1)) * (length - 0.5);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 1.95), i % 3 === 0 ? darkWood : wood);
-    plank.position.set(px, deckY, z0);
-    plank.rotation.y = (Math.random() - 0.5) * 0.04;
-    plank.castShadow = true; plank.receiveShadow = true;
-    g.add(plank);
-  }
-  // Estacas de apoio e cabeços de amarração (<= 0,75 m acima do deck)
-  for (let i = 0; i < 4; i++) {
-    const px = startX - 0.5 - i * 2.1;
-    for (const oz of [-0.88, 0.88]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, deckY + 1.15, 6), darkWood);
-      post.position.set(px, (deckY - 0.55) * 0.5 + 0.2, z0 + oz);
-      post.castShadow = true;
-      g.add(post);
-    }
+function buildBrokenPillar(x, z, h, getY, mat) {
+  const y = getY(x, z);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, h, 6), mat);
+  m.position.set(x, y + h * 0.5 - 0.08, z);
+  m.rotation.set(0.05, x * 0.5, -0.04);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+function buildCornerFloraCluster(x, z, getY, bushMatA, bushMatB, dotMatA, dotMatB, scale = 1) {
+  const y = getY(x, z);
+  if (y < 0.45) return null;
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+
+  const bushGeo = new THREE.DodecahedronGeometry(0.36 * scale, 0);
+  const dotGeo = new THREE.SphereGeometry(0.085 * scale, 5, 4);
+
+  // 3 arbustos baixos agrupados (<= 0,52 m)
+  [[0, 0.22, 0, 1.0, bushMatA], [0.42, 0.18, 0.22, 0.82, bushMatB], [-0.38, 0.16, 0.28, 0.72, bushMatA]]
+    .forEach(([ox, oy, oz, s, mat]) => {
+      const m = new THREE.Mesh(bushGeo, mat);
+      m.scale.set(s * 1.15, s * 0.72, s);
+      m.position.set(ox * scale, oy * scale, oz * scale);
+      m.castShadow = true;
+      g.add(m);
+    });
+
+  // Aglomerado de florzinhas/cogumelos claros creme e amarelo-claro
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + x;
+    const rad = (0.35 + (i % 3) * 0.24) * scale;
+    const dot = new THREE.Mesh(dotGeo, i % 2 === 0 ? dotMatA : dotMatB);
+    dot.position.set(Math.cos(a) * rad, 0.09 + (i % 2) * 0.05, Math.sin(a) * rad);
+    g.add(dot);
   }
   return g;
 }
 
-function buildDirtPath(getY, biome) {
+function buildWaterRipples(foamHex) {
   const g = new THREE.Group();
-  const dirtMat = new THREE.MeshStandardMaterial({ color: biome.trimHex, roughness: 0.98, flatShading: true });
-  const pebbleMat = new THREE.MeshStandardMaterial({ color: biome.strataHex, roughness: 0.95, flatShading: true });
-
-  // Curva suave ligando a casinha (-46, -15) até o centro dos morros (-22, -2)
-  const steps = 18;
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    const x = -45 + t * 23 + Math.sin(t * Math.PI) * 2.5;
-    const z = -14 + t * 12 + Math.sin(t * Math.PI * 1.6) * 2.0;
-    const y = getY(x, z);
-    if (y < 0.55) continue;
-
-    const patch = new THREE.Mesh(new THREE.CylinderGeometry(0.95 + (i % 3) * 0.22, 1.05, 0.06, 7), dirtMat);
-    patch.position.set(x, y + 0.015, z);
-    patch.scale.set(1.15, 1, 0.85);
-    patch.rotation.y = i * 0.7;
-    patch.receiveShadow = true;
-    g.add(patch);
-
-    if (i % 2 === 0) {
-      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), pebbleMat);
-      st.position.set(x + (i % 4 === 0 ? 0.9 : -0.9), y + 0.05, z + 0.35);
-      st.scale.set(1.3, 0.5, 1.0);
-      g.add(st);
-    }
-  }
-  return g;
-}
-
-function buildCottageContext(getY, cotPos) {
-  const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.92, flatShading: true });
-  const crateMat = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.88, flatShading: true });
-
-  // Trecho curto de cerca rústica baixa (0,64 m) atrás/ao lado da casinha
-  const fencePts = [
-    [cotPos.x - 3.6, cotPos.z - 2.6],
-    [cotPos.x - 1.6, cotPos.z - 3.4],
-    [cotPos.x + 0.6, cotPos.z - 3.6],
-    [cotPos.x + 2.8, cotPos.z - 3.0],
+  const ringGeo = new THREE.RingGeometry(0.35, 0.52, 16);
+  ringGeo.rotateX(-Math.PI / 2);
+  const spots = [
+    [-60, -14], [-55, 22], [-30, -34], [8, -32], [25, -8],
+    [22, 18], [-8, 34], [-40, 32], [-64, -2], [18, 28],
   ];
-  for (let i = 0; i < fencePts.length; i++) {
-    const [fx, fz] = fencePts[i];
-    const fy = getY(fx, fz);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.66, 5), wood);
-    post.position.set(fx, fy + 0.30, fz);
-    post.castShadow = true;
-    g.add(post);
-
-    if (i + 1 < fencePts.length) {
-      const [nx, nz] = fencePts[i + 1];
-      const ny = getY(nx, nz);
-      const len = Math.hypot(nx - fx, nz - fz);
-      const ang = Math.atan2(nx - fx, nz - fz);
-      for (const hOff of [0.26, 0.50]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, len), wood);
-        rail.position.set((fx + nx) * 0.5, (fy + ny) * 0.5 + hOff, (fz + nz) * 0.5);
-        rail.rotation.y = ang;
-        rail.castShadow = true;
-        g.add(rail);
-      }
-    }
-  }
-
-  // Caixotes de obra e tronco empilhado baixos (<= 0,52 m) perto da casinha
-  const bx = cotPos.x + 3.1, bz = cotPos.z + 1.4, by = getY(bx, bz);
-  const crate1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.52), crateMat);
-  crate1.position.set(bx, by + 0.22, bz); crate1.rotation.y = 0.35; crate1.castShadow = true;
-  g.add(crate1);
-
-  const log = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.35, 6), wood);
-  log.position.set(bx + 0.9, getY(bx + 0.9, bz - 0.7) + 0.14, bz - 0.7);
-  log.rotation.set(0, 0.8, Math.PI / 2); log.castShadow = true;
-  g.add(log);
-  return g;
+  const ripples = spots.map(([rx, rz], i) => {
+    const mat = new THREE.MeshBasicMaterial({
+      color: foamHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(ringGeo, mat);
+    mesh.position.set(rx, 0.06, rz);
+    g.add(mesh);
+    return { mesh, mat, phase: (i * 0.37) % 1 };
+  });
+  return { group: g, ripples };
 }
 
-export function populateHillsDetails(worldGroup, scenario, extraExcludes = []) {
-  const { biome, getGroundHeight: getY, cottagePos, spawn, bounds } = scenario;
+export function populateHillsDetails(worldGroup, scenario, cBiome, extraExcludes = []) {
+  const { getGroundHeight: getY } = scenario;
   const group = new THREE.Group();
-  group.name = 'hills-low-details';
+  group.name = 'bad-north-hills-details';
+  const colliders = [];
 
-  const excludes = [
-    ...extraExcludes.map((p) => ({ x: p.x, z: p.z, r: Math.max(3.2, p.r || 3.2) })),
-    { x: spawn.x, z: spawn.z, r: 3.8 },
-    { x: cottagePos.x, z: cottagePos.z, r: 5.2 },
+  const stoneMat = new THREE.MeshStandardMaterial({ color: cBiome.rockDarkHex, roughness: 0.94, flatShading: true });
+  const stoneTrim = new THREE.MeshStandardMaterial({ color: cBiome.strataHex, roughness: 0.92, flatShading: true });
+  const bushMatA = new THREE.MeshStandardMaterial({ color: cBiome.grassAltHex, roughness: 0.95, flatShading: true });
+  const bushMatB = new THREE.MeshStandardMaterial({ color: cBiome.treeColors[1] || cBiome.grassHex, roughness: 0.95, flatShading: true });
+  const dotCream = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.78 });
+  const dotWarm = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.78 });
+
+  // 1. Muretas baixas de pedra escura exclusivamente nas bordas externas e cantos da ilha
+  const walls = [
+    [-49, -15, -42, -23, 0.95], // borda noroeste
+    [-16, -27, -2, -26, 1.05],  // borda norte externa
+    [6, -24, 13, -17, 0.90],    // canto nordeste
+    [13, 12, 15, 20, 0.95],     // canto sudeste
+    [4, 26, -7, 23, 0.85],      // borda sul
+    [-46, 15, -39, 24, 0.92],   // canto sudoeste
   ];
+  walls.forEach(([x0, z0, x1, z1, h]) => {
+    const w = buildRuinWallSegment(x0, z0, x1, z1, h, getY, stoneMat, stoneTrim);
+    group.add(w.group);
+    colliders.push(w.mid);
+  });
 
-  group.add(buildWoodenPier(getY));
-  group.add(buildDirtPath(getY, biome));
-  group.add(buildCottageContext(getY, cottagePos));
+  // 2. Dois arcos baixos de ruína + pilares quebrados nos cantos externos
+  const arches = [
+    [10.5, 16.5, 0.45],
+    [-44.5, -18.5, -0.6],
+  ];
+  arches.forEach(([ax, az, rot]) => {
+    const a = buildLowRuinArch(ax, az, rot, getY, stoneMat);
+    group.add(a.group);
+    colliders.push(a.collider);
+  });
+  [[-48, -10, 0.95], [14.5, -12, 1.1], [9.5, 22.5, 0.85], [-34, 24.5, 0.9]].forEach(([px, pz, h]) => {
+    group.add(buildBrokenPillar(px, pz, h, getY, stoneMat));
+  });
 
-  const rockMatA = new THREE.MeshStandardMaterial({ color: biome.rockHex, roughness: 0.94, flatShading: true });
-  const rockMatB = new THREE.MeshStandardMaterial({ color: biome.strataHex, roughness: 0.95, flatShading: true });
-  const bushMatA = new THREE.MeshStandardMaterial({ color: biome.grassAltHex, roughness: 0.95, flatShading: true });
-  const bushMatB = new THREE.MeshStandardMaterial({ color: biome.treeColors[1] || biome.grassHex, roughness: 0.95, flatShading: true });
-  const flowerCols = FLOWER_PALETTES[biome.id] || FLOWER_PALETTES.chalk;
-  const flowerMats = flowerCols.map((hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, flatShading: true }));
+  // 3. Duas casinhas nórdicas caiadas de branco agrupadas num canto aconchegante do Terraço Central
+  const cottages = [
+    { x: -33.5, z: 8.8, rot: 0.35 },
+    { x: -27.8, z: 10.2, rot: -0.22 },
+  ];
+  cottages.forEach((c) => {
+    const cy = getY(c.x, c.z);
+    const house = createBadNorthCottage(scenario.biome);
+    house.position.set(c.x, cy - 0.04, c.z);
+    house.rotation.y = c.rot;
+    group.add(house);
+    colliders.push({ x: c.x, z: c.z, r: 2.5 });
+  });
 
-  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-  const tuftGeo = new THREE.ConeGeometry(0.24, 0.34, 5);
-  const flowerGeo = new THREE.DodecahedronGeometry(0.09, 0);
+  // 4. Vegetação rasteira e florzinhas/cogumelos claros concentrados junto às muretas, quinas e casinhas
+  const floraSpots = [
+    [-35.8, 10.6, 1.0], [-25.2, 11.4, 0.95], [-30.4, 12.2, 0.85], // base das casinhas
+    [-47.0, -14.5, 1.05], [-42.2, -21.0, 1.0], [-14.0, -25.2, 1.1], // muretas norte
+    [7.5, -21.8, 1.0], [11.8, 14.5, 1.15], [8.2, 18.2, 1.1],      // ruínas leste/sudeste
+    [2.5, 24.0, 1.0], [-37.5, 22.8, 1.05], [-44.5, 14.2, 0.95],   // borda sul/sudoeste
+    [-36.5, -12.8, 0.9], [-9.2, -14.5, 0.95], [-1.5, 8.8, 0.95],  // quinas dos terraços
+  ];
+  floraSpots.forEach(([fx, fz, sc]) => {
+    const blocked = extraExcludes.some((p) => Math.hypot(fx - p.x, fz - p.z) < (p.r || 2.6));
+    if (blocked) return;
+    const cl = buildCornerFloraCluster(fx, fz, getY, bushMatA, bushMatB, dotCream, dotWarm, sc);
+    if (cl) group.add(cl);
+  });
 
-  // 14 grupos baixos de pedras/arbustos (altura <= 0,68 m)
-  let placedClusters = 0;
-  for (let tries = 0; tries < 140 && placedClusters < 14; tries++) {
-    const x = bounds.minX + 3 + Math.random() * (bounds.maxX - bounds.minX - 6);
-    const z = bounds.minZ + 3 + Math.random() * (bounds.maxZ - bounds.minZ - 6);
-    const y = getY(x, z);
-    if (y < 0.62 || !isClearSpot(x, z, excludes, 3.4)) continue;
-
-    const cl = new THREE.Group();
-    cl.position.set(x, y, z);
-    const isRock = placedClusters % 2 === 0;
-    const count = 2 + (placedClusters % 3);
-    for (let k = 0; k < count; k++) {
-      const r = isRock ? (0.24 + Math.random() * 0.28) : (0.28 + Math.random() * 0.24);
-      const m = new THREE.Mesh(rockGeo, isRock ? (k === 0 ? rockMatA : rockMatB) : (k === 0 ? bushMatB : bushMatA));
-      m.scale.set(r * (isRock ? 1.35 : 1.1), r * (isRock ? 0.65 : 0.78), r * 1.1);
-      m.position.set((k - 0.8) * 0.38, r * 0.35, ((k % 2) - 0.5) * 0.32);
-      m.rotation.y = Math.random() * Math.PI;
-      m.castShadow = true; m.receiveShadow = true;
-      cl.add(m);
-    }
-    group.add(cl);
-    placedClusters++;
-  }
-
-  // 24 tufos de grama e pontinhos de flores (altura <= 0,34 m — nunca atrapalham visadas)
-  let placedTufts = 0;
-  for (let tries = 0; tries < 120 && placedTufts < 24; tries++) {
-    const x = bounds.minX + 2.5 + Math.random() * (bounds.maxX - bounds.minX - 5);
-    const z = bounds.minZ + 2.5 + Math.random() * (bounds.maxZ - bounds.minZ - 5);
-    const y = getY(x, z);
-    if (y < 0.65 || !isClearSpot(x, z, excludes, 2.4)) continue;
-
-    const tuft = new THREE.Mesh(tuftGeo, placedTufts % 2 === 0 ? bushMatA : bushMatB);
-    tuft.position.set(x, y + 0.14, z);
-    tuft.rotation.y = Math.random() * Math.PI;
-    group.add(tuft);
-
-    if (placedTufts % 2 === 0) {
-      const fl = new THREE.Mesh(flowerGeo, flowerMats[placedTufts % flowerMats.length]);
-      fl.position.set(x + 0.22, y + 0.14, z + 0.16);
-      group.add(fl);
-    }
-    placedTufts++;
-  }
+  // 5. Anéis sutis de ondulação na água ao redor da ilha
+  const waterFx = buildWaterRipples(cBiome.foamHex);
+  group.add(waterFx.group);
 
   worldGroup.add(group);
-  return group;
+  return {
+    group,
+    colliders,
+    update(tSec) {
+      for (const r of waterFx.ripples) {
+        const cyc = (tSec * 0.34 + r.phase) % 1;
+        const sc = 0.65 + cyc * 2.1;
+        r.mesh.scale.set(sc, 1, sc);
+        r.mat.opacity = Math.sin(cyc * Math.PI) * 0.42;
+      }
+    },
+  };
 }

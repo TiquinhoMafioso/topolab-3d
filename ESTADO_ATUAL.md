@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `8db010a` — Backup antes de refazer ilha Colinas no estilo Bad North de baixa altitude)
+> Última atualização: 20/12/2026 (Último commit Git: `25be7e0` — Backup antes de corrigir sumiço da malha da ilha na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text

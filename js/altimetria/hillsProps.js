@@ -113,8 +113,8 @@ export function populateHillsDetails(worldGroup, scenario, cBiome, extraExcludes
   group.name = 'bad-north-hills-details';
   const colliders = [];
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: cBiome.rockDarkHex, roughness: 0.94, flatShading: true });
-  const stoneTrim = new THREE.MeshStandardMaterial({ color: cBiome.strataHex, roughness: 0.92, flatShading: true });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: cBiome.cliffHex ?? 0x52525b, roughness: 0.94, flatShading: true });
+  const stoneTrim = new THREE.MeshStandardMaterial({ color: cBiome.strataHex ?? 0x71717a, roughness: 0.92, flatShading: true });
   const bushMatA = new THREE.MeshStandardMaterial({ color: cBiome.grassAltHex, roughness: 0.95, flatShading: true });
   const bushMatB = new THREE.MeshStandardMaterial({ color: cBiome.treeColors[1] || cBiome.grassHex, roughness: 0.95, flatShading: true });
   const dotCream = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.78 });

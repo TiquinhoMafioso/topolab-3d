@@ -76,10 +76,10 @@ export function getGentleHillsHeight(x, z) {
 }
 
 function makeContrastBiome(biome) {
-  const darkRock = new THREE.Color(biome.rockHex).multiplyScalar(0.68).getHex();
-  const deeperRock = new THREE.Color(biome.rockDarkHex).multiplyScalar(0.62).getHex();
-  const darkStrata = new THREE.Color(biome.strataHex).multiplyScalar(0.58).getHex();
-  return { ...biome, rockHex: darkRock, rockDarkHex: deeperRock, strataHex: darkStrata };
+  const cliff = new THREE.Color(biome.cliffHex ?? 0x7b7880).multiplyScalar(0.54).getHex();
+  const strata = new THREE.Color(biome.strataHex ?? 0x585258).multiplyScalar(0.58).getHex();
+  const trail = biome.trailHex ?? 0xd8cdb8;
+  return { ...biome, cliffHex: cliff, strataHex: strata, trailHex: trail };
 }
 
 function buildSolidRampMesh(r, stoneMat, topMat, trimMat) {
@@ -202,7 +202,7 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   worldGroup.add(sea);
 
   // 2. Orla costeira recortada (Nível 0) + linha dupla de espuma branca acompanhando as enseadas
-  const beachBiome = { ...cBiome, grassHex: cBiome.trimHex, grassAltHex: cBiome.grassHex };
+  const beachBiome = { ...cBiome, grassHex: cBiome.trailHex, grassAltHex: cBiome.grassHex };
   const beachGrassTex = createGrassTopTexture(beachBiome);
   const baseBlock = buildTerraceBlock(COAST_POLY, -1.6, Y_BEACH, beachBiome, stoneTex, beachGrassTex, 3.8);
   worldGroup.add(baseBlock.group);
@@ -218,7 +218,7 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   // 4. Rampas largas e sólidas ligando todos os níveis
   const rampStoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.94, flatShading: true });
   const rampTopMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.94, flatShading: true });
-  const rampTrimMat = new THREE.MeshStandardMaterial({ color: cBiome.trimHex, roughness: 0.95, flatShading: true });
+  const rampTrimMat = new THREE.MeshStandardMaterial({ color: cBiome.trailHex, roughness: 0.95, flatShading: true });
   RAMPS.forEach((r) => worldGroup.add(buildSolidRampMesh(r, rampStoneMat, rampTopMat, rampTrimMat)));
 
   // 5. Ruínas costeiras, 2 casinhas brancas, vegetação nas quinas e ondulações na água

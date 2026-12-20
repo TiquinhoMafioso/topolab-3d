@@ -4,9 +4,9 @@ import { PracticeNotebook } from './practiceNotebook.js';
 import { createWalkieTalkie } from './walkieTalkie.js';
 import { createPracticePauseMenu } from './practicePauseMenu.js';
 import { createPracticeScenario } from './practiceTerrains.js';
-import { BIOME_IDS } from './islandBiomes.js';
+import { BIOME_IDS, ISLAND_BIOMES } from './islandBiomes.js';
 import { isPracticeUnlocked } from '../hub.js';
-import { initAuthUi, isAuthModalOpen } from '../authUi.js';
+import { isAuthModalOpen } from '../authUi.js';
 import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
 
 /**
@@ -55,8 +55,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
   };
   const scenTitleEl = $('pr-scenario-title');
-  const scenBtns = document.querySelectorAll('.pr-scen-btn[data-scenario]');
-  const btnCycleBiome = $('btn-pr-cycle-biome');
+  let lastBiomeId = null;
+  const pickRandomBiomeId = () => { const p = BIOME_IDS.filter((b) => b !== lastBiomeId); return p[Math.floor(Math.random() * p.length)] || BIOME_IDS[0]; };
 
   let toastTimer = null;
   function showToast(msg) {
@@ -72,7 +72,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
     onAnswer: () => scene?.releasePointerLock(),
   });
-  initAuthUi({ mountEl: $('pr-auth-slot'), theme: 'dark' });
+  getCurrentProfile().then(() => pauseMenu?.refreshAdminTools?.());
 
   function renderPrompts() {
     if (!scene) return;
@@ -158,26 +158,14 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
 
   function startNewScenario(kind = 'flat', biomeId = null) {
     const resolvedKind = standalonePractice ? 'flat' : (kind === 'random' ? null : kind);
-    st.scenario = createPracticeScenario(resolvedKind, biomeId);
-    st.targetH = st.scenario.targetH;
-    st.leveled = false;
-    st.tapeMenuOpen = false;
-    st.ocularAimInitialized = false;
-    ui.levelOverlay.hidden = true;
-    ui.ocularOverlay.hidden = true;
-    ui.tapeBadge.hidden = true;
-    leveling.stop();
-    notebook.resetForNewBuilding();
-    scene.setupScenario(st.scenario);
-    notebook.setContract({
-      title: st.scenario.title,
-      shortTag: st.scenario.shortTag,
-      desc: st.scenario.desc,
-      scenarioId: st.scenario.id,
-    });
-    if (scenTitleEl) scenTitleEl.textContent = `Prática de Campo | ${st.scenario.title}`;
-    scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
-    renderPrompts();
+    const chosenBiome = biomeId || pickRandomBiomeId(); lastBiomeId = chosenBiome;
+    st.scenario = createPracticeScenario(resolvedKind, chosenBiome);
+    st.targetH = st.scenario.targetH; st.leveled = false; st.tapeMenuOpen = false; st.ocularAimInitialized = false;
+    ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true; ui.tapeBadge.hidden = true;
+    leveling.stop(); notebook.resetForNewBuilding(); scene.setupScenario(st.scenario);
+    notebook.setContract({ title: st.scenario.title, shortTag: st.scenario.shortTag, desc: st.scenario.desc, scenarioId: st.scenario.id });
+    if (scenTitleEl) scenTitleEl.textContent = st.scenario.title;
+    pauseMenu?.refreshAdminTools?.(); renderPrompts();
     walkie?.triggerMissionBriefing(st.scenario.id);
     showToast(st.scenario.validStationZone
       ? `${st.scenario.title}: Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas.`
@@ -207,7 +195,17 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
     },
   });
-  pauseMenu = createPracticePauseMenu({ container: practiceShell, topFullscreenBtn: $('btn-pr-fullscreen'), scene });
+  pauseMenu = createPracticePauseMenu({
+    container: practiceShell, escPillBtn: $('btn-hud-esc'), scene, exercisesUrl: 'fase1-exercicios.html',
+    controls: [
+      ['WASD', 'Andar'], ['Espaço', 'Pular degraus'], ['Esq/Dir', 'Girar câmera'], ['Scroll', 'Zoom'],
+      ['E', 'Armar / Usar Teodolito'], ['T', 'Puxar Trena'], ['R', 'Recolher Tripé'], ['F', 'Anotar · C Caderneta'],
+    ],
+    adminTools: {
+      biomes: BIOME_IDS.map((id) => ({ id, label: ISLAND_BIOMES[id].name })),
+      getActiveBiome: () => st.scenario?.biome?.id, onSelectBiome: (bId) => startNewScenario('flat', bId),
+    },
+  });
 
   leveling = new PracticeLeveling(ui.levelMount, {
     statusBadge: ui.levelStatus, warnText: ui.levelWarn, tipText: ui.levelTipText,
@@ -247,16 +245,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   });
 
   ui.sliderZoom.max = '6';
-  scenBtns.forEach((btn) => {
-    btn.addEventListener('click', () => startNewScenario(btn.dataset.scenario));
-  });
-  if (btnCycleBiome) {
-    btnCycleBiome.addEventListener('click', () => {
-      const curIdx = BIOME_IDS.indexOf(st.scenario?.biome?.id || 'chalk');
-      const nextBiome = BIOME_IDS[(curIdx + 1) % BIOME_IDS.length];
-      startNewScenario(standalonePractice ? 'flat' : (st.scenario?.id || 'flat'), nextBiome);
-    });
-  }
 
   ui.promptsBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');

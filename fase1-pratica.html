@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/walkie.css" />
   <link rel="stylesheet" href="css/auth.css" />
   <link rel="stylesheet" href="css/fieldLoadingScreen.css" />
+  <link rel="stylesheet" href="css/pauseNotebook.css" />
 
   <script type="importmap">
     {
@@ -26,32 +27,14 @@
 <body class="is-practice-mode">
   <div id="field-loading-overlay" class="fls-overlay" aria-live="polite"></div>
   <script type="module" src="js/field3d/fieldLoadingScreen.js"></script>
-  <div class="pr-app-shell" id="pr-standalone-root">
-    <!-- BARRA SUPERIOR LIMPA DA PRÁTICA DE CAMPO -->
-    <header class="pr-topbar">
-      <div class="pr-top-left">
-        <a href="fase1-exercicios.html" class="pr-back-link" title="Voltar aos Exercícios da Fase 01">← Exercícios</a>
-        <a href="index.html" class="pr-back-link" title="Menu Principal">Menu</a>
-        <span class="pr-badge">PRÁTICA 3D</span>
-        <h1 id="pr-scenario-title">Prática de Campo | Carregando...</h1>
-      </div>
-
-      <div class="pr-top-right">
-        <div class="pr-scenario-bar" role="group" aria-label="Controles da ilha plana">
-          <button type="button" class="pr-scen-btn active" data-scenario="flat" title="Gerar nova medição em terreno plano">Plana</button>
-          <button type="button" class="pr-scen-btn is-rand" id="btn-pr-cycle-biome" title="Alternar bioma da ilha (Falésia Branca, Charneca, Ardósia, Norte)">🎨 Bioma</button>
-        </div>
-        <a href="fase1-teodolito.html" target="_blank" rel="noopener" class="pr-top-link" title="Abrir TopoLab 3D em nova aba">
-          📐 TopoLab
-        </a>
-        <button type="button" class="pr-top-icon-btn" id="btn-pr-fullscreen" title="Ativar Tela Cheia (Fullscreen)" aria-label="Alternar Tela Cheia">⛶</button>
-        <div id="pr-auth-slot"></div>
-      </div>
-    </header>
-
-    <!-- PALCO 3D EM TELA CHEIA -->
+  <div class="pr-app-shell is-clean-hud" id="pr-standalone-root">
+    <!-- PALCO 3D EM TELA CHEIA (SEM TOP BAR FIXA) -->
     <div class="practice-shell" id="practice-shell">
       <div id="practice-3d-mount"></div>
+
+      <button type="button" class="hud-esc-pill" id="btn-hud-esc" title="Abrir Caderneta de Pausa (ESC)">
+        <span>☰</span><kbd>ESC</kbd><span class="hud-esc-title" id="pr-scenario-title">Ilha Plana</span>
+      </button>
 
       <div class="pr-controls-hint" id="pr-controls-hint">
         WASD: Andar | Arrastar Mouse (Esq/Dir): Câmera | C: Caderneta | ESC: Menu

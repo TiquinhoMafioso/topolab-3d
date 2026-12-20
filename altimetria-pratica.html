@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/auth.css" />
   <link rel="stylesheet" href="css/altimetria.css" />
   <link rel="stylesheet" href="css/fieldLoadingScreen.css" />
+  <link rel="stylesheet" href="css/pauseNotebook.css" />
 
   <script type="importmap">
     {
@@ -27,33 +28,16 @@
 <body class="is-practice-mode">
   <div id="field-loading-overlay" class="fls-overlay" aria-live="polite"></div>
   <script type="module" src="js/field3d/fieldLoadingScreen.js"></script>
-  <div class="pr-app-shell" id="alt-practice-root">
-    <!-- BARRA SUPERIOR — FASE 02 ALTIMETRIA & MIRA FALANTE -->
-    <header class="pr-topbar">
-      <div class="pr-top-left">
-        <a href="altimetria-exercicios.html" class="pr-back-link" title="Voltar ao Caderno de Exercícios da Fase 02">← Exercícios</a>
-        <a href="index.html" class="pr-back-link" title="Voltar ao Menu Principal">Menu</a>
-        <span class="pr-badge alt-badge">FASE 02 · ALTIMETRIA</span>
-        <span class="alt-mission-pill" id="alt-mission-pill">TAQUEOMETRIA</span>
-        <h1 id="alt-scenario-title">Altimetria &amp; Mira Falante</h1>
-      </div>
-
-      <div class="pr-top-right">
-        <div class="pr-scenario-bar" role="group" aria-label="Escolher mapa de altimetria">
-          <button type="button" class="pr-scen-btn" data-scenario="hills">Colinas</button>
-          <button type="button" class="pr-scen-btn" data-scenario="mid">Dois Platôs</button>
-          <button type="button" class="pr-scen-btn" data-scenario="below">Acrópole</button>
-          <button type="button" class="pr-scen-btn" data-scenario="above">Mirante</button>
-          <button type="button" class="pr-scen-btn is-rand" id="btn-pr-cycle-biome" title="Alternar bioma e regenerar árvores">🎨 Bioma</button>
-        </div>
-        <button type="button" class="pr-top-icon-btn" id="btn-pr-fullscreen" title="Ativar Tela Cheia (Fullscreen)" aria-label="Alternar Tela Cheia">⛶</button>
-        <div id="pr-auth-slot"></div>
-      </div>
-    </header>
-
-    <!-- PALCO 3D EM TELA CHEIA -->
+  <div class="pr-app-shell is-clean-hud" id="alt-practice-root">
+    <!-- PALCO 3D EM TELA CHEIA (SEM TOP BAR FIXA) -->
     <div class="practice-shell" id="practice-shell">
       <div id="practice-3d-mount"></div>
+
+      <button type="button" class="hud-esc-pill" id="btn-hud-esc" title="Abrir Caderneta de Pausa (ESC)">
+        <span>☰</span><kbd>ESC</kbd>
+        <span class="hud-esc-tag" id="alt-mission-pill">ALTIMETRIA</span>
+        <span class="hud-esc-title" id="alt-scenario-title">Altimetria &amp; Mira Falante</span>
+      </button>
 
       <div class="pr-controls-hint" id="pr-controls-hint">
         WASD: Andar | Espaço: Pular | Arrastar Mouse: Câmera | Q: Estagiário Mira | N: Nivelar | C: Caderneta | ESC: Menu

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `0f673d2` — Backup antes de remover rampas do mapa Colinas)
+> Última atualização: 20/12/2026 (Último commit Git: `8f09e37` — Backup antes de redesenhar Menu ESC estilo caderneta e limpar topo do 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,10 +8,10 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (256 linhas — Menu Principal: Ranking da Turma ao vivo + 4 Fases + Prática 3D 100% liberada com aviso suave + controle ADM)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
-├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D com Colinas enriquecidas, Trena Vertical [T] hᵢ, Estagiário [Q]/[N]/[G] e tela R.E.P.O.)
+├── altimetria-pratica.html       (239 linhas — Fase 02: Prática 3D sem Top Bar fixa, pílula ESC, Menu Caderneta + ADM e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (247 linhas — Fase 01: Prática 3D em terreno plano + tela de carregamento R.E.P.O. + Biomas + Menu ESC + Walkie-Talkie)
+├── fase1-pratica.html            (230 linhas — Fase 01: Prática 3D sem Top Bar fixa, pílula ESC, Menu Caderneta + ADM e tela R.E.P.O.)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -37,6 +37,7 @@ Terreno interativo/
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
+│   ├── pauseNotebook.css         (178 linhas — Menu ESC estilo caderneta espiral pautada, pílula HUD minimalista e bloco carimbado ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (94 linhas — pílulas Respiro Mental / Revisão Ativa, badge `🔁 X` e cartão de equação manuscrita)
@@ -74,10 +75,10 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (399 linhas)
+    │   ├── practiceApp.js        (387 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
-    │   ├── practicePauseMenu.js  (263 linhas)
+    │   ├── practicePauseMenu.js  (333 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
     │   ├── practiceScene.js      (366 linhas)
@@ -107,7 +108,7 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (396 linhas)
+    │   ├── altimetryApp.js              (385 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
     │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (250 linhas)

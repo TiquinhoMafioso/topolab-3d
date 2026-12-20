@@ -3,12 +3,12 @@ import { AltimetryNotebook } from './altimetryNotebook.js';
 import { ALTIMETRY_TERRAIN_IDS, createAltimetryMission } from './altimetryMission.js';
 import { PracticeLeveling } from '../fase1/practiceLeveling.js';
 import { createPracticeScenario } from '../fase1/practiceTerrains.js';
-import { BIOME_IDS } from '../fase1/islandBiomes.js';
+import { BIOME_IDS, ISLAND_BIOMES } from '../fase1/islandBiomes.js';
 import { createWalkieTalkie } from '../fase1/walkieTalkie.js';
 import { createPracticePauseMenu } from '../fase1/practicePauseMenu.js';
 import { recordPhaseVisit, isAltimetryPracticeUnlocked } from '../hub.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
-import { initAuthUi, isAuthModalOpen } from '../authUi.js';
+import { isAuthModalOpen } from '../authUi.js';
 import { getCurrentProfile, logResearchAttempt, saveProgressAndScore } from '../supabaseClient.js';
 
 /**
@@ -40,41 +40,17 @@ function initAltimetryApp() {
   if (!shell) return;
 
   const ui = {
-    scenTitle: $('alt-scenario-title'),
-    missionPill: $('alt-mission-pill'),
-    controlsHint: $('pr-controls-hint'),
-    promptsBar: $('pr-prompts-bar'),
-    equipBar: $('alt-equip-bar'),
-    equipBtns: document.querySelectorAll('.alt-equip-btn[data-equip]'),
-    scenBtns: document.querySelectorAll('.pr-scen-btn[data-scenario]'),
-    btnCycleBiome: $('btn-pr-cycle-biome'),
-    toast: $('pr-toast'),
-    levelOverlay: $('pr-level-overlay'),
-    levelMount: $('pr-level-3d-mount'),
-    levelStatus: $('pr-level-status'),
-    levelWarn: $('pr-level-warn'),
-    levelTipText: $('pr-level-tip-text'),
-    btnLvlAdjust: $('btn-lvl-adjust'),
-    btnLvlInspect: $('btn-lvl-inspect'),
-    btnConfirmLevel: $('btn-pr-confirm-level'),
-    btnCancelLevel: $('btn-pr-cancel-level'),
-    ocularOverlay: $('pr-ocular-overlay'),
-    lcdModel: $('alt-lcd-model'),
-    lcdZ: $('pr-lcd-z'),
-    lcdZDms: $('pr-lcd-z-dms'),
-    lcdHz: $('pr-lcd-hz'),
-    lcdZoom: $('pr-lcd-zoom'),
-    sliderZoom: $('pr-slider-zoom'),
-    valZoom: $('pr-val-zoom'),
-    btnExitOcular: $('btn-pr-exit-ocular'),
-    btnJotOcular: $('btn-pr-jot-ocular'),
-    hairFs: $('alt-hair-fs'),
-    hairFi: $('alt-hair-fi'),
-    internBubble: $('alt-intern-bubble'),
-    btnShout: $('btn-alt-shout'),
-    btnInternMira: $('btn-intern-mira'),
-    btnInternLevel: $('btn-intern-level'),
-    internBar: $('alt-intern-bar'),
+    scenTitle: $('alt-scenario-title'), missionPill: $('alt-mission-pill'), controlsHint: $('pr-controls-hint'),
+    promptsBar: $('pr-prompts-bar'), equipBar: $('alt-equip-bar'), equipBtns: document.querySelectorAll('.alt-equip-btn[data-equip]'),
+    toast: $('pr-toast'), levelOverlay: $('pr-level-overlay'), levelMount: $('pr-level-3d-mount'),
+    levelStatus: $('pr-level-status'), levelWarn: $('pr-level-warn'), levelTipText: $('pr-level-tip-text'),
+    btnLvlAdjust: $('btn-lvl-adjust'), btnLvlInspect: $('btn-lvl-inspect'),
+    btnConfirmLevel: $('btn-pr-confirm-level'), btnCancelLevel: $('btn-pr-cancel-level'),
+    ocularOverlay: $('pr-ocular-overlay'), lcdModel: $('alt-lcd-model'), lcdZ: $('pr-lcd-z'), lcdZDms: $('pr-lcd-z-dms'),
+    lcdHz: $('pr-lcd-hz'), lcdZoom: $('pr-lcd-zoom'), sliderZoom: $('pr-slider-zoom'), valZoom: $('pr-val-zoom'),
+    btnExitOcular: $('btn-pr-exit-ocular'), btnJotOcular: $('btn-pr-jot-ocular'), hairFs: $('alt-hair-fs'), hairFi: $('alt-hair-fi'),
+    internBubble: $('alt-intern-bubble'), btnShout: $('btn-alt-shout'),
+    btnInternMira: $('btn-intern-mira'), btnInternLevel: $('btn-intern-level'), internBar: $('alt-intern-bar'),
   };
 
   const st = {
@@ -101,7 +77,12 @@ function initAltimetryApp() {
     isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
     onAnswer: () => scene?.releasePointerLock(),
   });
-  initAuthUi({ mountEl: $('pr-auth-slot'), theme: 'dark' });
+  getCurrentProfile().then(() => pauseMenu?.refreshAdminTools?.());
+  let lastTerrainId = null, lastBiomeId = null;
+  const pickRand = (arr, last) => {
+    const pool = arr.filter((x) => x !== last);
+    return pool[Math.floor(Math.random() * pool.length)] || arr[0];
+  };
 
   function renderEquipmentUI() {
     if (!scene) return;
@@ -193,10 +174,11 @@ function initAltimetryApp() {
   }
 
   function startNewMission(terrainKind = null, biomeId = null) {
-    const id = ALTIMETRY_TERRAIN_IDS.includes(terrainKind)
-      ? terrainKind
-      : ALTIMETRY_TERRAIN_IDS[Math.floor(Math.random() * ALTIMETRY_TERRAIN_IDS.length)];
-    st.scenario = createPracticeScenario(id, biomeId);
+    const id = ALTIMETRY_TERRAIN_IDS.includes(terrainKind) ? terrainKind : pickRand(ALTIMETRY_TERRAIN_IDS, lastTerrainId);
+    const chosenBiome = biomeId || pickRand(BIOME_IDS, lastBiomeId);
+    lastTerrainId = id;
+    lastBiomeId = chosenBiome;
+    st.scenario = createPracticeScenario(id, chosenBiome);
     st.mission = createAltimetryMission(st.scenario);
     st.leveled = false;
     st.ocularAimInitialized = false;
@@ -206,10 +188,10 @@ function initAltimetryApp() {
 
     scene.setupMission(st.scenario, st.mission);
     notebook.resetForMission(st.mission);
-    ui.scenTitle.textContent = st.mission.title;
-    ui.missionPill.textContent = st.mission.badge;
+    ui.scenTitle.textContent = st.scenario.title;
+    ui.missionPill.textContent = st.mission.mode === 'nivelamento' ? 'NIVELAMENTO' : 'TAQUEOMETRIA';
     ui.missionPill.classList.toggle('is-niv', st.mission.mode === 'nivelamento');
-    ui.scenBtns.forEach((b) => b.classList.toggle('active', b.dataset.scenario === st.scenario.id));
+    pauseMenu?.refreshAdminTools?.();
 
     renderEquipmentUI();
     renderPrompts();
@@ -256,7 +238,20 @@ function initAltimetryApp() {
     },
   });
 
-  pauseMenu = createPracticePauseMenu({ container: shell, topFullscreenBtn: $('btn-pr-fullscreen'), scene });
+  pauseMenu = createPracticePauseMenu({
+    container: shell, escPillBtn: $('btn-hud-esc'), scene, exercisesUrl: 'altimetria-exercicios.html',
+    controls: [
+      ['WASD', 'Andar'], ['Espaço', 'Pular degraus'], ['Esq/Dir', 'Girar câmera'], ['Scroll', 'Zoom'],
+      ['Q', 'Estagiário: Mira'], ['N', 'Estagiário: Nivelar'], ['T', 'Medir hᵢ (Trena)'], ['G', 'Gritar na ocular'],
+    ],
+    adminTools: {
+      maps: [{ id: 'hills', label: 'Colinas' }, { id: 'mid', label: 'Dois Platôs' }, { id: 'below', label: 'Acrópole' }, { id: 'above', label: 'Mirante' }],
+      biomes: BIOME_IDS.map((id) => ({ id, label: ISLAND_BIOMES[id].name })),
+      getActiveMap: () => st.scenario?.id, getActiveBiome: () => st.scenario?.biome?.id,
+      onSelectMap: (mId) => startNewMission(mId, st.scenario?.biome?.id || null),
+      onSelectBiome: (bId) => startNewMission(st.scenario?.id || 'hills', bId),
+    },
+  });
   leveling = new PracticeLeveling(ui.levelMount, {
     statusBadge: ui.levelStatus, warnText: ui.levelWarn, tipText: ui.levelTipText,
     btnViewAdjust: ui.btnLvlAdjust, btnViewInspect: ui.btnLvlInspect, btnConfirm: ui.btnConfirmLevel,
@@ -297,12 +292,6 @@ function initAltimetryApp() {
         ? 'Nível Óptico acoplado (luneta horizontal travada em Z = 90°).'
         : 'Teodolito acoplado (leitura angular livre + taqueometria K = 100).');
     });
-  });
-
-  ui.scenBtns.forEach((btn) => btn.addEventListener('click', () => startNewMission(btn.dataset.scenario)));
-  ui.btnCycleBiome?.addEventListener('click', () => {
-    const curIdx = BIOME_IDS.indexOf(st.scenario?.biome?.id || 'chalk');
-    startNewMission(st.scenario?.id || 'mid', BIOME_IDS[(curIdx + 1) % BIOME_IDS.length]);
   });
 
   ui.promptsBar.addEventListener('click', (e) => {

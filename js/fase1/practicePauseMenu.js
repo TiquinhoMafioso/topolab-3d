@@ -1,10 +1,24 @@
+import { isAdminSession, onAuthChange } from '../supabaseClient.js';
+import { openAuthModal } from '../authUi.js';
+
 /**
- * PracticePauseMenu — Menu de Pausa no ESC, Tela Cheia (Fullscreen),
- * Pointer Lock opcional ("Modo Câmera Livre") e Sensibilidade da Câmera
- * para a cena 3D de Prática de Campo (`fase1-pratica.html`).
+ * PracticePauseMenu — Menu de Pausa (ESC) em estilo Caderneta Espiral Pautada,
+ * centralizando Tela Cheia, Perfil/Ranking, navegação, câmera e controles ADM
+ * (troca manual de Mapa e Bioma visível exclusivamente para is_admin === true).
  */
 
 const CAM_PREFS_KEY = 'topolab_cam_prefs_v1';
+
+const DEFAULT_CONTROLS = [
+  ['WASD', 'Andar'],
+  ['Espaço', 'Pular degraus'],
+  ['Esq/Dir', 'Girar câmera'],
+  ['Scroll', 'Zoom da câmera'],
+  ['E', 'Armar / Usar aparelho'],
+  ['T', 'Trena · R Recolher'],
+  ['F', 'Anotar leitura'],
+  ['C', 'Caderneta · V/X Rádio'],
+];
 
 function loadCamPrefs() {
   try {
@@ -22,67 +36,76 @@ function saveCamPrefs(prefs) {
   try { localStorage.setItem(CAM_PREFS_KEY, JSON.stringify(prefs)); } catch { /* silencioso */ }
 }
 
-export function createPracticePauseMenu({ container, topFullscreenBtn = null, scene, onOpenChange = null } = {}) {
+export function createPracticePauseMenu({
+  container,
+  topFullscreenBtn = null,
+  escPillBtn = null,
+  scene,
+  exercisesUrl = 'fase1-exercicios.html',
+  controls = DEFAULT_CONTROLS,
+  adminTools = null,
+  onOpenChange = null,
+} = {}) {
   if (!container) return null;
 
   const prefs = loadCamPrefs();
   let openState = false;
+
+  const controlsHtml = controls
+    .map(([key, label]) => `<span><kbd>${key}</kbd> ${label}</span>`)
+    .join('');
 
   const overlay = document.createElement('div');
   overlay.className = 'pm-backdrop';
   overlay.id = 'pr-pause-overlay';
   overlay.hidden = true;
   overlay.innerHTML = `
-    <div class="pm-card" role="dialog" aria-modal="true" aria-label="Menu de Pausa">
+    <div class="pm-card is-notebook" role="dialog" aria-modal="true" aria-label="Caderneta de Pausa">
+      <div class="pm-spiral" aria-hidden="true"></div>
       <div class="pm-head">
         <div>
-          <span class="pm-kicker">PRÁTICA DE CAMPO 3D</span>
-          <h2>⏸ Menu de Pausa</h2>
+          <span class="pm-kicker">CADERNETA DE CAMPO · PAUSA</span>
+          <h2>⏸ Pausa no Levantamento</h2>
         </div>
         <button type="button" class="pm-close" id="pm-btn-close" aria-label="Continuar">×</button>
       </div>
 
-      <div class="pm-body">
-        <button type="button" class="pm-primary-btn" id="pm-btn-resume">▶ Continuar</button>
+      <button type="button" class="pm-primary-btn" id="pm-btn-resume">▶ Continuar em Campo</button>
 
-        <div class="pm-group">
-          <label class="pm-toggle-row" for="pm-chk-lock">
-            <div>
-              <strong>🎯 Modo Câmera Livre (Travar Mouse)</strong>
-              <span>Clique na cena para girar sem segurar botão · ESC libera o cursor</span>
-            </div>
-            <input type="checkbox" id="pm-chk-lock" class="pm-switch" />
-          </label>
+      <div class="pm-nav-grid">
+        <button type="button" class="pm-action-btn" id="pm-btn-fullscreen">⛶ Tela Cheia</button>
+        <button type="button" class="pm-action-btn" id="pm-btn-auth">👤 Perfil / 🏆 Ranking</button>
+        <a href="${exercisesUrl}" class="pm-action-btn">📓 Voltar aos Exercícios</a>
+        <a href="index.html" class="pm-action-btn">← Menu Principal</a>
+      </div>
 
-          <div class="pm-slider-row">
-            <div class="pm-slider-head">
-              <label for="pm-slider-sens">Sensibilidade da Câmera</label>
-              <output id="pm-val-sens">1.0×</output>
-            </div>
-            <input type="range" id="pm-slider-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
+      <div class="pm-group">
+        <label class="pm-toggle-row" for="pm-chk-lock">
+          <div>
+            <strong>🎯 Modo Câmera Livre (Travar Mouse)</strong>
+            <span>Clique na cena para girar sem segurar botão · ESC libera o cursor</span>
           </div>
-
-          <button type="button" class="pm-action-btn" id="pm-btn-fullscreen">⛶ Tela Cheia (Fullscreen)</button>
-        </div>
-
-        <div class="pm-controls-box">
-          <h3>Resumo dos Controles</h3>
-          <div class="pm-controls-grid">
-            <span><kbd>WASD</kbd> / <kbd>Setas</kbd> Andar</span>
-            <span><kbd>Espaço</kbd> Pular degraus</span>
-            <span><kbd>Esq</kbd> / <kbd>Dir</kbd> Girar câmera</span>
-            <span><kbd>Scroll</kbd> Zoom da câmera</span>
-            <span><kbd>E</kbd> Armar / Usar Teodolito</span>
-            <span><kbd>T</kbd> Puxar Trena · <kbd>R</kbd> Recolher</span>
-            <span><kbd>F</kbd> Anotar medição</span>
-            <span><kbd>C</kbd> Caderneta · <kbd>V</kbd>/<kbd>X</kbd> Rádio</span>
+          <input type="checkbox" id="pm-chk-lock" class="pm-switch" />
+        </label>
+        <div class="pm-slider-row">
+          <div class="pm-slider-head">
+            <label for="pm-slider-sens">Sensibilidade da Câmera</label>
+            <output id="pm-val-sens">1.0×</output>
           </div>
+          <input type="range" id="pm-slider-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
         </div>
       </div>
 
+      <div class="adm-field-box" id="pm-adm-box" hidden></div>
+
+      <div class="pm-controls-box">
+        <h3>Resumo dos Controles</h3>
+        <div class="pm-controls-grid">${controlsHtml}</div>
+      </div>
+
       <div class="pm-foot">
-        <a href="index.html" class="pm-menu-link">← Voltar ao Menu Principal</a>
-        <span class="pm-esc-hint"><kbd>ESC</kbd> para voltar</span>
+        <span>TopoLab 3D · Prática de Campo</span>
+        <span><kbd>ESC</kbd> para voltar</span>
       </div>
     </div>
   `;
@@ -91,11 +114,53 @@ export function createPracticePauseMenu({ container, topFullscreenBtn = null, sc
   const el = {
     btnClose: overlay.querySelector('#pm-btn-close'),
     btnResume: overlay.querySelector('#pm-btn-resume'),
+    btnAuth: overlay.querySelector('#pm-btn-auth'),
     chkLock: overlay.querySelector('#pm-chk-lock'),
     sliderSens: overlay.querySelector('#pm-slider-sens'),
     valSens: overlay.querySelector('#pm-val-sens'),
     btnFull: overlay.querySelector('#pm-btn-fullscreen'),
+    admBox: overlay.querySelector('#pm-adm-box'),
   };
+
+  function renderAdminTools() {
+    if (!el.admBox) return;
+    if (!adminTools || !isAdminSession()) {
+      el.admBox.hidden = true;
+      el.admBox.innerHTML = '';
+      return;
+    }
+    el.admBox.hidden = false;
+    const activeMap = adminTools.getActiveMap?.() || null;
+    const activeBiome = adminTools.getActiveBiome?.() || null;
+
+    const mapHtml = adminTools.maps?.length
+      ? `<div class="adm-row"><span class="adm-row-lbl">Mapa:</span><div class="adm-chips">${adminTools.maps
+          .map((m) => `<button type="button" class="adm-chip ${m.id === activeMap ? 'is-active' : ''}" data-adm-map="${m.id}">${m.label}</button>`)
+          .join('')}</div></div>`
+      : '';
+
+    const biomeHtml = adminTools.biomes?.length
+      ? `<div class="adm-row"><span class="adm-row-lbl">Bioma:</span><div class="adm-chips">${adminTools.biomes
+          .map((b) => `<button type="button" class="adm-chip ${b.id === activeBiome ? 'is-active' : ''}" data-adm-biome="${b.id}">${b.label}</button>`)
+          .join('')}</div></div>`
+      : '';
+
+    el.admBox.innerHTML = `<span class="adm-stamp">🛡️ CONTROLE ADM</span>${mapHtml}${biomeHtml}`;
+  }
+
+  el.admBox.addEventListener('click', (e) => {
+    const mBtn = e.target.closest('[data-adm-map]');
+    if (mBtn && adminTools?.onSelectMap) {
+      adminTools.onSelectMap(mBtn.dataset.admMap);
+      renderAdminTools();
+      return;
+    }
+    const bBtn = e.target.closest('[data-adm-biome]');
+    if (bBtn && adminTools?.onSelectBiome) {
+      adminTools.onSelectBiome(bBtn.dataset.admBiome);
+      renderAdminTools();
+    }
+  });
 
   function applyPrefsToScene() {
     el.chkLock.checked = prefs.pointerLock;
@@ -106,10 +171,9 @@ export function createPracticePauseMenu({ container, topFullscreenBtn = null, sc
 
   function syncFullscreenUi() {
     const isFull = Boolean(document.fullscreenElement);
-    el.btnFull.textContent = isFull ? '⤢ Sair da Tela Cheia' : '⛶ Tela Cheia (Fullscreen)';
+    el.btnFull.textContent = isFull ? '⤢ Sair da Tela Cheia' : '⛶ Tela Cheia';
     if (topFullscreenBtn) {
       topFullscreenBtn.textContent = isFull ? '⤢' : '⛶';
-      topFullscreenBtn.title = isFull ? 'Sair da Tela Cheia' : 'Ativar Tela Cheia (Fullscreen)';
       topFullscreenBtn.classList.toggle('is-active', isFull);
     }
   }
@@ -128,6 +192,7 @@ export function createPracticePauseMenu({ container, topFullscreenBtn = null, sc
     scene?.releasePointerLock?.();
     scene?.keys?.clear();
     syncFullscreenUi();
+    renderAdminTools();
     overlay.hidden = false;
     onOpenChange?.(true);
   }
@@ -147,7 +212,9 @@ export function createPracticePauseMenu({ container, topFullscreenBtn = null, sc
 
   el.btnClose.addEventListener('click', () => close(true));
   el.btnResume.addEventListener('click', () => close(true));
+  el.btnAuth.addEventListener('click', () => openAuthModal('account'));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+  if (escPillBtn) escPillBtn.addEventListener('click', () => open());
 
   el.chkLock.addEventListener('change', () => {
     prefs.pointerLock = el.chkLock.checked;
@@ -165,15 +232,18 @@ export function createPracticePauseMenu({ container, topFullscreenBtn = null, sc
   el.btnFull.addEventListener('click', toggleFullscreen);
   if (topFullscreenBtn) topFullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenUi);
+  onAuthChange(() => renderAdminTools());
 
   applyPrefsToScene();
   syncFullscreenUi();
+  renderAdminTools();
 
   return {
     open,
     close,
     toggle,
     isOpen: () => openState,
+    refreshAdminTools: renderAdminTools,
     getPrefs: () => ({ ...prefs }),
   };
 }

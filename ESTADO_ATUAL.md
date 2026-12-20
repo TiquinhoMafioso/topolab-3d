@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `a7db583` — Backup antes de auto-avanço das missões e estrelinhas no caderno)
+> Última atualização: 20/12/2026 (Último commit Git: `048ad16` — Backup antes de refinar UX do modal de login e cadastro)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -22,7 +22,7 @@ Terreno interativo/
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
 │   ├── altimetria.css            (330 linhas — retículo K=100 FS/FM/FI, seletor Teodolito/Nível, barra Estagiário, balão 2D e botão Gritar [G])
-│   ├── auth.css                  (386 linhas — badge Perfil/Ranking/ADM, botão Pesquisa e modal de login/cadastro/ranking)
+│   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
@@ -42,7 +42,7 @@ Terreno interativo/
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
     ├── activeRecallQueue.js      (175 linhas)
-    ├── authUi.js                 (339 linhas)
+    ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (289 linhas)
@@ -141,7 +141,7 @@ Terreno interativo/
 - `js/streakFeedback.js`: Sistema compartilhado de feedback visual e sonoro de Recompensa & Sequência (`createStreakFeedback`): 5 tiers visuais (`0`, `1–2`, `3–4`, `5–9`, `10+`), textos flutuantes (`+X pts`, `🔥 N seguidos!`, `Sequência perdida`), transição explícita `💔 X → 0` com `shake`, banners de marco (`3`, `5`, `10`, `15`, `20`+) e áudio escalonado próprio via Web Audio API.
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
 - `js/researchDashboard.js`: Controlador do Painel de Pesquisa (`pesquisa.html`) com guarda `is_admin`, 4 KPIs da turma, filtros por aluno/cenário, 2 gráficos Chart.js (Evolução da Precisão e Principais Causas de Erro), tabela detalhada e exportação CSV UTF-8 com anonimização determinística (`Aluno_01`, `Aluno_02`...).
-- `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.
+- `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com separação limpa entre estado Logado (card + `Sair / Trocar de conta`), aba `Entrar` (apenas Usuário e Senha com mostrar/ocultar + atalho *"Não tem conta? Criar agora"*) e aba `Criar Conta` (Nome de Exibição, Usuário com normalização em tempo real, Senha, `Reescreva a Senha` com validação de coincidência e aviso acadêmico).
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/hub.js`: Menu Principal em 2 portais com trilha recolhível de **4 Fases** (`0/4` exploradas: F1 Trigonometria, F2 Altimetria em construção, F3 Planimetria, F4 Planialtimetria), `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03/04 e resumo do escritório.

@@ -55,7 +55,7 @@ export class Tribrach3D {
     this.animGoal = null;
 
     this._initThree();
-    this.backdrop = createTribrachBackdrop(this.scene, this.hemiLight);
+    this.backdrop = createTribrachBackdrop(this.scene, this.hemiLight, HEAD_Y + 0.4);
     this._buildTripodAndTribrach();
 
     this._ro = new ResizeObserver(() => this.resize());
@@ -67,7 +67,7 @@ export class Tribrach3D {
     this.scene = new THREE.Scene();
     const w = this.mountEl.clientWidth || 640;
     const h = this.mountEl.clientHeight || 420;
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
+    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 340);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));

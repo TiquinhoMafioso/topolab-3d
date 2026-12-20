@@ -116,7 +116,11 @@ export class PracticeNotebook {
     if (info.mode === 'hi') {
       this._addEntry({ kind: 'hi', value: info.value, text: `Alt. do instrumento (hᵢ) = ${fmtBR(info.value, 2)} m` });
     } else {
-      this._addEntry({ kind: 'D', value: info.value, text: `Distância até a fachada = ${fmtBR(info.value, 2)} m` });
+      const incl = Boolean(info.isInclined);
+      this._addEntry({
+        kind: 'D', value: info.value, isInclined: incl,
+        text: incl ? `⚠️ Distância Inclinada (Dᵢ) = ${fmtBR(info.value, 2)} m` : `Distância até a fachada (D) = ${fmtBR(info.value, 2)} m`,
+      });
     }
   }
 
@@ -346,6 +350,10 @@ export class PracticeNotebook {
   }
 
   _diagnoseError(ans, truth, noteD, noteHi, noteZ) {
+    const latestD = [...this.entries].reverse().find((e) => e.kind === 'D' && !e.crossed);
+    if (latestD?.isInclined) {
+      return { category: 'trena_inclinada', text: 'Você anotou a Distância Inclinada (Dᵢ) com a trena em desnível em vez da Distância Horizontal (D), o que distorceu o triângulo retângulo. Para usar a trena na Fase 01, arme o tripé no mesmo nível da base do prédio.' };
+    }
     const Hreal = truth.targetH;
     const isSloped = truth.station && Math.abs(truth.station.y - (truth.buildingBaseY || 0)) > 0.35;
     if (isSloped) {

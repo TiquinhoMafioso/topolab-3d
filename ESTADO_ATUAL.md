@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `2fbe1f1` — Backup antes de corrigir escala do cenário de bioma no Nivelamento 3D)
+> Última atualização: 20/12/2026 (Último commit Git: `387b03e` — Backup antes de adicionar detecção e diagnóstico de trena inclinada na Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -11,7 +11,7 @@ Terreno interativo/
 ├── altimetria-pratica.html       (240 linhas — Fase 02: Prática 3D sem Top Bar fixa, pílula ESC, Menu/Nivelamento Caderneta e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (232 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], Menu/Nivelamento Caderneta e tela R.E.P.O.)
+├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -29,7 +29,7 @@ Terreno interativo/
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
-│   ├── fase1Practice.css         (297 linhas — HUD 3D, tela cheia, nivelamento 3D e ocular/LCD; estilos antigos do ESC removidos)
+│   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
@@ -77,13 +77,13 @@ Terreno interativo/
     │   ├── pixelCharacter.js     (306 linhas)
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
-    │   ├── practiceApp.js        (391 linhas)
+    │   ├── practiceApp.js        (395 linhas)
     │   ├── practiceLeveling.js   (379 linhas)
-    │   ├── practiceNotebook.js   (391 linhas)
+    │   ├── practiceNotebook.js   (399 linhas)
     │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
-    │   ├── practiceScene.js      (376 linhas)
+    │   ├── practiceScene.js      (380 linhas)
     │   ├── practiceTerrains.js   (319 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)

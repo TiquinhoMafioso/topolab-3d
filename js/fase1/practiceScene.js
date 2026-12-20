@@ -234,15 +234,19 @@ export class PracticeScene {
       const horizD = Math.max(0.05, Math.hypot(dx, dz));
       const tipY = this.scenario.getGroundY(ex, ez);
       const dy = tipY - this.station.y;
+      const deltaY = Math.abs(dy);
+      const isInclined = deltaY > 0.15;
       const visualLen = Math.hypot(horizD, dy);
+      const measuredDist = isInclined ? visualLen : horizD;
       const yaw = Math.atan2(dz, dx);
       const pitch = Math.atan2(dy, horizD);
 
       this.tapeDMesh.scale.set(visualLen, 1, 1);
       this.tapeDMesh.rotation.set(0, -yaw, pitch, 'YXZ');
       this.tapeDMesh.position.set(this.station.x + dx / 2, this.station.y + dy / 2 + 0.18, this.station.z + dz / 2);
+      if (this.tapeDMesh.material?.color) this.tapeDMesh.material.color.setHex(isInclined ? 0xf97316 : 0xffffff);
       this.tapeDMesh.visible = true;
-      this.callbacks.onTapeReading({ mode: 'D', value: horizD });
+      this.callbacks.onTapeReading({ mode: 'D', value: measuredDist, dist: measuredDist, isInclined, deltaY });
     }
   }
 

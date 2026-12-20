@@ -176,10 +176,14 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     },
     onTapeReading: (info) => {
       st.liveTape = info;
-      if (!info) { ui.tapeBadge.hidden = true; return; }
+      if (!info) { ui.tapeBadge.hidden = true; ui.tapeBadge.classList.remove('is-inclined'); return; }
       ui.tapeBadge.hidden = false;
-      ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : 'Distância Horizontal (D)';
-      ui.tapeBadgeVal.textContent = info.mode === 'hi' ? `hᵢ = ${info.value.toFixed(2)} m` : `${info.value.toFixed(2)} m`;
+      const incl = Boolean(info.isInclined);
+      ui.tapeBadge.classList.toggle('is-inclined', incl);
+      const warnEl = $('pr-tape-warn');
+      if (warnEl) warnEl.hidden = !incl;
+      ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : (incl ? '⚠️ Distância Inclinada (Dᵢ)' : 'Distância Horizontal (D)');
+      ui.tapeBadgeVal.textContent = info.mode === 'hi' ? `hᵢ = ${info.value.toFixed(2)} m` : `${incl ? 'Dᵢ = ' : ''}${info.value.toFixed(2)} m`;
       if (info.mode === 'hi') st.measured.hi = info.value;
       else if (info.mode === 'D') st.measured.D = info.value;
     },

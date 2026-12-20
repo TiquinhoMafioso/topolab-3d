@@ -190,6 +190,8 @@ export class AltimetryScene {
     this.station = { x: place.x, y: place.y, z: place.z };
     this.hi = Math.round((1.35 + Math.random() * 0.27) * 100) / 100;
     this._updateInstrumentPose();
+    const mp = this.mira.getPosition(), initHz = Math.atan2(mp.x - place.x, -(mp.z - place.z));
+    this.theo.setAim(initHz, Math.PI / 2, true); this.levelHead.setAim(initHz, true);
     this.theo.group.visible = true; this.hoverRing.visible = false;
     this.mira.facePoint(place.x, place.z);
 
@@ -254,11 +256,8 @@ export class AltimetryScene {
 
   _updateInstrumentPose() {
     const { x, y, z } = this.station;
-    this.theo.group.position.set(x, y, z);
-    this.theo.updatePose(this.hi);
-    this.levelHead.position.y = this.hi;
-    const mp = this.mira.getPosition();
-    this.theo.group.rotation.y = Math.atan2(-(mp.z - z), mp.x - x);
+    this.theo.group.position.set(x, y, z); this.theo.group.rotation.y = 0;
+    this.theo.updatePose(this.hi); this.levelHead.position.y = this.hi;
   }
 
   initOcularAim() {
@@ -298,6 +297,7 @@ export class AltimetryScene {
     this.camera.updateProjectionMatrix();
     this.camera.position.set(this.station.x, eyeY, this.station.z);
     const zRad = (this.zenithDeg * Math.PI) / 180, azRad = (this.hzDeg * Math.PI) / 180;
+    this.theo.setAim(azRad, zRad); this.levelHead.setAim(azRad);
     this.camera.lookAt(
       this.station.x + Math.sin(zRad) * Math.sin(azRad) * 40,
       eyeY + Math.cos(zRad) * 40,
@@ -354,6 +354,7 @@ export class AltimetryScene {
     const now = performance.now(), dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
     if (!this.active) return;
+    if (this.station) { this.theo.updateAim(dt); this.levelHead.updateAim(dt); }
 
     if (this.mode === 'walk') {
       const circles = this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r }));

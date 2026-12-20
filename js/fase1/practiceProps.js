@@ -243,33 +243,54 @@ export function buildPracticeTheodolite(scene) {
   }
   addMesh(upper, new THREE.CylinderGeometry(0.15, 0.16, 0.045, 12), tribrachMat, 0, -0.195, 0, true, false);
 
-  // Alidade em U (colunas laterais amarelas + painel LCD + alça superior)
-  addMesh(upper, new THREE.CylinderGeometry(0.11, 0.13, 0.07, 14), darkMat, 0, -0.14, 0, true, false);
-  addMesh(upper, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, -0.115, true, false);
-  addMesh(upper, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, 0.115, true, false);
-  addMesh(upper, new THREE.BoxGeometry(0.17, 0.09, 0.18), darkMat, 0, -0.10, 0, true, false);
-  addMesh(upper, new THREE.PlaneGeometry(0.09, 0.055), lcdMat, -0.088, -0.09, 0).rotation.y = -Math.PI / 2;
+  // Alidade móvel (gira em Y conforme Azimute Hz) + Luneta (inclina em Z conforme Zênite)
+  const alidadeGroup = new THREE.Group();
+  upper.add(alidadeGroup);
+  addMesh(alidadeGroup, new THREE.CylinderGeometry(0.11, 0.13, 0.07, 14), darkMat, 0, -0.14, 0, true, false);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, -0.115, true, false);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.15, 0.26, 0.065), bodyMat, 0, -0.01, 0.115, true, false);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.17, 0.09, 0.18), darkMat, 0, -0.10, 0, true, false);
+  addMesh(alidadeGroup, new THREE.PlaneGeometry(0.09, 0.055), lcdMat, -0.088, -0.09, 0).rotation.y = -Math.PI / 2;
   // Alça de transporte no topo
-  addMesh(upper, new THREE.BoxGeometry(0.04, 0.032, 0.26), darkMat, 0, 0.175, 0, true, false);
-  addMesh(upper, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, -0.115);
-  addMesh(upper, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, 0.115);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.04, 0.032, 0.26), darkMat, 0, 0.175, 0, true, false);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, -0.115);
+  addMesh(alidadeGroup, new THREE.BoxGeometry(0.035, 0.07, 0.035), darkMat, 0, 0.135, 0.115);
 
-  // Luneta óptica centrada exatamente em y = 0 do grupo `upper` (que fica em y = hi)
-  const scope = new THREE.Group();
-  upper.add(scope);
-  const tube = addMesh(scope, new THREE.CylinderGeometry(0.055, 0.046, 0.44, 14), darkMat, 0.02, 0, 0, true, false);
+  // Pivô da luneta óptica centrado exatamente em y = 0 de `upper` (= altura hᵢ)
+  const telescopePivot = new THREE.Group();
+  alidadeGroup.add(telescopePivot);
+  const tube = addMesh(telescopePivot, new THREE.CylinderGeometry(0.055, 0.046, 0.44, 14), darkMat, 0.02, 0, 0, true, false);
   tube.rotation.z = Math.PI / 2;
-  const ring = addMesh(scope, new THREE.CylinderGeometry(0.062, 0.062, 0.045, 14), yellowMat, 0.10, 0, 0);
+  const ring = addMesh(telescopePivot, new THREE.CylinderGeometry(0.062, 0.062, 0.045, 14), yellowMat, 0.10, 0, 0);
   ring.rotation.z = Math.PI / 2;
-  const hood = addMesh(scope, new THREE.CylinderGeometry(0.066, 0.058, 0.09, 14), darkMat, 0.26, 0, 0);
+  const hood = addMesh(telescopePivot, new THREE.CylinderGeometry(0.066, 0.058, 0.09, 14), darkMat, 0.26, 0, 0);
   hood.rotation.z = Math.PI / 2;
-  const lens = addMesh(scope, new THREE.CircleGeometry(0.052, 14), lensMat, 0.308, 0, 0);
+  const lens = addMesh(telescopePivot, new THREE.CircleGeometry(0.052, 14), lensMat, 0.308, 0, 0);
   lens.rotation.y = Math.PI / 2;
   // Ocular traseira voltada para o operador (-X) + botão lateral de foco
-  const eyepiece = addMesh(scope, new THREE.CylinderGeometry(0.028, 0.038, 0.10, 12), darkMat, -0.23, 0, 0);
+  const eyepiece = addMesh(telescopePivot, new THREE.CylinderGeometry(0.028, 0.038, 0.10, 12), darkMat, -0.23, 0, 0);
   eyepiece.rotation.z = Math.PI / 2;
-  const knob = addMesh(scope, new THREE.CylinderGeometry(0.032, 0.032, 0.05, 10), steelMat, 0, 0, 0.16);
+  const knob = addMesh(telescopePivot, new THREE.CylinderGeometry(0.032, 0.032, 0.05, 10), steelMat, 0, 0, 0.16);
   knob.rotation.x = Math.PI / 2;
+
+  const aim = { curHz: Math.PI / 2, tgtHz: Math.PI / 2, curZ: Math.PI / 2, tgtZ: Math.PI / 2 };
+  function applyAim() {
+    alidadeGroup.rotation.y = Math.PI / 2 - aim.curHz - group.rotation.y;
+    telescopePivot.rotation.z = Math.PI / 2 - aim.curZ;
+  }
+  function setAim(hzRad, zRad = Math.PI / 2, instant = false) {
+    if (Number.isFinite(hzRad)) aim.tgtHz = hzRad;
+    if (Number.isFinite(zRad)) aim.tgtZ = zRad;
+    if (instant) { aim.curHz = aim.tgtHz; aim.curZ = aim.tgtZ; applyAim(); }
+  }
+  function updateAim(dt) {
+    const k = Math.min(1, dt * 10);
+    let dHz = ((aim.tgtHz - aim.curHz + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (dHz < -Math.PI) dHz += Math.PI * 2;
+    aim.curHz += dHz * k;
+    aim.curZ += (aim.tgtZ - aim.curZ) * k;
+    applyAim();
+  }
 
   function updatePose(hi) {
     upper.position.set(0, hi, 0);
@@ -286,7 +307,8 @@ export function buildPracticeTheodolite(scene) {
   }
 
   updatePose(1.5);
-  return { group, upper, scope, updatePose };
+  applyAim();
+  return { group, upper, alidadeGroup, telescopePivot, scope: telescopePivot, updatePose, setAim, updateAim };
 }
 
 export function buildPracticeMarkersAndTapes(scene) {

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `5c45a12` — Backup antes de vincular triângulo do Croqui 3D à última visada do teodolito)
+> Última atualização: 20/12/2026 (Último commit Git: `62c8ffc` — Backup antes de animar rotação real da luneta do teodolito conforme visada)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -82,8 +82,8 @@ Terreno interativo/
     │   ├── practiceNotebook.js   (392 linhas)
     │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
-    │   ├── practiceProps.js      (342 linhas)
-    │   ├── practiceScene.js      (380 linhas)
+    │   ├── practiceProps.js      (364 linhas)
+    │   ├── practiceScene.js      (383 linhas)
     │   ├── practiceTerrains.js   (319 linhas)
     │   ├── scene25d.js           (388 linhas)
     │   ├── scene25dProps.js      (259 linhas)
@@ -119,13 +119,13 @@ Terreno interativo/
     │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)
-    │   ├── altimetryScene.js            (397 linhas)
+    │   ├── altimetryScene.js            (398 linhas)
     │   ├── altimetryTape.js             (124 linhas)
     │   ├── gentleHillsTerrain.js        (177 linhas)
     │   ├── hillsProps.js                (198 linhas)
     │   ├── internAi.js                  (320 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
-    │   └── miraRod3d.js                 (273 linhas)
+    │   └── miraRod3d.js                 (282 linhas)
     ├── fase2/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
@@ -203,7 +203,7 @@ Terreno interativo/
 - `js/fase1/practiceTerrains.js`: Definição das ilhas (`flat`, `hills`, `mid`, `below`, `above`), delegando `hills` para `gentleHillsTerrain.js`, com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior, integração com `populateMapTrees` e função `getGroundHeight(x, z)`.
 - `js/field3d/fieldLoadingScreen.js`: Tela de carregamento panorâmica estilo **R.E.P.O.** (faixa 100% largura, paralaxe em 3 camadas, caminhonete de topografia com dupla na cabine, cone de farol, freada + colisão cômica com tripé/mira voando por cima da cabine, 3 obstáculos sorteados, áudio Web Audio API e `Espaço / Clique para pular`), autoinicializada em `fase1-pratica.html` e `altimetria-pratica.html`.
 - `js/field3d/treeGenerator.js`: Gerador procedural de árvores low-poly estilizadas (tronco facetado + galhos + copa generosa de 3–5 icosaedros com cache de geometrias/materiais por bioma), com suporte a `skipFront`, `maxTrees` e `preferEdges` (para bordas de `Colinas`), posicionando 2–3 árvores grandes à frente do prédio alvo nos mapas com torre e colisores leves apenas no tronco.
-- `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt`), Estacas A/B sinalizadas com placa da `Cota A` atualizada dinamicamente e cabeçote 3D do Nível Óptico automático.
+- `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt`), Estacas A/B sinalizadas com placa da `Cota A` atualizada dinamicamente e cabeçote 3D do Nível Óptico automático com pivô horizontal móvel (`setAim`/`updateAim` em `Hz`, travado em `Z = 90°`).
 - `js/altimetria/altimetryTape.js`: Trena vertical graduada 3D (`AltimetryVerticalTape`) para medir a altura real do instrumento (`hᵢ`, do solo sob o eixo do tripé até o centro óptico da luneta do Nível Óptico ou Teodolito) com extensão animada via `[T]`.
 - `js/altimetria/gentleHillsTerrain.js`: Gerador do mapa **`Colinas`** (`id: 'hills'`) no estilo *Bad North* de baixa altitude: ilha costeira assimétrica com 3 enseadas, espuma branca dupla e 3 terraços limpos com borda de pedra (Orla `0,58 m` → Central `1,32 m` → Norte `2,08 m` / Leste `2,14 m`, degraus de `0,74–0,82 m` sem rampas, 100% transponíveis com 1 pulo `[Espaço]`, `Δh` máx `1,56 m`), calibrado para Nível Óptico e Mira Falante de 4 m.
 - `js/altimetria/hillsProps.js`: Composição costeira de `Colinas` estilo *Bad North*: muretas baixas de pedra escura, pilares quebrados e 2 arcos de ruína nas bordas externas, 2 casinhas nórdicas caiadas de branco no Terraço Central, vegetação rasteira com pontinhos creme/amarelos agrupada nas quinas e anéis sutis de ondulação na água.
@@ -218,7 +218,7 @@ Terreno interativo/
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).
 - `js/fase1/practicePauseMenu.js`: Menu de Pausa no `ESC` em estilo **caderneta espiral pautada** (`css/pauseNotebook.css`), centralizando `▶ Continuar em Campo`, `⛶ Tela Cheia`, `👤 Perfil / 🏆 Ranking`, `📓 Voltar aos Exercícios`, `← Menu Principal`, Pointer Lock opcional, Sensibilidade (`0.5×–2.0×`), resumo de controles dinâmico por fase, seção condicional `🛡️ CONTROLE ADM` (troca manual de Mapa e Bioma exclusiva para `is_admin === true`) e `bindSceneCameraInput`.
-- `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D, trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
+- `js/fase1/practiceProps.js`: Construtor HD-2D de tripé/teodolito 3D com hierarquia de pivôs móveis (`alidadeGroup` em `Hz` e `telescopePivot` em `Z`, com `setAim`/`updateAim` suavizados e menor arco angular), trena graduada em pixel art e indicador de posicionamento no solo (`resolveTripodPlacement` / `updatePlacementRing` verde/vermelho).
 - `js/fase1/practiceScene.js`: Cena Three.js HD-2D em 3ª pessoa com suporte a relevo 3D, gancho para `sketchMode3d.js` (paralisação e renderização do Modo Croqui 3D), trena horizontal `D`, ocular até `Z = 160°` e zoom `6×`.
 - `js/fase1/practiceApp.js`: Controlador independente de `fase1-pratica.html` (terreno plano `flat` com bioma sorteado aleatoriamente, troca de bioma ADM no `ESC`, Modo Croqui 3D `[B]`, pílula HUD minimalista sem Top Bar fixa, atalhos `WASD`/`E`/`T`/`R`/`F`/`B`/`C`/`Esc` e briefing obrigatório no Walkie-Talkie).
 - `js/fase1/walkieBriefings.js`: Banco de chamadas obrigatórias de Briefing de Missão (`pickMissionBriefing(terrainId)`) com 3 remetentes do escritório (Chefe, Cliente e Estagiário) e orientações sob medida para cada ilha (`flat`, `mid`, `below`, `above`).

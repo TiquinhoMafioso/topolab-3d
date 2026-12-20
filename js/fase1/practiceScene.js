@@ -157,6 +157,7 @@ export class PracticeScene {
     this.station = { x, y, z };
     this.hi = Math.round((1.35 + Math.random() * 0.27) * 100) / 100;
     this._updateTheodolitePose();
+    this.theo.setAim(Math.atan2(-x, z), Math.PI / 2, true);
     this.theo.group.visible = true;
     this.hoverRing.visible = false;
     if (Math.hypot(this.player.x - x, this.player.z - z) < 0.7) {
@@ -209,7 +210,7 @@ export class PracticeScene {
     const { x, y, z } = this.station;
     this.theo.group.position.set(x, y, z);
     this.theo.updatePose(this.hi);
-    this.theo.group.rotation.y = Math.atan2(-z, -x);
+    this.theo.group.rotation.y = 0;
   }
 
   _updateTapes() {
@@ -282,6 +283,7 @@ export class PracticeScene {
 
     const zRad = (this.zenithDeg * Math.PI) / 180;
     const azRad = (this.hzDeg * Math.PI) / 180;
+    this.theo.setAim(azRad, zRad);
     this.camera.lookAt(
       this.station.x + Math.sin(zRad) * Math.sin(azRad) * 40,
       eyeY + Math.cos(zRad) * 40,
@@ -330,6 +332,7 @@ export class PracticeScene {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
     if (!this.active) return;
+    if (this.station) this.theo.updateAim(dt);
     if (this.sketchCtrl?.isActive()) {
       this.sketchCtrl.update(dt);
       this.renderer.render(this.scene, this.camera);

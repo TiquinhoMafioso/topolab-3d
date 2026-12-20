@@ -243,31 +243,40 @@ export function buildOpticalLevelHead() {
   const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.12, 10), triMat);
   tri.position.y = -0.25; g.add(tri);
 
-  // Base de encaixe sobre o tribrach
+  // Pivô horizontal móvel do Nível Óptico (gira apenas em Hz; Z sempre travado em 90°)
+  const headPivot = new THREE.Group();
+  g.add(headPivot);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.06, 12), darkMat);
-  base.position.y = -0.14; base.castShadow = true; g.add(base);
+  base.position.y = -0.14; base.castShadow = true; headPivot.add(base);
 
-  // Corpo horizontal principal do Nível Óptico
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.14), bodyMat);
-  body.position.set(0.02, -0.02, 0); body.castShadow = true; g.add(body);
+  body.position.set(0.02, -0.02, 0); body.castShadow = true; headPivot.add(body);
 
-  // Tampa superior laranja de alto contraste + mira rápida superior
   const cap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.13), accentMat);
-  cap.position.set(0.01, 0.06, 0); cap.castShadow = true; g.add(cap);
+  cap.position.set(0.01, 0.06, 0); cap.castShadow = true; headPivot.add(cap);
 
-  // Objetiva frontal e ocular traseira ao longo do eixo +X
   const obj = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.12, 14), darkMat);
-  obj.rotation.z = Math.PI / 2; obj.position.set(0.21, -0.02, 0); g.add(obj);
+  obj.rotation.z = Math.PI / 2; obj.position.set(0.21, -0.02, 0); headPivot.add(obj);
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 14), lensMat);
-  glass.rotation.z = Math.PI / 2; glass.position.set(0.27, -0.02, 0); g.add(glass);
+  glass.rotation.z = Math.PI / 2; glass.position.set(0.27, -0.02, 0); headPivot.add(glass);
 
   const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.08, 12), darkMat);
-  eye.rotation.z = Math.PI / 2; eye.position.set(-0.17, -0.02, 0); g.add(eye);
+  eye.rotation.z = Math.PI / 2; eye.position.set(-0.17, -0.02, 0); headPivot.add(eye);
 
-  // Botão lateral de foco
   const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 10), accentMat);
-  knob.rotation.x = Math.PI / 2; knob.position.set(0.02, -0.02, 0.095); g.add(knob);
+  knob.rotation.x = Math.PI / 2; knob.position.set(0.02, -0.02, 0.095); headPivot.add(knob);
 
+  const aim = { curHz: Math.PI / 2, tgtHz: Math.PI / 2 };
+  g.setAim = (hzRad, instant = false) => {
+    if (Number.isFinite(hzRad)) aim.tgtHz = hzRad;
+    if (instant) { aim.curHz = aim.tgtHz; headPivot.rotation.y = Math.PI / 2 - aim.curHz; }
+  };
+  g.updateAim = (dt) => {
+    let dHz = ((aim.tgtHz - aim.curHz + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (dHz < -Math.PI) dHz += Math.PI * 2;
+    aim.curHz += dHz * Math.min(1, dt * 10);
+    headPivot.rotation.y = Math.PI / 2 - aim.curHz;
+  };
   g.visible = false;
   return g;
 }

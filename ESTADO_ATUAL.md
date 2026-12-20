@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `477be2e` — Backup antes de adicionar sistema de Micromissões nos cadernos e revisões)
+> Última atualização: 20/12/2026 (Último commit Git: `a7db583` — Backup antes de auto-avanço das missões e estrelinhas no caderno)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -32,7 +32,7 @@ Terreno interativo/
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
-│   ├── missionTracker.css        (127 linhas — faixa compacta de Micromissões / Ordens de Serviço com barra de progresso e carimbo animado)
+│   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -47,7 +47,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (289 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
-    ├── missionTracker.js         (220 linhas)
+    ├── missionTracker.js         (299 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── streakFeedback.js         (188 linhas)
@@ -136,7 +136,7 @@ Terreno interativo/
 
 ## Módulos em `js/`
 - `js/activeRecallQueue.js`: Motor compartilhado de Fluxo de Estudo (`createStudyFlow` + `createStudyFlowUi`) persistido por usuário via `userStorage.js`, gerenciando a Fila de Repetição Inteligente (Active Recall com `waitRounds = 2–3`, bônus de domínio sem ajuda) e o gatilho de Respiro Mental (após 2 erros seguidos, após Desafio ou a cada ~7 questões, com cooldown de 4).
-- `js/missionTracker.js`: Motor compartilhado de Micromissões / Ordens de Serviço (`createMissionTracker`) persistido por usuário via `userStorage.js`, com modo `'certification'` (3 missões sequenciais somando 10 levantamentos reais para desbloquear a Prática 3D, migrando depois para contratos) e modo `'contracts'` (ordens rotativas sem repetir a anterior), carimbo animado `✓ MISSÃO CUMPRIDA`, áudio próprio via Web Audio API e bônus de pontos integrado ao perfil.
+- `js/missionTracker.js`: Motor compartilhado de Micromissões / Ordens de Serviço (`createMissionTracker`) persistido por usuário via `userStorage.js`, com modo `'certification'` (3 missões sequenciais somando 10 levantamentos reais para desbloquear a Prática 3D) e modo `'contracts'` (ordens rotativas sem repetir a anterior), transição automática para a próxima missão (`2,2 s` ou `3 s` na Certificação 3/3, cancelada se o aluno avançar antes), fileira de estrelinhas adesivas douradas (`starsCount`, até 10 individuais e selo `★ ×N` a partir de 11+) com animação de carimbo, áudio próprio via Web Audio API e bônus de pontos integrado ao perfil.
 - `js/mentalBreatherDrills.js`: Gerador de questões rápidas de Respiro Mental (`generateMentalBreather`) de cabeça em álgebra básica (`isolar x`), decimais/sinais (`Ré−Vante`, `ΔX/ΔY`) e `K = 100` / metade (`Fio Médio`).
 - `js/streakFeedback.js`: Sistema compartilhado de feedback visual e sonoro de Recompensa & Sequência (`createStreakFeedback`): 5 tiers visuais (`0`, `1–2`, `3–4`, `5–9`, `10+`), textos flutuantes (`+X pts`, `🔥 N seguidos!`, `Sequência perdida`), transição explícita `💔 X → 0` com `shake`, banners de marco (`3`, `5`, `10`, `15`, `20`+) e áudio escalonado próprio via Web Audio API.
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.

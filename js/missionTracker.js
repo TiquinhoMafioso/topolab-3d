@@ -3,7 +3,8 @@ import { readScopedJson, writeScopedJson } from './userStorage.js';
 /**
  * MissionTracker — Sistema compartilhado de Micromissões e Ordens de Serviço
  * para os Cadernos de Exercícios (`mode: 'certification'`) e Revisões (`mode: 'contracts'`),
- * persistido por usuário via `userStorage.js`, com som próprio via Web Audio API.
+ * com transição automática após conclusão, estrelinhas adesivas douradas no caderno,
+ * persistência por usuário (`userStorage.js`) e som próprio via Web Audio API.
  */
 
 const CERT_MISSIONS = [
@@ -44,6 +45,8 @@ const CONTRACT_POOL = [
   { id: 'challenge_1', code: 'ORDEM DE SERVIÇO', title: 'Desafio Técnico', desc: 'Acerte 1 questão de nível Desafio', rule: 'challenge', target: 1, reward: 40 },
   { id: 'quick_4', code: 'ORDEM DE SERVIÇO', title: 'Plantão Rápido', desc: 'Conclua 4 questões (qualquer tema)', rule: 'any', target: 4, reward: 20 },
 ];
+
+const STAR_ANGLES = [-8, 6, -4, 9, -7, 5, -9, 4, -6, 8];
 
 let missionAudioCtx = null;
 function playMissionCompleteSound() {
@@ -88,6 +91,32 @@ function getMissionDef(st) {
   return CONTRACT_POOL.find((c) => c.id === st.contractId) || CONTRACT_POOL[4];
 }
 
+function renderStarsHtml(starsCount, justEarned, showPracticeShortcut, practiceUrl) {
+  if (starsCount <= 0 && !showPracticeShortcut) return '';
+  const tip = `${starsCount} ${starsCount === 1 ? 'missão cumprida' : 'missões cumpridas'} neste caderno`;
+  const compact = starsCount > 10;
+  const visibleCount = compact ? 5 : starsCount;
+  let starsMarkup = '';
+  for (let i = 0; i < visibleCount; i++) {
+    const rot = STAR_ANGLES[i % STAR_ANGLES.length];
+    const isNew = !compact && justEarned && i === visibleCount - 1;
+    starsMarkup += `<span class="mt-star ${isNew ? 'is-new-star' : ''}" style="--star-rot:${rot}deg" aria-hidden="true">★</span>`;
+  }
+  const badgeMarkup = compact
+    ? `<span class="mt-stars-badge ${justEarned ? 'is-new-star' : ''}">★ ×${starsCount}</span>`
+    : '';
+  const practiceLink = showPracticeShortcut && practiceUrl
+    ? `<a href="${practiceUrl}" class="mt-practice-pill">🧭 Prática 3D →</a>`
+    : '';
+
+  return `
+    <div class="mt-stars-strip" title="${tip}">
+      ${starsCount > 0 ? `<div class="mt-stars-row" aria-label="${tip}">${starsMarkup}${badgeMarkup}</div>` : '<span></span>'}
+      ${practiceLink}
+    </div>
+  `;
+}
+
 export function createMissionTracker({
   storageKey,
   mode = 'contracts',
@@ -98,23 +127,47 @@ export function createMissionTracker({
 } = {}) {
   const makeDefault = () => {
     if (mode === 'certification') {
-      return { phase: 'certification', certIdx: 0, contractId: null, lastContractId: null, progress: 0, completed: false, totalDone: 0 };
+      return { phase: 'certification', certIdx: 0, contractId: null, lastContractId: null, progress: 0, completed: false, starsCount: 0 };
     }
     const first = pickNextContract(null, getContext());
-    return { phase: 'contracts', certIdx: 3, contractId: first.id, lastContractId: null, progress: 0, completed: false, totalDone: 0 };
+    return { phase: 'contracts', certIdx: 3, contractId: first.id, lastContractId: null, progress: 0, completed: false, starsCount: 0 };
   };
 
-  let st = readScopedJson(storageKey, makeDefault);
+  function loadState() {
+    const loaded = readScopedJson(storageKey, makeDefault);
+    if (typeof loaded.starsCount !== 'number') {
+      loaded.starsCount = Math.max(0, Number(loaded.totalDone) || 0);
+    }
+    return loaded;
+  }
+
+  let st = loadState();
+  let autoTimer = null;
+  let swapTimer = null;
   const save = () => writeScopedJson(storageKey, st);
 
-  function render(justCompleted = false) {
+  function clearTimers() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
+  }
+
+  function render({ justCompleted = false, entering = false } = {}) {
     if (!mountEl) return;
     const def = getMissionDef(st);
     const pct = Math.min(100, Math.round((st.progress / def.target) * 100));
-    const showPracticeBtn = st.completed && def.unlocksPractice && practiceUrl;
+    const isCertUnlock = st.completed && def.unlocksPractice && Boolean(practiceUrl);
+    const showTopPractice = mode === 'certification' && st.phase === 'contracts' && Boolean(practiceUrl);
+    const starsHtml = renderStarsHtml(st.starsCount || 0, justCompleted, showTopPractice, practiceUrl);
+    const cardClasses = [
+      'mt-card',
+      st.completed ? 'mission-done' : '',
+      justCompleted ? 'is-just-done' : '',
+      entering ? 'is-entering' : '',
+    ].filter(Boolean).join(' ');
 
     mountEl.innerHTML = `
-      <section class="mt-card ${st.completed ? 'mission-done' : ''} ${justCompleted ? 'is-just-done' : ''}" aria-label="Missão atual">
+      ${starsHtml}
+      <section class="${cardClasses}" aria-label="Missão atual">
         <div class="mt-top">
           <div class="mt-title-wrap">
             <span class="mt-code">📋 ${def.code}</span>
@@ -127,21 +180,18 @@ export function createMissionTracker({
           </div>
         </div>
         <div class="mt-bottom">
-          <span class="mt-desc">${def.desc}</span>
+          <span class="mt-desc">${isCertUnlock ? '🎉 Prática de Campo 3D liberada! Abrindo Ordens de Serviço...' : def.desc}</span>
           <div class="mt-bar-wrap">
             <div class="mt-track"><div class="mt-fill" style="width:${pct}%"></div></div>
-            ${st.completed ? `
-              <div class="mt-actions">
-                ${showPracticeBtn ? `<a href="${practiceUrl}" class="mt-btn is-practice">🧭 Ir para Prática 3D →</a>` : ''}
-                <button type="button" class="mt-btn is-next" data-mt-next="1">Próxima Missão →</button>
-              </div>` : ''}
+            ${isCertUnlock ? `<a href="${practiceUrl}" class="mt-btn is-practice">🧭 Ir para Prática 3D →</a>` : ''}
           </div>
         </div>
       </section>
     `;
   }
 
-  function advanceToNextMission() {
+  function advanceToNextMission(animateEnter = true) {
+    clearTimers();
     if (st.phase === 'certification') {
       if (st.certIdx + 1 < CERT_MISSIONS.length) {
         st.certIdx += 1;
@@ -162,25 +212,53 @@ export function createMissionTracker({
       st.completed = false;
     }
     save();
-    render(false);
+    render({ entering: animateEnter });
   }
 
-  if (mountEl) {
-    mountEl.addEventListener('click', (e) => {
-      if (e.target.closest('[data-mt-next]')) advanceToNextMission();
+  function scheduleAutoAdvance(delayMs) {
+    clearTimers();
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      const card = mountEl?.querySelector('.mt-card');
+      if (card) {
+        card.classList.add('is-leaving');
+        swapTimer = setTimeout(() => {
+          swapTimer = null;
+          advanceToNextMission(true);
+        }, 230);
+      } else {
+        advanceToNextMission(true);
+      }
+    }, delayMs);
+  }
+
+  // Se o aluno clicar em "Próximo" ou "Pular" antes dos 2,2s, já ativa a próxima missão imediatamente
+  const sheetEl = mountEl?.closest('.ex-sheet');
+  if (sheetEl) {
+    sheetEl.addEventListener('click', (e) => {
+      if (!st.completed) return;
+      const btn = e.target.closest('button');
+      if (btn && /(next|skip)$/i.test(btn.id || '')) {
+        advanceToNextMission(true);
+      }
     });
   }
 
-  render(false);
+  // Caso recarregue a página com uma missão já concluída, avança automaticamente
+  if (st.completed) advanceToNextMission(false);
+  else render();
 
   return {
     reload() {
-      st = readScopedJson(storageKey, makeDefault);
-      render(false);
+      clearTimers();
+      st = loadState();
+      if (st.completed) advanceToNextMission(false);
+      else render();
     },
 
     recordEvent({ isCorrect = false, usedHelp = false, isChallenge = false, isBreather = false, masteredRecall = false, newStreak = 0 } = {}) {
-      if (st.completed) return { completedNow: false, reward: 0 };
+      // Se o aluno já respondeu o exercício seguinte antes do timer encerrar, avança antes de contar
+      if (st.completed) advanceToNextMission(false);
       const def = getMissionDef(st);
 
       // Respiro Mental nunca avança a certificação de 10 acertos
@@ -204,16 +282,17 @@ export function createMissionTracker({
       if (st.progress >= def.target) {
         st.progress = def.target;
         st.completed = true;
-        st.totalDone = (st.totalDone || 0) + 1;
+        st.starsCount = (st.starsCount || 0) + 1;
         save();
         playMissionCompleteSound();
-        render(true);
+        render({ justCompleted: true });
         onReward?.(def.reward, def);
+        scheduleAutoAdvance(def.unlocksPractice ? 3000 : 2200);
         return { completedNow: true, reward: def.reward };
       }
 
       save();
-      render(false);
+      render();
       return { completedNow: false, reward: 0 };
     },
   };

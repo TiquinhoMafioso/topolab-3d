@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `71d76d3` — Backup antes de liberar Prática 3D com aviso e exibir Ranking no Menu)
+> Última atualização: 20/12/2026 (Último commit Git: `7b9c6d7` — Backup antes de adicionar tela de carregamento estilo REPO no modo 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,10 +8,10 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (256 linhas — Menu Principal: Ranking da Turma ao vivo + 4 Fases + Prática 3D 100% liberada com aviso suave + controle ADM)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
-├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D de Altimetria, Mira Falante e Estagiário 3D [Q]/[N]/[G])
+├── altimetria-pratica.html       (244 linhas — Fase 02: Prática 3D de Altimetria, Mira Falante, Estagiário 3D e tela de carregamento R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D em terreno plano + Biomas + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
+├── fase1-pratica.html            (247 linhas — Fase 01: Prática 3D em terreno plano + tela de carregamento R.E.P.O. + Biomas + Menu ESC + Walkie-Talkie)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -31,6 +31,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
+│   ├── fieldLoadingScreen.css    (157 linhas — tela de carregamento estilo R.E.P.O. com estrada, suspensão, giroflex, batida e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
@@ -103,6 +104,7 @@ Terreno interativo/
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (392 linhas)
     ├── field3d/
+    │   ├── fieldLoadingScreen.js (292 linhas)
     │   └── treeGenerator.js      (316 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)

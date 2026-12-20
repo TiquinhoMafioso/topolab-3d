@@ -1,0 +1,157 @@
+/* FieldLoadingScreen — Tela de carregamento estilo R.E.P.O. para Prática 3D */
+
+.fls-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at 50% 42%, #18252b 0%, #0e1518 76%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #f4f1ea;
+  font-family: 'Inter', system-ui, sans-serif;
+  transition: opacity 0.42s ease;
+  user-select: none;
+  cursor: pointer;
+}
+.fls-overlay.is-fading { opacity: 0; pointer-events: none; }
+
+.fls-stage {
+  width: min(560px, 92vw);
+  aspect-ratio: 16 / 7;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(34, 56, 52, 0.28) 0%, rgba(14, 21, 24, 0.72) 100%);
+  border: 1px solid rgba(244, 241, 234, 0.12);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+}
+.fls-stage svg { width: 100%; height: 100%; display: block; }
+.fls-stage.is-shaking { animation: flsShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+/* Estrada correndo em loop */
+.fls-road-dashes { animation: flsRoadMove 0.42s linear infinite; }
+.fls-stage.is-crashed .fls-road-dashes { animation-play-state: paused; }
+
+/* Suspensão quicando e rodas */
+.fls-truck-body {
+  transform-origin: 245px 158px;
+  animation: flsBounce 0.26s ease-in-out infinite alternate;
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.fls-stage.is-crashed .fls-truck-body {
+  animation: none;
+  transform: translate(6px, -2px) rotate(6.5deg);
+}
+
+/* Giroflex âmbar no teto */
+.fls-beacon-glow { animation: flsBeacon 0.36s steps(2, end) infinite; }
+
+/* Carga na caçamba (tripé + mira) */
+.fls-cargo { transform-origin: 185px 134px; }
+.fls-stage.is-crashed .fls-cargo { animation: flsCargoHop 0.48s cubic-bezier(0.22, 1.3, 0.36, 1); }
+
+/* Fumaça do escapamento enquanto dirige */
+.fls-exhaust { opacity: 0.7; }
+.fls-puff-1 { animation: flsPuff 0.65s ease-out infinite; }
+.fls-puff-2 { animation: flsPuff 0.65s ease-out 0.32s infinite; }
+.fls-stage.is-crashed .fls-exhaust { opacity: 0; transition: opacity 0.2s; }
+
+/* Obstáculo deslizando da direita */
+.fls-obstacle {
+  transform: translateX(250px);
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transform-origin: 392px 176px;
+}
+.fls-stage.is-approaching .fls-obstacle,
+.fls-stage.is-crashed .fls-obstacle { transform: translateX(0); }
+.fls-stage.is-crashed .fls-obstacle { animation: flsObsHit 0.34s ease-out; }
+
+/* Efeitos pós-batida (capô amassado, fumaça, farol torto, poeira e PÁ!) */
+.fls-crash-fx { opacity: 0; }
+.fls-stage.is-crashed .fls-crash-fx { opacity: 1; }
+.fls-stage.is-crashed .fls-hood-smoke-1 { animation: flsSmokeUp 1.05s ease-out infinite; }
+.fls-stage.is-crashed .fls-hood-smoke-2 { animation: flsSmokeUp 1.05s ease-out 0.4s infinite; }
+.fls-stage.is-crashed .fls-bang {
+  transform-origin: 350px 140px;
+  animation: flsBangPop 0.42s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
+}
+.fls-stage.is-crashed .fls-headlight-beam {
+  transform-origin: 326px 144px;
+  animation: flsFlicker 0.55s steps(3, end) infinite;
+}
+.fls-stage.is-crashed .fls-brake-dust { animation: flsDust 0.5s ease-out forwards; }
+
+/* Textos de status e atalho */
+.fls-footer { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 0 16px; }
+.fls-status {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #f4f1ea;
+  min-height: 24px;
+  transition: color 0.18s ease;
+}
+.fls-status.is-comic { color: #fbbf24; }
+.fls-skip {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(244, 241, 234, 0.52);
+  letter-spacing: 0.03em;
+}
+
+@keyframes flsRoadMove {
+  from { transform: translateX(0); }
+  to { transform: translateX(-64px); }
+}
+@keyframes flsBounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.6px); }
+}
+@keyframes flsBeacon {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.2; }
+}
+@keyframes flsShake {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-7px, 4px); }
+  36% { transform: translate(7px, -4px); }
+  54% { transform: translate(-5px, -2px); }
+  74% { transform: translate(4px, 3px); }
+}
+@keyframes flsCargoHop {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  38% { transform: translate(12px, -18px) rotate(14deg); }
+  72% { transform: translate(6px, 2px) rotate(-4deg); }
+  100% { transform: translate(5px, 0) rotate(3deg); }
+}
+@keyframes flsObsHit {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(7px) rotate(9deg); }
+  70% { transform: translateX(2px) rotate(-3deg); }
+  100% { transform: translateX(3px) rotate(4deg); }
+}
+@keyframes flsPuff {
+  0% { opacity: 0.75; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(-34px, -10px) scale(1.7); }
+}
+@keyframes flsSmokeUp {
+  0% { opacity: 0.85; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(8px, -38px) scale(2.1); }
+}
+@keyframes flsBangPop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-14deg); }
+  55% { opacity: 1; transform: scale(1.18) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes flsFlicker {
+  0%, 100% { opacity: 0.7; transform: rotate(12deg); }
+  40% { opacity: 0.12; transform: rotate(18deg); }
+  75% { opacity: 0.5; transform: rotate(14deg); }
+}
+@keyframes flsDust {
+  0% { opacity: 0.85; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(-28px, -8px) scale(1.6); }
+}

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/walkie.css" />
   <link rel="stylesheet" href="css/auth.css" />
   <link rel="stylesheet" href="css/altimetria.css" />
+  <link rel="stylesheet" href="css/fieldLoadingScreen.css" />
 
   <script type="importmap">
     {
@@ -24,6 +25,8 @@
   </script>
 </head>
 <body class="is-practice-mode">
+  <div id="field-loading-overlay" class="fls-overlay" aria-live="polite"></div>
+  <script type="module" src="js/field3d/fieldLoadingScreen.js"></script>
   <div class="pr-app-shell" id="alt-practice-root">
     <!-- BARRA SUPERIOR — FASE 02 ALTIMETRIA & MIRA FALANTE -->
     <header class="pr-topbar">

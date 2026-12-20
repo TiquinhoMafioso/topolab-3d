@@ -137,6 +137,7 @@ function initAltimetryApp() {
       parts.push(st.leveled
         ? `<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar ${scene.equipment === 'level' ? 'Nível Óptico' : 'Teodolito'}</button>`
         : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Aparelho</button>');
+      parts.push(`<button type="button" class="pr-chip-btn" data-act="v-tape"><kbd>T</kbd> ${scene.vTape?.isActive() ? 'Recolher Trena' : 'Medir hᵢ (Trena)'}</button>`);
       parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
     }
     ui.promptsBar.innerHTML = parts.join('');
@@ -177,6 +178,16 @@ function initAltimetryApp() {
       st.ocularAimInitialized = false;
       scene.pickupTripod();
       showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.');
+      renderPrompts();
+    } else if (act === 'v-tape') {
+      const res = scene.toggleVerticalTape();
+      if (!res.ok) return;
+      if (res.active) {
+        notebook.setMeasuredHi(res.hi);
+        showToast(`📏 Trena vertical: hᵢ = ${res.hi.toFixed(2).replace('.', ',')} m (anotado na Caderneta!)`);
+      } else {
+        showToast('Trena vertical recolhida.');
+      }
       renderPrompts();
     }
   }
@@ -354,6 +365,7 @@ function initAltimetryApp() {
     }
     if (k === 'q') scene.commandInternHoldMira();
     else if (k === 'n') scene.commandInternLevel(st.leveled);
+    else if (k === 't' && scene.station && st.nearTripod) handleAction('v-tape');
     else if (k === 'e') {
       if (!scene.station) handleAction('install');
       else if (st.nearTripod) handleAction(st.leveled ? 'ocular' : 'level');

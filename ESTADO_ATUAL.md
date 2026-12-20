@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `e1f392a` — Backup antes de criar mapa Colinas Suaves para Nível Óptico)
+> Última atualização: 20/12/2026 (Último commit Git: `cf455ea` — Backup antes de enriquecer mapa Colinas e adicionar trena vertical h_i na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,7 +8,7 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (256 linhas — Menu Principal: Ranking da Turma ao vivo + 4 Fases + Prática 3D 100% liberada com aviso suave + controle ADM)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
-├── altimetria-pratica.html       (246 linhas — Fase 02: Prática 3D com Colinas Suaves, Dois Platôs, Acrópole, Mirante, Estagiário [Q]/[N]/[G] e tela R.E.P.O.)
+├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D com Colinas enriquecidas, Trena Vertical [T] hᵢ, Estagiário [Q]/[N]/[G] e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01: Prática 3D em terreno plano + tela de carregamento R.E.P.O. + Biomas + Menu ESC + Walkie-Talkie)
@@ -21,7 +21,7 @@ Terreno interativo/
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
-│   ├── altimetria.css            (330 linhas — retículo K=100 FS/FM/FI, seletor Teodolito/Nível, barra Estagiário, balão 2D e botão Gritar [G])
+│   ├── altimetria.css            (342 linhas — retículo K=100 FS/FM/FI, seletor Teodolito/Nível, caixa hᵢ, barra Estagiário e botão Gritar [G])
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
@@ -107,13 +107,15 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (384 linhas)
+    │   ├── altimetryApp.js              (396 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
     │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (250 linhas)
-    │   ├── altimetryNotebook.js         (262 linhas)
-    │   ├── altimetryScene.js            (396 linhas)
-    │   ├── gentleHillsTerrain.js        (235 linhas)
+    │   ├── altimetryNotebook.js         (270 linhas)
+    │   ├── altimetryScene.js            (397 linhas)
+    │   ├── altimetryTape.js             (124 linhas)
+    │   ├── gentleHillsTerrain.js        (251 linhas)
+    │   ├── hillsProps.js                (215 linhas)
     │   ├── internAi.js                  (320 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
     │   └── miraRod3d.js                 (273 linhas)

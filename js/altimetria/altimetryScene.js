@@ -6,6 +6,7 @@ import { PracticePlayer } from '../fase1/practicePlayer.js';
 import { bindSceneCameraInput } from '../fase1/practicePauseMenu.js';
 import { createMiraRod3D, createLevelingStakes, buildOpticalLevelHead } from './miraRod3d.js';
 import { InternAI } from './internAi.js';
+import { AltimetryVerticalTape } from './altimetryTape.js';
 
 /**
  * AltimetryScene — Cena 3D da Fase 02 (Altimetria & Mira Falante) nos 3 mapas elevados,
@@ -38,17 +39,15 @@ export class AltimetryScene {
     this.scene.add(this.worldGroup, this.buildingGroup);
 
     this.theo = buildPracticeTheodolite(this.scene);
-    this.levelHead = buildOpticalLevelHead();
-    this.theo.group.add(this.levelHead);
+    this.levelHead = buildOpticalLevelHead(); this.theo.group.add(this.levelHead);
     this.hoverRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.72, 28),
       new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
     );
-    this.hoverRing.rotation.x = -Math.PI / 2;
-    this.hoverRing.visible = false;
-    this.scene.add(this.hoverRing);
+    this.hoverRing.rotation.x = -Math.PI / 2; this.hoverRing.visible = false; this.scene.add(this.hoverRing);
 
     this.mira = createMiraRod3D(this.scene, this.renderer.capabilities.getMaxAnisotropy());
+    this.vTape = new AltimetryVerticalTape(this.scene);
     this.stakes = createLevelingStakes(this.scene);
     this.player = new PracticePlayer(this.scene);
     this.intern = new InternAI(this.scene, {
@@ -72,12 +71,9 @@ export class AltimetryScene {
     const w = this.mountEl.clientWidth || 800, h = this.mountEl.clientHeight || 500;
     this.camera = new THREE.PerspectiveCamera(44, w / h, 0.2, 280);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(w, h);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); this.renderer.setSize(w, h);
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.04;
     this.mountEl.appendChild(this.renderer.domElement);
 
     this.scene.add(new THREE.HemisphereLight(0xf2f7f7, 0x8a9999, 1.15));
@@ -113,7 +109,7 @@ export class AltimetryScene {
           { minX: 7.7, maxX: 12.1, minZ: -2.5, maxZ: 2.5 },
         ];
     this.station = null; this.hi = 1.5; this.mode = 'walk';
-    this.theo.group.visible = false; this.hoverRing.visible = false;
+    this.theo.group.visible = false; this.hoverRing.visible = false; this.vTape.hide();
     this.keys.clear();
 
     this.scene.background = new THREE.Color(scenario.biome.fogHex);
@@ -155,10 +151,7 @@ export class AltimetryScene {
     this.equipment = kind === 'level' ? 'level' : 'theodolite';
     this.theo.upper.visible = this.equipment === 'theodolite';
     this.levelHead.visible = this.equipment === 'level';
-    if (this.equipment === 'level') {
-      this.zenithDeg = 90;
-      if (this.mode === 'ocular') { this._applyOcularCamera(); this._emitOcular(); }
-    }
+    if (this.equipment === 'level') { this.zenithDeg = 90; if (this.mode === 'ocular') { this._applyOcularCamera(); this._emitOcular(); } }
   }
 
   setActive(isActive) { this.active = isActive; if (!isActive) this.keys.clear(); else this.resize(); }
@@ -167,7 +160,7 @@ export class AltimetryScene {
     if (mode === 'ocular' && (!this.station || !this.isStationValid().valid)) return;
     this.mode = mode; this.keys.clear();
     if (mode === 'ocular' && this.station) {
-      this.player.setVisible(false); this.theo.group.visible = false; this.hoverRing.visible = false;
+      this.vTape.hide(); this.player.setVisible(false); this.theo.group.visible = false; this.hoverRing.visible = false;
       this._applyOcularCamera(); this._emitOcular();
       this.renderer.domElement.style.cursor = 'grab';
       return;
@@ -216,8 +209,14 @@ export class AltimetryScene {
   }
 
   pickupTripod() {
-    this.station = null; this.theo.group.visible = false;
+    this.station = null; this.theo.group.visible = false; this.vTape.hide();
     this.player.triggerAction('install', 0.65); this._emitProximity(true);
+  }
+  toggleVerticalTape() {
+    if (!this.station || !this.isNearTripod()) return { ok: false, active: false };
+    const active = this.vTape.toggle(this.station, this.hi);
+    if (active) this.player.triggerAction('tape', 0.9);
+    return { ok: true, active, hi: this.hi };
   }
 
   setInstrumentHeight(hi) { this.hi = hi; if (this.station) this._updateInstrumentPose(); }
@@ -284,14 +283,12 @@ export class AltimetryScene {
   nudgeOcular(dHz, dZ) {
     this.hzDeg = (this.hzDeg + dHz + 360) % 360;
     this.zenithDeg = this.equipment === 'level' ? 90 : Math.max(20, Math.min(160, this.zenithDeg + dZ));
-    if (this.mode === 'ocular') this._applyOcularCamera();
-    this._emitOcular();
+    if (this.mode === 'ocular') { this._applyOcularCamera(); this._emitOcular(); }
   }
 
   setOcularZoom(zoom) {
     this.zoom = Math.max(1, Math.min(this.maxZoom, zoom));
-    if (this.mode === 'ocular') this._applyOcularCamera();
-    this._emitOcular();
+    if (this.mode === 'ocular') { this._applyOcularCamera(); this._emitOcular(); }
   }
 
   _applyOcularCamera() {
@@ -338,7 +335,10 @@ export class AltimetryScene {
 
   _emitProximity(force = false) {
     const near = this.isNearTripod();
-    if (force || near !== this._lastNear) { this._lastNear = near; this.callbacks.onProximityChange(near); }
+    if (force || near !== this._lastNear) {
+      this._lastNear = near; if (!near) this.vTape.hide();
+      this.callbacks.onProximityChange(near);
+    }
   }
 
   resize() {
@@ -390,6 +390,7 @@ export class AltimetryScene {
     const bPos = this.intern.getBubbleScreenPos(this.camera, this.mountEl.clientWidth, this.mountEl.clientHeight);
     this.callbacks.onInternBubble?.(bPos, this.intern.bubbleText, this.mode === 'ocular');
 
+    this.vTape.update(dt, this.station, this.hi);
     if (this.envUpdate) this.envUpdate(now / 1000);
     this.renderer.render(this.scene, this.camera);
   }

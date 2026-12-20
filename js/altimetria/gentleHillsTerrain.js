@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getIslandBiome, createBadNorthCottage, createNordicBoat } from '../fase1/islandBiomes.js';
 import { populateMapTrees } from '../field3d/treeGenerator.js';
+import { populateHillsDetails } from './hillsProps.js';
 
 /**
  * GentleHillsTerrain — Mapa "Colinas" (`id: 'hills'`) da Fase 02 (Altimetria & Mira Falante):
@@ -14,13 +15,13 @@ const RX = 41;
 const RZ = 34;
 const BASE_Y = 0.72;
 
-// 5 pequenos morros suaves distribuídos pela ilha (inclinações gentis, 100% caminháveis)
+// 5 pequenos morros suaves distribuídos pela ilha (altura total 0,0 a ~2,8 m, 100% caminháveis)
 const HILLS = [
-  { x: -34, z: -13, h: 2.25, sx: 11.5, sz: 10.5 },
-  { x: -6,  z: -14, h: 1.75, sx: 10.5, sz: 9.8 },
-  { x: -20, z: 2,   h: 1.45, sx: 10.0, sz: 9.2 },
-  { x: -35, z: 14,  h: 1.95, sx: 11.2, sz: 10.2 },
-  { x: -3,  z: 13,  h: 2.35, sx: 12.0, sz: 10.6 },
+  { x: -34, z: -13, h: 1.95, sx: 11.5, sz: 10.5 },
+  { x: -6,  z: -14, h: 1.55, sx: 10.5, sz: 9.8 },
+  { x: -20, z: 2,   h: 1.30, sx: 10.0, sz: 9.2 },
+  { x: -35, z: 14,  h: 1.75, sx: 11.2, sz: 10.2 },
+  { x: -3,  z: 13,  h: 2.02, sx: 12.0, sz: 10.6 },
 ];
 
 const COTTAGE_POS = { x: -46, z: -15 };
@@ -109,8 +110,10 @@ function buildHillsMesh(biome) {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const cSand = new THREE.Color(biome.trimHex);
+  const cValley = new THREE.Color(biome.grassHex).multiplyScalar(0.84);
   const cGrass = new THREE.Color(biome.grassHex);
-  const cTop = new THREE.Color(biome.grassAltHex);
+  const cTop = new THREE.Color(biome.grassAltHex).offsetHSL(0.01, 0.08, 0.07);
+  const cDirt = new THREE.Color(biome.strataHex).lerp(cSand, 0.45);
   const cDeep = new THREE.Color(biome.rockDarkHex);
   const tmp = new THREE.Color();
 
@@ -120,13 +123,25 @@ function buildHillsMesh(biome) {
     const y = getGentleHillsHeight(x, z);
     pos.setY(i, y);
 
+    // Inclinação local para destacar faces das colinas
+    const gx = getGentleHillsHeight(x + 1.2, z) - y;
+    const gz = getGentleHillsHeight(x, z + 1.2) - y;
+    const slope = Math.hypot(gx, gz);
+
     if (y < 0.08) {
       tmp.copy(cDeep).lerp(cSand, Math.max(0, (y + 1.2) / 1.28));
-    } else if (y < 0.62) {
-      tmp.copy(cSand).lerp(cGrass, (y - 0.08) / 0.54);
+    } else if (y < 0.56) {
+      tmp.copy(cSand).lerp(cValley, (y - 0.08) / 0.48);
     } else {
-      const k = Math.min(1, Math.max(0, (y - 0.62) / 2.4));
-      tmp.copy(cGrass).lerp(cTop, k * 0.82);
+      const k = Math.min(1, Math.max(0, (y - 0.56) / 2.05));
+      if (k < 0.35) tmp.copy(cValley).lerp(cGrass, k / 0.35);
+      else tmp.copy(cGrass).lerp(cTop, (k - 0.35) / 0.65);
+
+      // Manchas sutis de terra batida nas encostas mais inclinadas e perto da casinha
+      const dirtNoise = Math.sin(x * 0.24) * Math.cos(z * 0.22);
+      const nearCot = Math.max(0, 1 - Math.hypot(x - COTTAGE_POS.x, z - COTTAGE_POS.z) / 11);
+      const dirtMix = Math.min(0.42, Math.max(0, slope * 1.15 - 0.14) + nearCot * 0.28 + (dirtNoise > 0.72 ? 0.14 : 0));
+      if (dirtMix > 0) tmp.lerp(cDirt, dirtMix);
     }
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
@@ -188,12 +203,13 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   const { waveGroup, rings } = buildOvalFoam(biome);
   worldGroup.add(waveGroup);
 
-  // 3. Abrigo de campo discreto na borda oeste (deixa os morros centrais livres)
+  // 3. Abrigo de campo + píer + trilha + props baixos (<= 0,80 m)
   const cotY = getGentleHillsHeight(COTTAGE_POS.x, COTTAGE_POS.z);
   const cot = createBadNorthCottage(biome);
   cot.position.set(COTTAGE_POS.x, cotY - 0.08, COTTAGE_POS.z);
   cot.rotation.y = 0.55;
   worldGroup.add(cot);
+  populateHillsDetails(worldGroup, scenario, options.treeExcludePoints || []);
 
   // 4. Vegetação controlada (6 a 10 árvores espalhadas mais pelas bordas/vales)
   const trees = populateMapTrees(worldGroup, {

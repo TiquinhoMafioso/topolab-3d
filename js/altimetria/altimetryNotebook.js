@@ -55,6 +55,12 @@ export class AltimetryNotebook {
     e.lanceBody.addEventListener('input', () => this._updateLancePreview());
   }
 
+  setMeasuredHi(hi) {
+    const hiValEl = document.getElementById('alt-nb-hi-val');
+    if (hiValEl) hiValEl.textContent = `${Number(hi).toFixed(2).replace('.', ',')} m`;
+    playWriteSound();
+  }
+
   _switchTab(tab) {
     const isGuide = tab === 'guide';
     this.els.tabGuide.classList.toggle('active', isGuide);
@@ -114,6 +120,8 @@ export class AltimetryNotebook {
 
     // Limpa campos auxiliares
     [this.els.inFs, this.els.inFm, this.els.inFi, this.els.inZ, this.els.inDh].forEach((i) => { if (i) i.value = ''; });
+    const hiValEl = document.getElementById('alt-nb-hi-val');
+    if (hiValEl) hiValEl.textContent = '— (pressione [T] junto ao tripé)';
     this.els.lanceBody.innerHTML = '';
     this._addLanceRow();
     if (!isTaq && mission.isCompound) this._addLanceRow();

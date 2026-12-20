@@ -195,8 +195,11 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   });
   sketchMode = createSketchMode3d({
     scene: scene.scene, camera: scene.camera, renderer: scene.renderer, container: practiceShell,
-    worldGroup: scene.worldGroup, buildingGroup: scene.buildingGroup, theoGroup: scene.theo.group,
-    getContext: () => ({ station: scene.station, hi: scene.hi, targetH: st.targetH, baseY: st.scenario?.buildingBaseY ?? 0, measured: st.measured }),
+    worldGroup: scene.worldGroup, buildingGroup: scene.buildingGroup, theoGroup: scene.theo.group, playerGroup: scene.player.group,
+    getContext: () => ({
+      station: scene.station, hi: scene.hi, targetH: st.targetH, baseY: st.scenario?.buildingBaseY ?? 0,
+      measured: st.measured, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
+    }),
     onStateChange: () => renderPrompts(),
   });
   scene.setSketchController(sketchMode);

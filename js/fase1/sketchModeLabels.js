@@ -7,8 +7,8 @@ import * as THREE from 'three';
 
 const fmtNum = (v, dec = 2) => Number(v).toFixed(dec).replace('.', ',');
 
+// Uma única etiqueta de D (na linha horizontal) e posições separadas para Δh e H
 const TAG_DEFS = [
-  { key: 'D_base',  cls: 'is-red' },
   { key: 'D_horiz', cls: 'is-red' },
   { key: 'hi',      cls: 'is-amber' },
   { key: 'Z1',      cls: 'is-blue' },
@@ -64,7 +64,6 @@ export function createSketchModeLabels({ container, onRequestExit }) {
     const hasZ1 = Number.isFinite(measured.z1);
 
     const texts = {
-      D_base:  hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
       D_horiz: hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
       hi:      hasHi ? `hᵢ = ${fmtNum(measured.hi, 2)} m` : 'hᵢ = ?',
       Z1:      hasZ1 ? `Z₁ = ${fmtNum(measured.z1, 1)}°` : 'Z₁ = ?',
@@ -79,7 +78,6 @@ export function createSketchModeLabels({ container, onRequestExit }) {
       if (!worldPt) { el.hidden = true; continue; }
 
       proj.copy(worldPt).project(camera);
-      // Esconde se atrás da câmera ou fora da tela
       if (proj.z > 1 || proj.z < -1) { el.hidden = true; continue; }
       const sx = (proj.x * 0.5 + 0.5) * width;
       const sy = (-proj.y * 0.5 + 0.5) * height;

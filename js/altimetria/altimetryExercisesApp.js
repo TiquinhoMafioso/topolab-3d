@@ -15,6 +15,7 @@ import { F2_ALT_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userS
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
+import { createMissionTracker } from '../missionTracker.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -84,6 +85,14 @@ function initApp() {
     stageEl: $('alt-svg-wrap'),
   });
   const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
+  const missions = createMissionTracker({
+    storageKey: 'topolab_missions_f2_alt',
+    mode: 'certification',
+    mountEl: $('mission-bar'),
+    practiceUrl: 'altimetria-pratica.html',
+    getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: true }),
+    onReward: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
+  });
 
   // Popula as fórmulas secas no modal de ajuda
   ui.helpRules.innerHTML = ALTIMETRY_HELP_FORMULAS
@@ -223,6 +232,7 @@ function initApp() {
       addBonusScore(pts);
       renderStats(false);
       streakFx.onHit({ points: pts, newStreak: stats.streak, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall });
+      missions.recordEvent({ isCorrect: true, usedHelp: usedFormulaHelp, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
 
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
@@ -248,6 +258,7 @@ function initApp() {
       saveStats(stats);
       renderStats(false);
       streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak });
+      missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
     }
     ui.feedback.className = 'ex-feedback is-err';
     ui.fbTitle.textContent = '✗ Não bateu.';
@@ -300,11 +311,11 @@ function initApp() {
   initAuthUi({
     mountEl: $('alt-ex-auth-slot'),
     theme: 'dark',
-    onProfileSync: () => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); renderStats(false); },
+    onProfileSync: () => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); renderStats(false); },
   });
 
   renderStats(false);
-  getCurrentProfile().then(() => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); renderStats(false); });
+  getCurrentProfile().then(() => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); renderStats(false); });
   startExercise(false);
 }
 

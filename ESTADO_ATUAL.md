@@ -1,21 +1,21 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `2846a13` — Backup antes de melhorar feedback de recompensas e streak)
+> Última atualização: 20/12/2026 (Último commit Git: `477be2e` — Backup antes de adicionar sistema de Micromissões nos cadernos e revisões)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (258 linhas — Menu Principal: 4 Fases + Prática desbloqueada após 10 acertos em F1 e F2 + controle ADM F2/F3/F4)
-├── altimetria-exercicios.html    (171 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + TopoCalc FX + Bloco de Notas + Perfil/Ranking)
+├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D de Altimetria, Mira Falante e Estagiário 3D [Q]/[N]/[G])
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (168 linhas — Fase 01 (1º acesso): Caderno Espiral + atalho Revisão + Calculadora + Bloco de Notas)
+├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D em terreno plano + Biomas + Menu ESC/Tela Cheia + Walkie-Talkie + Perfil/Ranking)
-├── fase1-revisao.html            (174 linhas — Fase 01: Treino Rápido aleatório + Conversões GMS/unidades + Desafios após 10 acertos)
+├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
-├── fase2-revisao.html            (167 linhas — Fase 03 (visual): Treino Rápido aleatório + Desafios Senos/Cossenos após 10 acertos + Consulta 6 abas)
+├── fase2-revisao.html            (171 linhas — Fase 03 (visual): Treino Rápido + Ordens de Serviço + Desafios Senos/Cossenos + Consulta 6 abas)
 ├── fase3-planialtimetria.html    (618 linhas — Fase 04 (visual): Planialtimetria 3D; arquivo mantido sem renomear)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
@@ -32,6 +32,7 @@ Terreno interativo/
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
+│   ├── missionTracker.css        (127 linhas — faixa compacta de Micromissões / Ordens de Serviço com barra de progresso e carimbo animado)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -46,6 +47,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (289 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
+    ├── missionTracker.js         (220 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── streakFeedback.js         (188 linhas)
@@ -62,7 +64,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (348 linhas)
+    │   ├── exercisesApp.js       (364 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -93,7 +95,7 @@ Terreno interativo/
     │   ├── trigConversionDrills.js (178 linhas)
     │   ├── trigDrillGenerator.js (395 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (349 linhas)
+    │   ├── trigReviewApp.js      (360 linhas)
     │   ├── trigReviewData.js     (182 linhas)
     │   ├── walkieBriefings.js    (144 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
@@ -103,7 +105,7 @@ Terreno interativo/
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
-    │   ├── altimetryExercisesApp.js     (315 linhas)
+    │   ├── altimetryExercisesApp.js     (326 linhas)
     │   ├── altimetryMission.js          (239 linhas)
     │   ├── altimetryNotebook.js         (262 linhas)
     │   ├── altimetryScene.js            (397 linhas)
@@ -117,7 +119,7 @@ Terreno interativo/
     │   ├── planimetryDrillGenerator.js (304 linhas)
     │   ├── planimetryLawDrills.js     (256 linhas)
     │   ├── planimetryMath.js          (168 linhas)
-    │   ├── planimetryReviewApp.js     (311 linhas)
+    │   ├── planimetryReviewApp.js     (322 linhas)
     │   └── planimetryReviewData.js    (135 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
@@ -134,6 +136,7 @@ Terreno interativo/
 
 ## Módulos em `js/`
 - `js/activeRecallQueue.js`: Motor compartilhado de Fluxo de Estudo (`createStudyFlow` + `createStudyFlowUi`) persistido por usuário via `userStorage.js`, gerenciando a Fila de Repetição Inteligente (Active Recall com `waitRounds = 2–3`, bônus de domínio sem ajuda) e o gatilho de Respiro Mental (após 2 erros seguidos, após Desafio ou a cada ~7 questões, com cooldown de 4).
+- `js/missionTracker.js`: Motor compartilhado de Micromissões / Ordens de Serviço (`createMissionTracker`) persistido por usuário via `userStorage.js`, com modo `'certification'` (3 missões sequenciais somando 10 levantamentos reais para desbloquear a Prática 3D, migrando depois para contratos) e modo `'contracts'` (ordens rotativas sem repetir a anterior), carimbo animado `✓ MISSÃO CUMPRIDA`, áudio próprio via Web Audio API e bônus de pontos integrado ao perfil.
 - `js/mentalBreatherDrills.js`: Gerador de questões rápidas de Respiro Mental (`generateMentalBreather`) de cabeça em álgebra básica (`isolar x`), decimais/sinais (`Ré−Vante`, `ΔX/ΔY`) e `K = 100` / metade (`Fio Médio`).
 - `js/streakFeedback.js`: Sistema compartilhado de feedback visual e sonoro de Recompensa & Sequência (`createStreakFeedback`): 5 tiers visuais (`0`, `1–2`, `3–4`, `5–9`, `10+`), textos flutuantes (`+X pts`, `🔥 N seguidos!`, `Sequência perdida`), transição explícita `💔 X → 0` com `shake`, banners de marco (`3`, `5`, `10`, `15`, `20`+) e áudio escalonado próprio via Web Audio API.
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.

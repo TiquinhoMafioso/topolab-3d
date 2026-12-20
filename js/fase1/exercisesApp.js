@@ -10,6 +10,7 @@ import { F1_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStora
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
+import { createMissionTracker } from '../missionTracker.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -55,6 +56,7 @@ let attempts = 0;
 let solvedCurrent = false;
 let showingSteps = false;
 let usedStepHelp = false;
+let usedHelpOnCurrent = false;
 const studyFlow = createStudyFlow('topolab_recall_f1_ex');
 const flowUi = createStudyFlowUi({
   headRowEl: document.querySelector('.ex-head-row'),
@@ -64,6 +66,14 @@ const flowUi = createStudyFlowUi({
 const ansLabelEl = document.querySelector('label[for="ex-input-ans"]');
 const ansUnitEl = ui.inputAns.nextElementSibling;
 const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
+const missions = createMissionTracker({
+  storageKey: 'topolab_missions_f1_ex',
+  mode: 'certification',
+  mountEl: $('mission-bar'),
+  practiceUrl: 'fase1-pratica.html',
+  getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: false }),
+  onReward: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
+});
 
 const PRACTICE_UNLOCK_TARGET = 10;
 
@@ -109,6 +119,7 @@ function startExercise(playFlip = false) {
   solvedCurrent = false;
   showingSteps = false;
   usedStepHelp = false;
+  usedHelpOnCurrent = false;
 
   if (playFlip) playPageFlipSound();
   doodles.stop();
@@ -217,6 +228,7 @@ function evaluateAnswer() {
       saveStats(stats);
       renderStats(false);
       streakFx.onHit({ points: 5, newStreak: stats.streak, isBreather: true });
+      missions.recordEvent({ isCorrect: true, usedHelp: usedHelpOnCurrent, isChallenge: false, isBreather: true, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
       addBonusScore(5);
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(targetVal, 2)}${currentEx.unit || ''} (+5 pts)`;
@@ -235,6 +247,7 @@ function evaluateAnswer() {
     saveStats(stats);
     renderStats(false);
     streakFx.onHit({ points: gained, newStreak: stats.streak, masteredRecall: flowRes.masteredRecall });
+    missions.recordEvent({ isCorrect: true, usedHelp: usedHelpOnCurrent, isChallenge: false, isBreather: false, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
     addBonusScore(gained);
     if (stats.solved >= PRACTICE_UNLOCK_TARGET) syncLocalUnlockToCloud(1);
 
@@ -262,6 +275,7 @@ function evaluateAnswer() {
     saveStats(stats);
     renderStats(false);
     streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak });
+    missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
   }
 
   ui.feedback.className = 'ex-feedback is-err';
@@ -278,6 +292,7 @@ ui.btnCheck.addEventListener('click', evaluateAnswer);
 ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') evaluateAnswer(); });
 
 ui.btnHelp.addEventListener('click', () => {
+  usedHelpOnCurrent = true;
   playPageFlipSound();
   revealHelpShortcut();
 });
@@ -331,6 +346,7 @@ getCurrentProfile().then(() => {
   Object.assign(stats, loadStats());
   studyFlow.reload();
   flowUi.updateQueue(studyFlow.getPendingCount());
+  missions.reload();
   renderStats(false);
 });
 initDeskTools({

@@ -8,6 +8,7 @@ import { F1_EXERCISES_BASE, F1_DRILL_BASE, readScopedJson, writeScopedJson } fro
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
+import { createMissionTracker } from '../missionTracker.js';
 
 /**
  * TrigReviewApp — Treino Rápido Minimalista de Geometria & Trigonometria (`fase1-revisao.html`).
@@ -81,6 +82,13 @@ const flowUi = createStudyFlowUi({
   stageEl: $('dr-svg-wrap'),
 });
 const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
+const missions = createMissionTracker({
+  storageKey: 'topolab_missions_f1_rev',
+  mode: 'contracts',
+  mountEl: $('mission-bar'),
+  getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: drillSolved >= CHALLENGE_UNLOCK_COUNT }),
+  onReward: (pts) => { totalScore = addSharedLocalScore(pts); renderStats(false); addBonusScore(pts); },
+});
 
 const pad2 = (n) => String(Math.round(n)).padStart(2, '0');
 const setInputsDisabled = (disabled) => {
@@ -233,6 +241,7 @@ function checkAnswer() {
     addBonusScore(pts);
     renderStats(false);
     streakFx.onHit({ points: pts, newStreak: drillStreak, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall });
+    missions.recordEvent({ isCorrect: true, usedHelp, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: drillStreak });
 
     ui.feedback.className = 'ex-feedback is-ok';
     ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt} (+${pts} pts)`;
@@ -258,6 +267,7 @@ function checkAnswer() {
     saveDrillProgress(0, drillSolved);
     renderStats(false);
     streakFx.onMiss({ prevStreak, bestStreak: 0 });
+    missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
   }
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
@@ -344,6 +354,7 @@ getCurrentProfile().then(() => {
   totalScore = readSharedScore();
   studyFlow.reload();
   flowUi.updateQueue(studyFlow.getPendingCount());
+  missions.reload();
   renderStats(false);
 });
 startDrill(false);

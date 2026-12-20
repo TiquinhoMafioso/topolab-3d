@@ -9,6 +9,7 @@ import { F1_EXERCISES_BASE, F2_DRILL_BASE, readScopedJson, writeScopedJson } fro
 import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
+import { createMissionTracker } from '../missionTracker.js';
 
 enforcePhaseAccess('fase2');
 
@@ -78,6 +79,13 @@ const flowUi = createStudyFlowUi({
   stageEl: $('p2-svg-wrap'),
 });
 const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
+const missions = createMissionTracker({
+  storageKey: 'topolab_missions_f2_rev',
+  mode: 'contracts',
+  mountEl: $('mission-bar'),
+  getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: drillSolved >= CHALLENGE_UNLOCK_COUNT }),
+  onReward: (pts) => { totalScore = addSharedLocalScore(pts); renderStats(false); addBonusScore(pts); },
+});
 
 function renderStats(pop = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${streak}`;
@@ -205,6 +213,7 @@ function checkAnswer() {
     addBonusScore(pts);
     renderStats(false);
     streakFx.onHit({ points: pts, newStreak: streak, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall });
+    missions.recordEvent({ isCorrect: true, usedHelp, isChallenge: isHard, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: streak });
 
     const ansTxt = currentDrill.isDecimal || isBreather ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
@@ -231,6 +240,7 @@ function checkAnswer() {
     saveDrillProgress(0, drillSolved);
     renderStats(false);
     streakFx.onMiss({ prevStreak, bestStreak: 0 });
+    missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
   }
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
@@ -306,6 +316,7 @@ getCurrentProfile().then(() => {
   totalScore = readSharedScore();
   studyFlow.reload();
   flowUi.updateQueue(studyFlow.getPendingCount());
+  missions.reload();
   renderStats(false);
 });
 startDrill(false);

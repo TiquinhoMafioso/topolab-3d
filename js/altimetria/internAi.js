@@ -153,7 +153,7 @@ export class InternAI {
     const opts = ctx.station ? ['follow', 'sea', 'sky', 'poke'] : ['follow', 'sea', 'sky'];
     this.freeSub = pick(opts.filter((o) => o !== this.freeSub)) || 'follow';
     if (this.freeSub === 'sea') {
-      const spots = [[-48, -14], [-49, 13], [-18, -20], [8, -17], [13, 15], [-20, 19]]
+      const spots = [[-60, -18], [-61, 16], [-22, -26], [10, -24], [18, 20], [-22, 26]]
         .filter(([x, z]) => ctx.scenario.getGroundY(x, z) > 0.5);
       const [sx, sz] = pick(spots.length ? spots : [[-45, 12]]);
       this.target = { x: sx, z: sz };

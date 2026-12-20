@@ -159,8 +159,8 @@ export class PracticePlayer {
       const vx = fwdX * forward + rightX * strafe;
       const vz = fwdZ * forward + rightZ * strafe;
 
-      let nx = clamp(this.x + vx * this.speed * dt, -56.0, 22.0);
-      let nz = clamp(this.z + vz * this.speed * dt, -22.0, 22.0);
+      let nx = clamp(this.x + vx * this.speed * dt, -70.0, 30.0);
+      let nz = clamp(this.z + vz * this.speed * dt, -33.0, 32.0);
 
       for (const box of colliders.boxes) ({ x: nx, z: nz } = resolveAABB(nx, nz, this.radius, box));
       for (const c of colliders.circles) ({ x: nx, z: nz } = resolveCircle(nx, nz, this.radius, c.x, c.z, c.r));

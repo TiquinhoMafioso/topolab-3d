@@ -238,7 +238,7 @@ export function populateMapTrees(scene, mapConfig = {}) {
   treesGroup.name = GROUP_NAME;
 
   const buildingBox = mapConfig.buildingBox || { minX: 0, maxX: 12.1, minZ: -3.7, maxZ: 3.7 };
-  const cottage = scenario.id === 'flat' ? { x: -33, z: -16.5 } : { x: -41, z: 3.5 };
+  const cottage = scenario.id === 'flat' ? { x: -33, z: -16.5 } : { x: -52, z: 4.5 };
   const ctx = {
     scenario,
     buildingBox,
@@ -283,20 +283,21 @@ export function populateMapTrees(scene, mapConfig = {}) {
     }
   }
 
-  // PASSO 2 — 8 a 15 árvores médias e pequenas distribuídas pelo restante da ilha
-  const scatterTarget = 8 + Math.floor(Math.random() * 8);
+  // PASSO 2 — 10 a 16 árvores médias e pequenas distribuídas pelo restante da ilha ampliada
+  const b = scenario.bounds || { minX: -64, maxX: 24, minZ: -28, maxZ: 27 };
+  const scatterTarget = 10 + Math.floor(Math.random() * 7);
   let upperPlateauTrees = 0;
   let addedScatter = 0;
 
-  for (let tries = 0; tries < 360 && addedScatter < scatterTarget; tries++) {
-    const x = randRange(-51.5, 17.5);
-    const z = randRange(-20.5, 19.5);
+  for (let tries = 0; tries < 420 && addedScatter < scatterTarget; tries++) {
+    const x = randRange(b.minX + 1.5, b.maxX - 1.5);
+    const z = randRange(b.minZ + 1.5, b.maxZ - 1.5);
 
     // Mantém o corredor principal em frente à fachada dominado pelas árvores do Passo 1
     if (x > frontMinX + 1.5 && x < frontMaxX + 1.0 && Math.abs(z) < 6.2) continue;
 
     const isUpperZone = scenario.validStationZone && pointInPoly(x, z, scenario.validStationZone.poly);
-    if (isUpperZone && upperPlateauTrees >= 3) continue;
+    if (isUpperZone && upperPlateauTrees >= 4) continue;
 
     const rRoll = Math.random();
     const tier = rRoll < 0.14 && !isUpperZone ? 'large' : (rRoll < 0.58 ? 'medium' : 'small');

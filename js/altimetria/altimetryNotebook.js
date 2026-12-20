@@ -90,6 +90,7 @@ export class AltimetryNotebook {
     this.startedAt = performance.now();
 
     const isTaq = mission.mode === 'taqueometria';
+    const cotaATxt = Number(mission.cotaA ?? 100).toFixed(2).replace('.', ',');
     this.els.missionCard.innerHTML = `
       <span class="nb-ct-badge">${mission.badge}</span>
       <h4>${mission.title}</h4>
@@ -97,9 +98,11 @@ export class AltimetryNotebook {
       <div class="alt-formula-box">
         ${isTaq
           ? '<div><strong>Taqueometria (K = 100):</strong></div><code>D_H = 100 · (FS − FI) · sen²(Z)</code><code>Δh = D_H · tan(90° − Z)</code>'
-          : '<div><strong>Nivelamento Geométrico:</strong></div><code>Δh = ΣRé − ΣVante</code><code>Cota B = Cota A (100,00 m) + Δh</code>'}
+          : `<div><strong>Nivelamento Geométrico:</strong></div><code>Δh = ΣRé − ΣVante</code><code>Cota B = Cota A (${cotaATxt} m) + Δh</code>`}
       </div>
     `;
+    const cotaRefEl = document.getElementById('alt-cota-a-ref');
+    if (cotaRefEl) cotaRefEl.textContent = `Referência: Estaca A = ${cotaATxt} m`;
 
     this.els.taqBlock.hidden = !isTaq;
     this.els.nivBlock.hidden = isTaq;
@@ -208,15 +211,16 @@ export class AltimetryNotebook {
     if (Math.abs(deltaH) > 0.35 && Math.abs(submittedCota - invertedCota) <= 0.22) {
       return { ok: false, code: 'vante_menos_re', msg: 'Você inverteu Vante − Ré em vez de Ré − Vante! O sinal de Δh ficou trocado.' };
     }
+    const cotaATxt = Number(cotaA).toFixed(2).replace('.', ',');
     if (Math.abs(submittedCota - deltaH) <= 0.22) {
-      return { ok: false, code: 'esqueceu_cota_a', msg: 'Você digitou apenas o desnível Δh — lembre de somar à Cota A (100,00 m) para entregar a Cota B!' };
+      return { ok: false, code: 'esqueceu_cota_a', msg: `Você digitou apenas o desnível Δh — lembre de somar à Cota A (${cotaATxt} m) para entregar a Cota B!` };
     }
     if (Math.abs(err - 0.1) <= 0.03 || Math.abs(err - 1.0) <= 0.05) {
       return { ok: false, code: 'erro_leitura_mira', msg: 'Quase lá! Reconfira os decímetros/metros na régua da Mira Falante (blocos pretos = metros pares, vermelhos = ímpares).' };
     }
     return {
       ok: false, code: 'erro_nivelamento',
-      msg: `Diferença de ${err.toFixed(2)} m. Confirme se o aparelho está no modo Nível Óptico (Z = 90°), leia Ré na Estaca A e Vante na Estaca B, e aplique Cota B = 100 + (ΣRé − ΣVante).`,
+      msg: `Diferença de ${err.toFixed(2)} m. Confirme se o aparelho está no modo Nível Óptico (Z = 90°), leia Ré na Estaca A e Vante na Estaca B, e aplique Cota B = ${cotaATxt} + (ΣRé − ΣVante).`,
     };
   }
 

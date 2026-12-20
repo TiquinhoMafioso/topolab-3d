@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 19/12/2026 (Último commit Git: `4c58539` — Backup antes de adicionar Estagiário 3D e travessuras na Fase 02)
+> Última atualização: 20/12/2026 (Último commit Git: `d2eb0ab` — Backup antes de ampliar platôs e aleatorizar Estacas A e B)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -94,17 +94,17 @@ Terreno interativo/
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (392 linhas)
     ├── field3d/
-    │   └── treeGenerator.js      (315 linhas)
+    │   └── treeGenerator.js      (316 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)
     │   ├── altimetryExerciseGenerator.js (331 linhas)
     │   ├── altimetryExercisesApp.js     (269 linhas)
-    │   ├── altimetryMission.js          (159 linhas)
-    │   ├── altimetryNotebook.js         (258 linhas)
-    │   ├── altimetryScene.js            (392 linhas)
+    │   ├── altimetryMission.js          (239 linhas)
+    │   ├── altimetryNotebook.js         (262 linhas)
+    │   ├── altimetryScene.js            (397 linhas)
     │   ├── internAi.js                  (306 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
-    │   └── miraRod3d.js                 (265 linhas)
+    │   └── miraRod3d.js                 (273 linhas)
     ├── fase2/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
@@ -172,8 +172,8 @@ Terreno interativo/
 - `js/fase1/islandMeshBuilder.js`: Construtor geométrico esculpido estilo *Bad North*: paredes de falésia levemente afuniladas (base mais larga que o topo) com UV contínuo em `world-Y` (alinhando o estrato rochoso escuro entre paredões, esporões e rampas), beiral claro emoldurando o topo gramado, rampas tangenciais maciças até o chão com o mesmo piso/beiral e espuma suave na praia.
 - `js/fase1/practiceTerrains.js`: Definição das 4 ilhas com subidas em degraus naturais irregulares de rocha (`0,7–0,95 m` cada), regra `validStationZone` nos cenários elevados (*Dois Platôs* e *Mirante*) restringindo o tripé ao platô superior (excluindo degraus/térreo), integração com `populateMapTrees` e função `getGroundHeight(x, z)`.
 - `js/field3d/treeGenerator.js`: Gerador procedural de árvores low-poly estilizadas (tronco facetado + galhos + copa generosa de 3–5 icosaedros com cache de geometrias/materiais por bioma), posicionando aleatoriamente 2–3 árvores grandes à frente do prédio alvo (obstrução parcial sem fechar 100% das visadas) e 8–15 árvores médias/pequenas pela ilha com colisores leves apenas no tronco.
-- `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt` prontos para o Estagiário), Estacas A/B sinalizadas de nivelamento e cabeçote 3D do Nível Óptico automático.
-- `js/altimetria/altimetryMission.js`: Sorteador das 2 missões da Fase 02 (`taqueometria` e `nivelamento`) nos 3 mapas elevados (`mid`, `below`, `above`), garantindo Estacas A/B alcançáveis em 1 ou 2 lances pela mira de 4 m e gerando Briefings obrigatórios no Walkie-Talkie.
+- `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt`), Estacas A/B sinalizadas com placa da `Cota A` atualizada dinamicamente e cabeçote 3D do Nível Óptico automático.
+- `js/altimetria/altimetryMission.js`: Sorteador das 2 missões da Fase 02 (`taqueometria` e `nivelamento`) nos 3 mapas elevados ampliados (`mid`, `below`, `above`), com gerador procedural variado das Estacas A e B por toda a ilha (aclive/declive aleatório, distância `≥ 10 m`, folga `≥ 1,85 m` das falésias, alcançáveis em 1 ou 2 lances, sem repetir quadrante), `Cota A` variada (`50`, `85`, `100`, `120`, `150`, `250 m`) e Briefings obrigatórios no Walkie-Talkie.
 - `js/altimetria/altimetryScene.js`: Cena Three.js da Fase 02 reutilizando terrenos elevados, árvores procedurais, troca de equipamento no tripé (`Teodolito` vs `Nível Óptico` com `Z = 90°` travado), movimentação da Mira Falante (`[M]`) com snap e ocular estadimétrica fisicamente calibrada (`K = 100`, zoom até `12×`).
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
 - `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.

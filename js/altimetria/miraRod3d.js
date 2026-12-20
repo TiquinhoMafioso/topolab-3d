@@ -207,11 +207,19 @@ export function createLevelingStakes(scene) {
 
   const stakeA = buildStake(0x2563eb, 'ESTACA A · 100,00m', '#1d4ed8', '#93c5fd');
   const stakeB = buildStake(0xea580c, 'ESTACA B · Cota ?', '#c2410c', '#fdba74');
+  const badgeA = stakeA.children.find((c) => c.isSprite);
 
   return {
     stakeA,
     stakeB,
-    show(posA, posB) {
+    show(posA, posB, cotaA = 100) {
+      if (badgeA) {
+        const txt = `ESTACA A · ${Number(cotaA).toFixed(2).replace('.', ',')}m`;
+        const fresh = makeStakeBadge(txt, '#1d4ed8', '#93c5fd');
+        badgeA.material.map?.dispose();
+        badgeA.material.map = fresh.material.map;
+        badgeA.material.needsUpdate = true;
+      }
       stakeA.position.set(posA.x, posA.y, posA.z);
       stakeB.position.set(posB.x, posB.y, posB.z);
       stakeA.visible = stakeB.visible = true;

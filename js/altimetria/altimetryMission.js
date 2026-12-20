@@ -1,10 +1,12 @@
 /**
  * AltimetryMission — Sorteio das 2 missões da Fase 02 (Taqueometria vs. Nivelamento Geométrico)
- * nos 3 mapas com desnível (`mid` Dois Platôs, `below` Acrópole, `above` Mirante),
- * posicionamento garantido das Estacas A/B (alcançáveis pela Mira de 4,00 m) e Briefings no rádio.
+ * nos 3 mapas elevados ampliados (`mid` Dois Platôs, `below` Acrópole, `above` Mirante),
+ * sorteio procedural variado das Estacas A e B (aclive/declive, distância >= 10 m, longe de bordas),
+ * Cota A variada e Briefings obrigatórios no Walkie-Talkie.
  */
 
 export const ALTIMETRY_TERRAIN_IDS = ['mid', 'below', 'above'];
+export const COTA_A_OPTIONS = [50, 85, 100, 120, 150, 250];
 export const COTA_A_REF = 100.0;
 
 const SENDERS = [
@@ -13,56 +15,135 @@ const SENDERS = [
   { key: 'intern', caller: 'Estagiário Lucas',      icon: '🎒', pitch: 340 },
 ];
 
+const fmtCota = (v) => Number(v).toFixed(2).replace('.', ',');
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
 let lastSenderKey = null;
 let lastMode = null;
+let lastCotaA = null;
+let lastStakePair = null;
 
 function pickSender() {
   const pool = SENDERS.filter((s) => s.key !== lastSenderKey);
-  const s = (pool.length ? pool : SENDERS)[Math.floor(Math.random() * (pool.length ? pool.length : SENDERS.length))];
+  const s = pick(pool.length ? pool : SENDERS);
   lastSenderKey = s.key;
   return s;
 }
 
-/** Calcula posições seguras das Estacas A e B no mapa, garantindo desnível alcançável com mira de 4 m. */
-function pickLevelingStakes(scenario) {
-  const gy = (x, z) => scenario.getGroundHeight(x, z);
-  const mk = (x, z) => ({ x, z, y: gy(x, z) });
+function pickCotaA() {
+  const pool = COTA_A_OPTIONS.filter((c) => c !== lastCotaA);
+  const chosen = pick(pool.length ? pool : COTA_A_OPTIONS);
+  lastCotaA = chosen;
+  return chosen;
+}
 
-  let candidates;
-  if (scenario.id === 'mid') {
-    candidates = [
-      // Nivelamento simples (1 estação intermediária nos degraus)
-      { a: mk(-14.5, 11.2), b: mk(-27.8, 13.4), kind: 'simples' },
-      // Nivelamento composto (2 estações ligando o pátio ao platô superior)
-      { a: mk(-14.5, 11.2), b: mk(-33.0, 5.5), kind: 'composto' },
-    ];
-  } else if (scenario.id === 'below') {
-    candidates = [
-      { a: mk(-14.8, 11.6), b: mk(-5.2, 13.4), kind: 'simples' },
-      { a: mk(-14.8, 11.6), b: mk(-2.8, 6.2), kind: 'composto' },
-    ];
-  } else {
-    // Mirante (`above`): degraus para patamar intermediário ou patamar -> mirante
-    candidates = [
-      { a: mk(-4.8, 13.2), b: mk(-25.5, 14.5), kind: 'composto' },
-      { a: mk(-25.5, 14.5), b: mk(-33.5, 4.2), kind: 'composto' },
-      { a: mk(-15.2, 15.6), b: mk(-25.5, 14.5), kind: 'simples' },
-    ];
+/** Verifica se (x, z) está em solo firme e plano com margem segura das bordas de falésia. */
+function isSafeStakeSpot(scenario, x, z, edgeMargin = 1.85) {
+  const y = scenario.getGroundHeight(x, z);
+  if (y < 0.5) return null;
+  // Fora da edificação alvo (folga >= 2,3 m das paredes)
+  if (x >= -2.4 && x <= 14.5 && z >= -6.1 && z <= 6.1) return null;
+  // Fora da casinha nórdica e do spawn imediato
+  const cot = scenario.id === 'flat' ? { x: -33, z: -16.5 } : { x: -52, z: 4.5 };
+  if (Math.hypot(x - cot.x, z - cot.z) < 4.5) return null;
+  if (Math.hypot(x - scenario.spawn.x, z - scenario.spawn.z) < 3.0) return null;
+
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ny = scenario.getGroundHeight(x + Math.cos(a) * edgeMargin, z + Math.sin(a) * edgeMargin);
+    if (Math.abs(ny - y) > 0.15) return null;
+  }
+  return { x: Number(x.toFixed(1)), z: Number(z.toFixed(1)), y: Number(y.toFixed(3)) };
+}
+
+/** Amostra candidatos caminháveis por toda a ilha (térreo, degraus largos/patamares e platô superior). */
+function collectStakeCandidates(scenario) {
+  const b = scenario.bounds || { minX: -66, maxX: 25, minZ: -29, maxZ: 28 };
+  const spots = [];
+
+  // Grade espaçada cobrindo toda a ilha com folga >= 1,85 m das falésias
+  for (let x = b.minX + 2.5; x <= b.maxX - 2.5; x += 3.8) {
+    for (let z = b.minZ + 2.5; z <= b.maxZ - 2.5; z += 3.8) {
+      const jx = x + (Math.random() - 0.5) * 1.4;
+      const jz = z + (Math.random() - 0.5) * 1.4;
+      const sp = isSafeStakeSpot(scenario, jx, jz, 1.85);
+      if (sp) spots.push(sp);
+    }
   }
 
-  // Filtra pares válidos (ambos em solo seco com desnível > 0,6 m)
-  const valid = candidates.filter((c) => c.a.y > 0.5 && c.b.y > 0.5 && Math.abs(c.b.y - c.a.y) >= 0.6);
-  const chosen = valid[Math.floor(Math.random() * valid.length)] || candidates[0];
+  // Inclui centros de degraus amplos / patamares intermediários (para nivelamento simples de 1 lance!)
+  for (const blk of (scenario.upperBlocks || [])) {
+    if (blk.isStep && Number.isFinite(blk.cx) && Number.isFinite(blk.cz)) {
+      const sp = isSafeStakeSpot(scenario, blk.cx, blk.cz, 1.45);
+      if (sp) spots.push(sp);
+    }
+  }
+  return spots;
+}
 
-  // Às vezes inverte A e B para gerar também desníveis negativos (descida)!
-  const swap = Math.random() < 0.35;
-  const stakeA = swap ? chosen.b : chosen.a;
-  const stakeB = swap ? chosen.a : chosen.b;
-  const deltaH = Number((stakeB.y - stakeA.y).toFixed(3));
-  const cotaB = Number((COTA_A_REF + deltaH).toFixed(3));
-  const isCompound = Math.abs(deltaH) > 2.9;
+/** Sorteia Estacas A e B variadas em aclive ou declive, dist >= 10 m, alcançáveis em 1 ou 2 lances. */
+function pickLevelingStakes(scenario) {
+  const cotaA = pickCotaA();
+  const candidates = collectStakeCandidates(scenario);
+  const wantClimb = Math.random() < 0.5; // 50% aclive (Δh > 0), 50% declive (Δh < 0)
 
-  return { stakeA, stakeB, deltaH, cotaB, isCompound };
+  const buildPairs = (climbDir) => {
+    const pairs = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const a = candidates[i];
+      for (let j = i + 1; j < candidates.length; j++) {
+        const b = candidates[j];
+        const dhRaw = b.y - a.y;
+        const absDh = Math.abs(dhRaw);
+        if (absDh < 0.8 || absDh > 5.8) continue;
+        const dist = Math.hypot(b.x - a.x, b.z - a.z);
+        if (dist < 10.0 || dist > 48.0) continue;
+
+        const lo = dhRaw > 0 ? a : b;
+        const hi = dhRaw > 0 ? b : a;
+        const stA = climbDir ? lo : hi;
+        const stB = climbDir ? hi : lo;
+
+        // Pontuação para priorizar quadrantes diferentes da missão anterior
+        let diversity = Math.random() * 6;
+        if (lastStakePair) {
+          const dPrevA = Math.hypot(stA.x - lastStakePair.a.x, stA.z - lastStakePair.a.z);
+          const dPrevB = Math.hypot(stB.x - lastStakePair.b.x, stB.z - lastStakePair.b.z);
+          diversity += Math.min(35, (dPrevA + dPrevB) * 0.5);
+        }
+        pairs.push({ stakeA: stA, stakeB: stB, absDh, score: diversity });
+      }
+    }
+    return pairs;
+  };
+
+  let pairs = buildPairs(wantClimb);
+  if (!pairs.length) pairs = buildPairs(!wantClimb);
+
+  let chosen;
+  if (pairs.length) {
+    // Alterna organicamente entre simples (<= 3,2 m) e composto (> 3,2 m) quando ambos existem
+    const simple = pairs.filter((p) => p.absDh <= 3.2);
+    const compound = pairs.filter((p) => p.absDh > 3.2);
+    const pool = (simple.length && compound.length)
+      ? (Math.random() < 0.55 ? simple : compound)
+      : pairs;
+    pool.sort((u, v) => v.score - u.score);
+    const topSlice = pool.slice(0, Math.max(1, Math.ceil(pool.length * 0.25)));
+    chosen = pick(topSlice);
+  } else {
+    // Fallback de segurança caso algum relevo extremo falhe na amostragem
+    const a = { x: -16, z: 14, y: scenario.getGroundHeight(-16, 14) };
+    const b = { x: -34, z: 16, y: scenario.getGroundHeight(-34, 16) };
+    chosen = { stakeA: a, stakeB: b };
+  }
+
+  lastStakePair = { a: chosen.stakeA, b: chosen.stakeB };
+  const deltaH = Number((chosen.stakeB.y - chosen.stakeA.y).toFixed(3));
+  const cotaB = Number((cotaA + deltaH).toFixed(3));
+  const isCompound = Math.abs(deltaH) > 3.2;
+
+  return { stakeA: chosen.stakeA, stakeB: chosen.stakeB, cotaA, deltaH, cotaB, isCompound };
 }
 
 function buildBriefing(mode, scenario, levelInfo) {
@@ -80,9 +161,7 @@ function buildBriefing(mode, scenario, levelInfo) {
     };
     return {
       id: `alt_brief_taq_${scenario.id}_${sender.key}`,
-      caller: sender.caller,
-      icon: sender.icon,
-      pitch: sender.pitch,
+      caller: sender.caller, icon: sender.icon, pitch: sender.pitch,
       text: texts[sender.key],
       options: [
         { label: 'Pode deixar! Teodolito no tripé e olho nos 3 fios.', reply: 'Isso aí! D_H = 100·(FS−FI)·sen²(Z) resolve o desnível sem trena. Câmbio!' },
@@ -92,25 +171,24 @@ function buildBriefing(mode, scenario, levelInfo) {
     };
   }
 
-  // Nivelamento Geométrico
+  const cotaStr = `${fmtCota(levelInfo.cotaA)} m`;
+  const dirTxt = levelInfo.deltaH >= 0 ? 'em subida (aclive)' : 'em descida (declive, atenção ao sinal negativo!)';
   const lanceHint = levelInfo.isCompound
-    ? 'Como o desnível é alto pra uma mira de 4 m, faça em 2 lances (nivelamento composto usando um degrau intermediário como ponto de mudança)!'
+    ? 'Como o desnível supera o alcance de 1 lance da mira de 4 m, faça em 2 lances usando um degrau intermediário!'
     : 'Estacione o Nível Óptico num ponto intermediário de onde enxergue a Mira nas duas estacas (Ré em A e Vante em B)!';
 
   const texts = {
-    boss: `Atenção, equipe! Missão de NIVELAMENTO GEOMÉTRICO: a Estaca A (azul) tem Cota = 100,00 m e precisamos descobrir a Cota da Estaca B (laranja). Troque o equipamento pro Nível Óptico, use a Mira com [M] e calcule Δh = Ré − Vante. ${lanceHint}`,
-    client: `Olá! O projeto precisa da Cota exata da Estaca B (laranja) partindo da Estaca A (100,00 m). Monte o Nível Óptico (luneta travada na horizontal), faça a leitura de Ré em A e Vante em B movendo a Mira com [M]! ${lanceHint}`,
-    intern: `Chefia, cravei as Estacas A (azul, 100,00 m) e B (laranja) no terreno e deixei a Mira lá na A! Agora é Nivelamento Geométrico com o Nível Óptico: Ré − Vante dá o Δh e soma na Cota A! ${lanceHint}`,
+    boss: `Atenção, equipe! Missão de NIVELAMENTO GEOMÉTRICO ${dirTxt}: a Estaca A (azul) tem Cota = ${cotaStr} e precisamos descobrir a Cota da Estaca B (laranja). Use o Nível Óptico, mova a Mira com [M] ou chame o estagiário [Q] e calcule Δh = Ré − Vante. ${lanceHint}`,
+    client: `Olá! Precisamos da Cota exata da Estaca B (laranja) partindo da Estaca A (${cotaStr}), num trecho ${dirTxt}. Monte o Nível Óptico (Z = 90°), faça Ré em A e Vante em B! ${lanceHint}`,
+    intern: `Chefia, cravei a Estaca A (azul, ${cotaStr}) e a Estaca B (laranja) ${dirTxt} e deixei a Mira lá na A! Agora é Nivelamento Geométrico: Ré − Vante dá o Δh e soma na Cota A! ${lanceHint}`,
   };
   return {
     id: `alt_brief_niv_${scenario.id}_${sender.key}`,
-    caller: sender.caller,
-    icon: sender.icon,
-    pitch: sender.pitch,
+    caller: sender.caller, icon: sender.icon, pitch: sender.pitch,
     text: texts[sender.key],
     options: [
       { label: 'Combinado! Vou equipar o Nível Óptico e ler Ré e Vante.', reply: 'Show! Lembra: Ré menos Vante (nunca ao contrário!). Bom levantamento!' },
-      { label: 'Entendido, já vou posicionar o tripé e a Mira com [M].', reply: 'Beleza! Qualquer coisa usa os degraus intermediários. Câmbio!' },
+      { label: 'Entendido, já vou posicionar o tripé e a Mira.', reply: 'Beleza! Qualquer coisa me chama com [Q] pra segurar a mira! Câmbio!' },
     ],
     mandatory: true,
   };
@@ -141,14 +219,16 @@ export function createAltimetryMission(scenario, forcedMode = null) {
   }
 
   const levelInfo = pickLevelingStakes(scenario);
+  const cotaStr = `${fmtCota(levelInfo.cotaA)} m`;
+  const dirLabel = levelInfo.deltaH >= 0 ? 'aclive' : 'declive';
   return {
     mode: 'nivelamento',
     badge: 'NIVELAMENTO GEOMÉTRICO',
     title: `Nivelamento · ${scenario.title}`,
-    shortDesc: `Com Cota A = 100,00 m, use o Nível Óptico e a Mira Falante ([M]) para obter Ré e Vante e calcular a Cota da Estaca B${levelInfo.isCompound ? ' (em 2 lances pelos degraus)' : ''}.`,
+    shortDesc: `Trecho em ${dirLabel}: com Cota A = ${cotaStr}, use o Nível Óptico e a Mira Falante para obter Ré e Vante e calcular a Cota da Estaca B${levelInfo.isCompound ? ' (2 lances pelos degraus)' : ''}.`,
     recommendedEquip: 'level',
-    enforceStationZone: false, // Permite estacionar nos degraus intermediários para alcançar A e B com a mira de 4 m!
-    cotaA: COTA_A_REF,
+    enforceStationZone: false,
+    cotaA: levelInfo.cotaA,
     deltaH: levelInfo.deltaH,
     cotaB: levelInfo.cotaB,
     isCompound: levelInfo.isCompound,

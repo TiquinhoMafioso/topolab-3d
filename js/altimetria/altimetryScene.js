@@ -94,7 +94,8 @@ export class AltimetryScene {
       ...this.scenario,
       isPointInValidStationZone: (x, z, y = null) => {
         const gy = y === null ? this.scenario.getGroundHeight(x, z) : y;
-        if (gy < 0.45 || x > 16 || x < -56 || Math.abs(z) > 21) {
+        const b = this.scenario.bounds || { minX: -66, maxX: 25, minZ: -29, maxZ: 28 };
+        if (gy < 0.45 || x > b.maxX || x < b.minX || z < b.minZ || z > b.maxZ) {
           return { valid: false, reason: 'Aproxime-se mais para dentro do terreno seco para armar o tripé.' };
         }
         return { valid: true, reason: '' };
@@ -116,7 +117,10 @@ export class AltimetryScene {
     this.scene.background = new THREE.Color(scenario.biome.fogHex);
     this.scene.fog = new THREE.Fog(scenario.biome.fogHex, 44, 145);
 
-    const env = buildScenarioEnvironment(this.worldGroup, null, scenario);
+    const treeExcludePoints = mission.stakes
+      ? [{ x: mission.stakes.a.x, z: mission.stakes.a.z, r: 2.6 }, { x: mission.stakes.b.x, z: mission.stakes.b.z, r: 2.6 }]
+      : [];
+    const env = buildScenarioEnvironment(this.worldGroup, null, scenario, { treeExcludePoints });
     this.obstacles = env.treeColliders || [];
     this.envUpdate = env.update || null;
 
@@ -124,7 +128,7 @@ export class AltimetryScene {
     this.buildingGroup.position.set(0, scenario.buildingBaseY, 0);
     this.setEquipment(mission.recommendedEquip || 'theodolite');
 
-    if (mission.stakes) this.stakes.show(mission.stakes.a, mission.stakes.b);
+    if (mission.stakes) this.stakes.show(mission.stakes.a, mission.stakes.b, mission.cotaA);
     else this.stakes.hide();
 
     const m0 = mission.initialMira;
@@ -220,7 +224,8 @@ export class AltimetryScene {
     let snappedTo = null;
     if (this.mission?.stakes) {
       const { a, b } = this.mission.stakes;
-      if (Math.hypot(this.player.x - a.x, this.player.z - a.z) < 2.1) { tx = a.x; ty = a.y; tz = a.z; snappedTo = 'Estaca A (100,00 m)'; }
+      const cA = Number(this.mission.cotaA ?? 100).toFixed(2).replace('.', ',');
+      if (Math.hypot(this.player.x - a.x, this.player.z - a.z) < 2.1) { tx = a.x; ty = a.y; tz = a.z; snappedTo = `Estaca A (${cA} m)`; }
       else if (Math.hypot(this.player.x - b.x, this.player.z - b.z) < 2.1) { tx = b.x; ty = b.y; tz = b.z; snappedTo = 'Estaca B'; }
     } else if (tx > -1.8 && tx < 0.8 && Math.abs(tz) <= 4.0) {
       tx = -0.6; ty = this.scenario.getGroundY(tx, tz); snappedTo = 'base da fachada';

@@ -20,9 +20,10 @@ export const SCENARIO_IDS = ['flat', 'mid', 'below', 'above'];
 const BASE_Y = 0.9;
 
 const BASE_ISLAND_POLY = [
-  [-54, -13], [-45, -23], [-18, -24], [6, -21], [20, -13],
-  [21, 11], [9, 21], [-18, 23], [-46, 21], [-55, 9],
+  [-67, -17], [-56, -30], [-22, -31], [10, -28], [26, -18],
+  [27, 15], [13, 28], [-22, 30], [-57, 28], [-68, 12],
 ];
+const ISLAND_BOUNDS = { minX: -66, maxX: 25, minZ: -29, maxZ: 28 };
 
 // Gera um bloco irregular orgânico (5 vértices) centrado em (cx, cz) para degraus naturais de rocha
 function rockStepPoly(cx, cz, rx, rz, skew = 0.35) {
@@ -107,27 +108,27 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     buildingBaseY = BASE_Y;
     title = `Ilha Dois Platôs · ${biome.name}`;
     shortTag = 'Dois Triângulos';
-    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Use os degraus naturais de rocha (Espaço) para descer até a base e medir D.';
-    spawn = { x: -35, z: 0.5 };
-    const midPlateauPts = [[-50, -14], [-22, -15.5], [-21, 9.2], [-33, 10.2], [-49, 9.8]];
+    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Use os degraus naturais de rocha (Espaço) para descer até a base.';
+    spawn = { x: -40, z: 0.5 };
+    const midPlateauPts = [[-62, -21], [-22, -22.5], [-21, 12.2], [-35, 13.5], [-61, 13.0]];
     validStationZone = {
       poly: midPlateauPts, minY: terraceY - 0.15, maxY: terraceY + 0.15,
       reason: 'Área inferior interditada para estação. Posicione o teodolito em qualquer ponto do platô superior.',
     };
     upperBlocks = [
-      { pts: midPlateauPts, bottomY: 0.1, topY: terraceY, cornerR: 3.0 },
-      // Esporão rochoso flanqueando a esquerda da reentrância (como "Roca"!)
-      { pts: [[-49, 10.0], [-39.5, 10.2], [-39, 16.0], [-47.5, 15.8]], bottomY: 0.1, topY: terraceY + 0.7, cornerR: 2.2 },
+      { pts: midPlateauPts, bottomY: 0.1, topY: terraceY, cornerR: 3.4 },
+      // Esporão rochoso flanqueando a esquerda da reentrância
+      { pts: [[-61, 13.2], [-48.5, 13.4], [-48, 20.5], [-59.5, 20.2]], bottomY: 0.1, topY: terraceY + 0.7, cornerR: 2.4 },
       // 5 degraus naturais irregulares abraçando a face sul em L (cada um ~0,8 m)
       ...buildNaturalSteps([
-        [-19.5, 12.2, 2.7, 2.5],
-        [-23.6, 13.0, 2.8, 2.6],
-        [-27.8, 13.4, 2.9, 2.6],
-        [-32.2, 12.8, 3.0, 2.7],
-        [-33.6, 9.8, 2.9, 2.5],
+        [-19.5, 15.6, 3.0, 2.8],
+        [-24.0, 16.8, 3.2, 2.9],
+        [-28.8, 17.2, 3.2, 2.9],
+        [-33.8, 16.4, 3.3, 3.0],
+        [-35.4, 13.2, 3.2, 2.8],
       ], BASE_Y, terraceY),
     ];
-    seamSpots = [[-16.8, 10.4], [-17.4, 14.8], [-25.5, 16.0], [-37.6, 14.5], [-30.0, 9.8]];
+    seamSpots = [[-16.4, 13.6], [-17.2, 18.6], [-26.5, 20.2], [-41.5, 18.2], [-31.5, 13.0]];
   } else if (id === 'below') {
     targetH = Math.round((12 + Math.random() * 10) * 10) / 10;
     const hillY = Math.round((4.2 + Math.random() * 0.9) * 10) / 10;
@@ -135,20 +136,20 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     title = `Ilha Acrópole · ${biome.name}`;
     shortTag = 'Teodolito Abaixo';
     desc = 'A torre coroa a falésia leste. Estacione no platô baixo, mire topo e base e suba pulando pelos degraus de rocha na encosta sul.';
-    spawn = { x: -35, z: 1.0 };
+    spawn = { x: -40, z: 1.0 };
     upperBlocks = [
-      { pts: [[-6.5, -13], [14.5, -11.5], [16.5, 9.5], [-6.5, 10.2]], bottomY: 0.1, topY: hillY, cornerR: 3.0 },
+      { pts: [[-7.5, -19.5], [19.5, -17.5], [21.5, 13.0], [-7.5, 14.0]], bottomY: 0.1, topY: hillY, cornerR: 3.4 },
       // Esporão rochoso flanqueando o canto leste
-      { pts: [[6.0, 9.8], [15.0, 9.6], [14.5, 15.5], [6.5, 15.5]], bottomY: 0.1, topY: hillY + 0.6, cornerR: 2.2 },
+      { pts: [[8.5, 13.6], [19.5, 13.4], [19.0, 20.8], [9.0, 20.8]], bottomY: 0.1, topY: hillY + 0.6, cornerR: 2.4 },
       // 4 degraus naturais em L rente à parede sul da acrópole (~0,8 m cada)
       ...buildNaturalSteps([
-        [-9.2, 12.6, 2.7, 2.5],
-        [-5.2, 13.4, 2.8, 2.6],
-        [-0.8, 13.2, 3.0, 2.7],
-        [1.4, 10.2, 2.9, 2.5],
+        [-10.2, 16.8, 3.0, 2.8],
+        [-5.6, 17.8, 3.2, 2.9],
+        [-0.8, 17.5, 3.3, 3.0],
+        [1.8, 14.0, 3.2, 2.8],
       ], BASE_Y, hillY),
     ];
-    seamSpots = [[-11.8, 11.4], [-11.5, 15.2], [-3.2, 16.2], [5.4, 14.8], [-3.0, 10.2]];
+    seamSpots = [[-13.0, 15.2], [-12.6, 19.8], [-3.2, 21.0], [7.2, 19.6], [-3.2, 14.0]];
   } else {
     targetH = Math.round((7.0 + Math.random() * 2.5) * 10) / 10;
     const lookoutY = Math.round((BASE_Y + targetH + 1.8) * 10) / 10;
@@ -156,41 +157,41 @@ export function createPracticeScenario(kind = null, biomeId = null) {
     buildingBaseY = BASE_Y;
     title = `Ilha Mirante · ${biome.name}`;
     shortTag = 'Teodolito Acima';
-    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Mire topo e base olhando para baixo e desça pelos degraus na face sul para medir D.';
-    spawn = { x: -36, z: 0.0 };
-    const lookoutPlateauPts = [[-51, -14], [-25, -15.5], [-23, 8.2], [-49, 9.2]];
+    desc = 'Por restrição do terreno inferior, estacione o teodolito no platô superior para realizar as visadas. Mire topo e base olhando para baixo e desça pelos degraus na face sul.';
+    spawn = { x: -41, z: 0.0 };
+    const lookoutPlateauPts = [[-63, -20.5], [-25, -22.0], [-23, 10.5], [-61, 11.8]];
     validStationZone = {
       poly: lookoutPlateauPts, minY: lookoutY - 0.15, maxY: lookoutY + 0.15,
       reason: 'Área inferior interditada para estação. Posicione o teodolito em qualquer ponto do platô superior.',
     };
     upperBlocks = [
-      { pts: lookoutPlateauPts, bottomY: 0.1, topY: lookoutY, cornerR: 3.2 },
+      { pts: lookoutPlateauPts, bottomY: 0.1, topY: lookoutY, cornerR: 3.5 },
       // Esporão rochoso esquerdo
-      { pts: [[-50, 9.4], [-41, 9.6], [-40.5, 15.6], [-49, 15.4]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.2 },
-      // Patamar intermediário plano (meia-encosta)
-      { pts: [[-30.5, 11.5], [-21.5, 11.5], [-21.5, 17.5], [-30.5, 17.5]], bottomY: 0.1, topY: midLandingY, cornerR: 2.2, isLanding: true },
+      { pts: [[-62, 12.0], [-50, 12.2], [-49.5, 19.6], [-60.5, 19.4]], bottomY: 0.1, topY: lookoutY + 0.5, cornerR: 2.4 },
+      // Patamar intermediário amplo (meia-encosta)
+      { pts: [[-35.0, 14.8], [-22.0, 14.8], [-22.0, 23.0], [-35.0, 23.0]], bottomY: 0.1, topY: midLandingY, cornerR: 2.4, isLanding: true },
       // 4 degraus naturais do platô baixo -> patamar intermediário (~0,9 m cada)
       ...buildNaturalSteps([
-        [-7.5, 14.5, 2.7, 2.5],
-        [-11.2, 15.4, 2.8, 2.5],
-        [-15.2, 15.6, 2.8, 2.6],
-        [-19.2, 15.0, 2.9, 2.6],
+        [-6.5, 18.2, 3.0, 2.8],
+        [-10.6, 19.4, 3.1, 2.8],
+        [-14.8, 19.8, 3.2, 2.9],
+        [-19.2, 19.2, 3.2, 2.9],
       ], BASE_Y, midLandingY),
       // 4 degraus naturais do patamar intermediário -> cume do mirante (~0,9 m cada)
       ...buildNaturalSteps([
-        [-32.5, 14.8, 2.8, 2.5],
-        [-36.2, 13.8, 2.9, 2.6],
-        [-37.2, 10.6, 2.9, 2.5],
-        [-34.2, 8.2, 2.9, 2.4],
+        [-37.4, 19.2, 3.1, 2.8],
+        [-41.5, 17.6, 3.2, 2.9],
+        [-42.2, 14.2, 3.2, 2.8],
+        [-39.0, 11.4, 3.2, 2.7],
       ], midLandingY, lookoutY),
     ];
-    seamSpots = [[-5.0, 13.0], [-5.2, 17.0], [-14.0, 18.2], [-29.5, 17.8], [-39.6, 14.8]];
+    seamSpots = [[-4.2, 16.5], [-4.5, 21.0], [-14.2, 22.8], [-35.2, 23.2], [-45.5, 18.8]];
   }
 
   const phys = makePhysics(BASE_ISLAND_POLY, upperBlocks);
   const isPointInValidStationZone = (x, z, y = null) => {
     const gy = y === null ? phys.getGroundHeight(x, z) : y;
-    if (gy < 0.4 || x > 16 || x < -56 || Math.abs(z) > 21) {
+    if (gy < 0.4 || x > ISLAND_BOUNDS.maxX || x < ISLAND_BOUNDS.minX || z < ISLAND_BOUNDS.minZ || z > ISLAND_BOUNDS.maxZ) {
       return { valid: false, reason: 'Aproxime-se um pouco mais para dentro da área de medição para abrir o tripé.' };
     }
     if (validStationZone) {
@@ -202,7 +203,7 @@ export function createPracticeScenario(kind = null, biomeId = null) {
   };
   return {
     id, biome, title, shortTag, desc, targetH, buildingBaseY, spawn, obstacles,
-    validStationZone, isPointInValidStationZone,
+    validStationZone, isPointInValidStationZone, bounds: ISLAND_BOUNDS,
     basePoly: BASE_ISLAND_POLY, upperBlocks, seamSpots, ...phys,
   };
 }
@@ -227,7 +228,7 @@ function createSeamBushAndRocks(biome, x, y, z, s = 1) {
   return g;
 }
 
-export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
+export function buildScenarioEnvironment(worldGroup, _textures, scenario, options = {}) {
   while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
   const { biome, basePoly, upperBlocks, seamSpots, getGroundHeight } = scenario;
 
@@ -263,12 +264,11 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
   });
 
   // 4b. Árvores low-poly procedurais aleatórias (copas generosas + colisores apenas no tronco)
-  const trees = populateMapTrees(worldGroup, { scenario, biome });
+  const trees = populateMapTrees(worldGroup, { scenario, biome, excludePoints: options.treeExcludePoints || [] });
   scenario.obstacles = trees.colliders;
 
   // Ilhotas rochosas ao redor da ilha
-
-  [[-66, -12, 5.4, 2.4], [32, 16, 4.8, 2.2], [-14, -34, 5.8, 2.6]].forEach(([rx, rz, rad, h]) => {
+  [[-80, -15, 6.2, 2.5], [39, 19, 5.4, 2.2], [-18, -42, 6.4, 2.6]].forEach(([rx, rz, rad, h]) => {
     const pts = [
       [rx - rad, rz - rad * 0.5], [rx, rz - rad * 0.85], [rx + rad, rz - rad * 0.4],
       [rx + rad * 0.85, rz + rad * 0.6], [rx - rad * 0.4, rz + rad * 0.8],
@@ -277,8 +277,8 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
   });
 
   // 5. Casinha nórdica + barcos balançando na praia
-  const cotX = scenario.id === 'flat' ? -33 : -41;
-  const cotZ = scenario.id === 'flat' ? -16.5 : 3.5;
+  const cotX = scenario.id === 'flat' ? -33 : -52;
+  const cotZ = scenario.id === 'flat' ? -16.5 : 4.5;
   const cotY = getGroundHeight(cotX, cotZ);
   if (cotY > 0.5) {
     const cot = createBadNorthCottage(biome);
@@ -288,7 +288,7 @@ export function buildScenarioEnvironment(worldGroup, _textures, scenario) {
   }
 
   const boats = [];
-  [[-58, 6, 0.3], [-4, 25.2, -1.2], [17, -22.5, 2.2]].forEach(([bx, bz, rot], idx) => {
+  [[-72, 8, 0.3], [-6, 33.5, -1.2], [24, -29.5, 2.2]].forEach(([bx, bz, rot], idx) => {
     const boat = createNordicBoat(biome);
     boat.position.set(bx, 0.14, bz);
     boat.rotation.y = rot;

@@ -279,13 +279,14 @@ let lastWasChallenge = false;
 let drillCounter = 0;
 
 export function generatePlanimetryDrill(options = {}) {
-  const allowChallenge = typeof options === 'object' && options !== null
-    ? Boolean(options.allowChallenge)
-    : false;
+  const allowChallenge = typeof options === 'object' && options !== null ? Boolean(options.allowChallenge) : false;
+  const forceType = typeof options === 'object' && options !== null ? options.forceType : null;
   const category = typeof options === 'string' ? options : (options?.category || 'all');
 
-  let chosen = null;
-  if (allowChallenge && !lastWasChallenge && Math.random() < 0.24) {
+  let chosen = forceType ? [...GENERATORS, ...LAW_CHALLENGE_GENERATORS].find((g) => g.type === forceType) : null;
+  if (chosen) {
+    lastWasChallenge = chosen.category === 'challenge';
+  } else if (allowChallenge && !lastWasChallenge && Math.random() < 0.24) {
     const chalPool = LAW_CHALLENGE_GENERATORS.filter((g) => g.type !== lastChallengeType);
     chosen = pick(chalPool.length ? chalPool : LAW_CHALLENGE_GENERATORS);
     lastChallengeType = chosen.type;

@@ -322,8 +322,9 @@ const GENERATORS = [
 let lastType = null;
 let exCounter = 0;
 
-export function generateAltimetryExercise() {
-  const pool = GENERATORS.filter((g) => g.type !== lastType);
+export function generateAltimetryExercise(forceType = null) {
+  const forced = forceType ? GENERATORS.find((g) => g.type === forceType) : null;
+  const pool = forced ? [forced] : GENERATORS.filter((g) => g.type !== lastType);
   const chosen = pick(pool.length ? pool : GENERATORS);
   lastType = chosen.type;
   exCounter += 1;

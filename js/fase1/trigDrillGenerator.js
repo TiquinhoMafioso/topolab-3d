@@ -379,12 +379,12 @@ const GENERATORS = [
 let lastType = null;
 let drillCounter = 0;
 
-export function generateTrigDrill({ allowChallenge = false } = {}) {
+export function generateTrigDrill({ allowChallenge = false, forceType = null } = {}) {
   const challengePool = GENERATORS.filter((g) => g.isChallenge && g.type !== lastType);
-  let chosen = null;
-  if (allowChallenge && challengePool.length > 0 && Math.random() < 0.22) {
+  let chosen = forceType ? GENERATORS.find((g) => g.type === forceType) : null;
+  if (!chosen && allowChallenge && challengePool.length > 0 && Math.random() < 0.22) {
     chosen = pick(challengePool);
-  } else {
+  } else if (!chosen) {
     const pool = GENERATORS.filter((g) => !g.isChallenge);
     const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
     chosen = pick(candidates);

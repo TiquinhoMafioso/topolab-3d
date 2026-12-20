@@ -7,6 +7,8 @@ import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
 import { getCurrentProfile, syncLocalUnlockToCloud, isAdminSession, addBonusScore } from '../supabaseClient.js';
 import { F1_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
+import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
+import { generateMentalBreather } from '../mentalBreatherDrills.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -52,6 +54,14 @@ let attempts = 0;
 let solvedCurrent = false;
 let showingSteps = false;
 let usedStepHelp = false;
+const studyFlow = createStudyFlow('topolab_recall_f1_ex');
+const flowUi = createStudyFlowUi({
+  headRowEl: document.querySelector('.ex-head-row'),
+  promptEl: ui.prompt,
+  stageEl: ui.canvas.parentElement,
+});
+const ansLabelEl = document.querySelector('label[for="ex-input-ans"]');
+const ansUnitEl = ui.inputAns.nextElementSibling;
 
 const PRACTICE_UNLOCK_TARGET = 10;
 
@@ -88,14 +98,44 @@ function revealHelpShortcut() {
 }
 
 function startExercise(playFlip = false) {
-  currentEx = generateExercise();
+  const dir = studyFlow.pickNextDirective();
+  const isBreather = dir.mode === 'breather';
+  currentEx = isBreather ? generateMentalBreather() : generateExercise(dir.mode === 'recall' ? dir.skillKey : null);
+  currentEx.isRecall = dir.mode === 'recall';
   attempts = 0;
   solvedCurrent = false;
   showingSteps = false;
   usedStepHelp = false;
 
   if (playFlip) playPageFlipSound();
+  doodles.stop();
+  cancelSketchAnimation(ui.canvas);
 
+  ui.inputAns.value = '';
+  ui.inputAns.disabled = false;
+  ui.btnCheck.disabled = false;
+  ui.btnCheck.textContent = 'Corrigir';
+  ui.feedback.hidden = true;
+  ui.feedback.className = 'ex-feedback';
+  flowUi.updateQueue(studyFlow.getPendingCount());
+
+  if (isBreather) {
+    ui.title.textContent = currentEx.title;
+    ui.prompt.textContent = currentEx.promptText;
+    ui.dataChips.innerHTML = '';
+    ui.dataChips.classList.remove('is-pending');
+    if (ansLabelEl) ansLabelEl.textContent = currentEx.askLabel || '? =';
+    if (ansUnitEl) ansUnitEl.textContent = currentEx.unit || '';
+    ui.btnHelp.hidden = true;
+    ui.helpPanel.hidden = true;
+    flowUi.setMode('breather', currentEx);
+    ui.inputAns.focus();
+    return;
+  }
+
+  if (ansLabelEl) ansLabelEl.textContent = 'H =';
+  if (ansUnitEl) ansUnitEl.textContent = 'm';
+  flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
   ui.title.textContent = currentEx.meta.title;
   ui.prompt.textContent = currentEx.meta.prompt;
   ui.dataChips.classList.add('is-pending');
@@ -122,20 +162,12 @@ function startExercise(playFlip = false) {
   ui.btnSteps.textContent = '📝 Ver Passo a Passo';
   ui.solutionBox.innerHTML = buildHighlightedStepsHtml(currentEx);
 
-  ui.inputAns.value = '';
-  ui.inputAns.disabled = false;
-  ui.btnCheck.disabled = false;
-  ui.btnCheck.textContent = 'Corrigir';
-  ui.feedback.hidden = true;
-  ui.feedback.className = 'ex-feedback';
-
-  doodles.stop();
   animateSketch(ui.canvas, currentEx, {
     eraseFirst: false,
     sound: true,
     onLabelsStart: () => ui.dataChips.classList.remove('is-pending'),
     onDone: () => {
-      if (currentEx) doodles.start(ui.canvas, currentEx, { highlightSteps: showingSteps });
+      if (currentEx && !currentEx.isBreather) doodles.start(ui.canvas, currentEx, { highlightSteps: showingSteps });
     },
   });
   ui.inputAns.focus();
@@ -143,22 +175,24 @@ function startExercise(playFlip = false) {
 
 function evaluateAnswer() {
   if (solvedCurrent || usedStepHelp || !currentEx) return;
-  const raw = ui.inputAns.value.replace(',', '.').trim();
+  const raw = ui.inputAns.value.replace(/−/g, '-').replace(',', '.').trim();
   const ans = Number(raw);
-  if (!raw || !Number.isFinite(ans) || ans <= 0) {
+  const isBreather = Boolean(currentEx.isBreather);
+  if (!raw || !Number.isFinite(ans) || (!isBreather && ans <= 0)) {
     ui.feedback.hidden = false;
     ui.feedback.className = 'ex-feedback is-err';
-    ui.fbTitle.textContent = 'Digite um valor numérico válido em metros.';
-    ui.fbDetail.textContent = 'Exemplo: 24,80';
+    ui.fbTitle.textContent = 'Digite um valor numérico válido.';
+    ui.fbDetail.textContent = isBreather ? 'Exemplo: 45 ou -15' : 'Exemplo: 24,80';
     return;
   }
 
   attempts += 1;
   playWriteSound();
-  revealHelpShortcut(); // Após a 1ª tentativa, libera o atalho opcional para o TopoLab 3D
+  if (!isBreather) revealHelpShortcut();
 
-  const diff = Math.abs(ans - currentEx.answerH);
-  const isOk = diff <= 0.18;
+  const targetVal = isBreather ? currentEx.answer : currentEx.answerH;
+  const tol = isBreather ? (currentEx.tolerance ?? 0.01) : 0.18;
+  const isOk = Math.abs(ans - targetVal) <= tol;
 
   ui.feedback.hidden = false;
   if (isOk) {
@@ -168,12 +202,32 @@ function evaluateAnswer() {
     ui.btnCheck.textContent = 'Correto ✓';
 
     const firstTry = attempts === 1;
+    const flowRes = studyFlow.recordResult({
+      skillKey: currentEx.situation, isCorrect: true, usedHelp: !firstTry, isChallenge: false, isBreather,
+    });
+    flowUi.updateQueue(studyFlow.getPendingCount());
+
+    if (isBreather) {
+      stats.streak += 1;
+      stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+      stats.score += 5;
+      saveStats(stats);
+      renderStats(true);
+      playRewardSound();
+      addBonusScore(5);
+      ui.feedback.className = 'ex-feedback is-ok';
+      ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(targetVal, 2)}${currentEx.unit || ''} (+5 pts)`;
+      ui.fbDetail.textContent = `☕ ${currentEx.feedback}`;
+      return;
+    }
+
     stats.solved += 1;
     if (firstTry) {
       stats.streak += 1;
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
     }
-    const gained = firstTry ? 100 + (stats.streak - 1) * 20 : 60;
+    const baseGained = firstTry ? 100 + (stats.streak - 1) * 20 : 60;
+    const gained = baseGained + (flowRes.masteredRecall ? 10 : 0);
     stats.score += gained;
     saveStats(stats);
     renderStats(firstTry);
@@ -186,22 +240,30 @@ function evaluateAnswer() {
     ui.fbTitle.textContent = justUnlocked
       ? `🎉 Prática de Campo Desbloqueada! H = ${fmtBR(currentEx.answerH, 2)} m (+${gained} pts)`
       : `Excelente! H = ${fmtBR(currentEx.answerH, 2)} m (+${gained} pts)`;
-    ui.fbDetail.textContent = justUnlocked
-      ? 'Você concluiu 10 exercícios! O botão "Começar Prática" já está liberado no topo e no Menu da Fase 01.'
-      : firstTry
-        ? `Acertou de primeira! Sequência atual: ${stats.streak} acerto(s) seguido(s).`
-        : 'Resposta correta! Clique em "Próximo Exercício" para tentar acertar de primeira e aumentar sua sequência.';
+    ui.fbDetail.textContent = flowRes.masteredRecall
+      ? '🎉 Tema dominado sem ajuda! Removido da fila de revisão (+10 pts bônus).'
+      : justUnlocked
+        ? 'Você concluiu 10 exercícios! O botão "Começar Prática" já está liberado no topo e no Menu da Fase 01.'
+        : firstTry
+          ? `Acertou de primeira! Sequência atual: ${stats.streak} acerto(s) seguido(s).`
+          : 'Resposta correta! Clique em "Próximo Exercício" para tentar acertar de primeira e aumentar sua sequência.';
     return;
   }
 
-  // Erro: zera sequência atual e dá diagnóstico específico da situação
-  stats.streak = 0;
-  saveStats(stats);
-  renderStats(false);
+  // Erro
+  if (!isBreather) {
+    studyFlow.recordResult({ skillKey: currentEx.situation, isCorrect: false, usedHelp: false });
+    flowUi.updateQueue(studyFlow.getPendingCount());
+    stats.streak = 0;
+    saveStats(stats);
+    renderStats(false);
+  }
 
   ui.feedback.className = 'ex-feedback is-err';
-  ui.fbTitle.textContent = `Ainda não bateu (sua resposta: ${fmtBR(ans, 2)} m).`;
-  ui.fbDetail.textContent = diagnoseExerciseError(currentEx, ans);
+  ui.fbTitle.textContent = isBreather ? '✗ Não bateu.' : `Ainda não bateu (sua resposta: ${fmtBR(ans, 2)} m).`;
+  ui.fbDetail.textContent = isBreather
+    ? 'Tente novamente de cabeça — confira a operação e o sinal!'
+    : diagnoseExerciseError(currentEx, ans);
 }
 
 // Eventos
@@ -222,6 +284,8 @@ ui.btnSteps.addEventListener('click', () => {
   // Consultar o passo a passo antes de acertar trava o exercício: não pontua e não vale para sequência
   if (showingSteps && !solvedCurrent && !usedStepHelp) {
     usedStepHelp = true;
+    studyFlow.recordResult({ skillKey: currentEx?.situation, isCorrect: false, usedHelp: true });
+    flowUi.updateQueue(studyFlow.getPendingCount());
     ui.inputAns.disabled = true;
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Bloqueado';
@@ -258,6 +322,8 @@ ro.observe(ui.canvas.parentElement);
 renderStats(false);
 getCurrentProfile().then(() => {
   Object.assign(stats, loadStats());
+  studyFlow.reload();
+  flowUi.updateQueue(studyFlow.getPendingCount());
   renderStats(false);
 });
 initDeskTools({

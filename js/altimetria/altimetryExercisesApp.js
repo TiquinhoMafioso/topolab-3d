@@ -12,6 +12,8 @@ import { enforcePhaseAccess } from '../phaseLocks.js';
 import { initAuthUi } from '../authUi.js';
 import { addBonusScore, getCurrentProfile, isAdminSession } from '../supabaseClient.js';
 import { F2_ALT_EXERCISES_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
+import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
+import { generateMentalBreather } from '../mentalBreatherDrills.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -74,6 +76,12 @@ function initApp() {
   let finishedCurrent = false;
   let usedFormulaHelp = false;
   let revealedSteps = false;
+  const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
+  const flowUi = createStudyFlowUi({
+    headRowEl: document.querySelector('.ex-head-row'),
+    promptEl: ui.prompt,
+    stageEl: $('alt-svg-wrap'),
+  });
 
   // Popula as fórmulas secas no modal de ajuda
   ui.helpRules.innerHTML = ALTIMETRY_HELP_FORMULAS
@@ -127,29 +135,42 @@ function initApp() {
   }
 
   function startExercise(withErase = false) {
-    currentEx = generateAltimetryExercise();
+    const dir = studyFlow.pickNextDirective();
+    const isBreather = dir.mode === 'breather';
+    currentEx = isBreather ? generateMentalBreather() : generateAltimetryExercise(dir.mode === 'recall' ? dir.skillKey : null);
+    currentEx.isRecall = dir.mode === 'recall';
     finishedCurrent = false;
     usedFormulaHelp = false;
     revealedSteps = false;
 
-    const numStr = String(currentEx.number).padStart(2, '0');
-    ui.title.textContent = `Exercício #${numStr} — ${currentEx.title}`;
-    ui.prompt.textContent = currentEx.prompt;
-    ui.askLabel.textContent = currentEx.askLabel;
-    ui.unit.textContent = currentEx.unit;
-
-    const isChal = Boolean(currentEx.isChallenge);
-    if (!isChal) applyChallengeEffects(false);
-    else {
-      ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
-      if (ui.stamp) ui.stamp.hidden = true;
-      if (ui.hardPill) ui.hardPill.hidden = false;
+    if (isBreather) {
+      ui.title.textContent = currentEx.title;
+      ui.prompt.textContent = currentEx.promptText;
+      ui.askLabel.textContent = currentEx.askLabel || '? =';
+      ui.unit.textContent = currentEx.unit || '';
+      applyChallengeEffects(false);
+      flowUi.setMode('breather', currentEx);
+    } else {
+      const numStr = String(currentEx.number).padStart(2, '0');
+      ui.title.textContent = `Exercício #${numStr} — ${currentEx.title}`;
+      ui.prompt.textContent = currentEx.prompt;
+      ui.askLabel.textContent = currentEx.askLabel;
+      ui.unit.textContent = currentEx.unit;
+      flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
+      const isChal = Boolean(currentEx.isChallenge);
+      if (!isChal) applyChallengeEffects(false);
+      else {
+        ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+        if (ui.stamp) ui.stamp.hidden = true;
+        if (ui.hardPill) ui.hardPill.hidden = false;
+      }
+      animateSvgSketch(ui.svgContent, currentEx.svg, {
+        erasePrev: withErase,
+        onDone: () => { if (isChal) applyChallengeEffects(true); },
+      });
     }
-
-    animateSvgSketch(ui.svgContent, currentEx.svg, {
-      erasePrev: withErase,
-      onDone: () => { if (isChal) applyChallengeEffects(true); },
-    });
+    if (ui.btnHelp) ui.btnHelp.hidden = isBreather;
+    flowUi.updateQueue(studyFlow.getPendingCount());
 
     ui.inputAns.value = '';
     ui.inputAns.disabled = false;
@@ -174,16 +195,24 @@ function initApp() {
       return;
     }
 
+    const isBreather = Boolean(currentEx.isBreather);
+    const tol = isBreather ? (currentEx.tolerance ?? 0.01) : currentEx.tol;
     const diff = Math.abs(val - currentEx.answer);
-    if (diff <= currentEx.tol) {
+    if (diff <= tol) {
       finishedCurrent = true;
       ui.inputAns.disabled = true;
       ui.btnCheck.disabled = true;
       ui.btnCheck.textContent = 'Correto ✓';
 
       const isChal = Boolean(currentEx.isChallenge);
-      const pts = isChal ? (usedFormulaHelp ? 20 : 35) : (usedFormulaHelp ? 10 : 20);
-      stats.solved += 1;
+      const flowRes = studyFlow.recordResult({
+        skillKey: currentEx.type, isCorrect: true, usedHelp: usedFormulaHelp, isChallenge: isChal, isBreather,
+      });
+      flowUi.updateQueue(studyFlow.getPendingCount());
+
+      const basePts = isBreather ? 5 : (isChal ? (usedFormulaHelp ? 20 : 35) : (usedFormulaHelp ? 10 : 20));
+      const pts = basePts + (flowRes.masteredRecall ? 10 : 0);
+      if (!isBreather) stats.solved += 1;
       stats.streak += 1;
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
       stats.score += pts;
@@ -193,23 +222,33 @@ function initApp() {
       playRewardSound();
 
       ui.feedback.className = 'ex-feedback is-ok';
-      ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit} (+${pts} pts)`;
-      ui.fbDetail.textContent = stats.solved === PRACTICE_UNLOCK_TARGET
-        ? '🎉 10 exercícios concluídos! A Prática de Campo 3D da Fase 02 (Mira Falante) foi desbloqueada!'
-        : usedFormulaHelp
-          ? `Acertou após consultar as fórmulas (+${pts} pts).`
-          : isChal
-            ? `★ Desafio de Nivelamento Composto resolvido (+${pts} pts)!`
-            : `Acerto direto sem ajuda (+${pts} pts)!`;
+      ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
+      ui.fbDetail.textContent = isBreather
+        ? `☕ ${currentEx.feedback}`
+        : flowRes.masteredRecall
+          ? '🎉 Tema dominado sem ajuda! Removido da fila de revisão (+10 pts bônus).'
+          : stats.solved === PRACTICE_UNLOCK_TARGET
+            ? '🎉 10 exercícios concluídos! A Prática de Campo 3D da Fase 02 (Mira Falante) foi desbloqueada!'
+            : usedFormulaHelp
+              ? `Acertou após consultar as fórmulas (+${pts} pts).`
+              : isChal
+                ? `★ Desafio de Nivelamento Composto resolvido (+${pts} pts)!`
+                : `Acerto direto sem ajuda (+${pts} pts)!`;
       return;
     }
 
-    stats.streak = 0;
-    saveStats(stats);
-    renderStats(false);
+    if (!isBreather) {
+      studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: usedFormulaHelp, isChallenge: Boolean(currentEx.isChallenge) });
+      flowUi.updateQueue(studyFlow.getPendingCount());
+      stats.streak = 0;
+      saveStats(stats);
+      renderStats(false);
+    }
     ui.feedback.className = 'ex-feedback is-err';
     ui.fbTitle.textContent = '✗ Não bateu.';
-    ui.fbDetail.textContent = diagnoseAltimetryAnswer(currentEx, val);
+    ui.fbDetail.textContent = isBreather
+      ? 'Tente novamente de cabeça — confira a operação e o sinal!'
+      : diagnoseAltimetryAnswer(currentEx, val);
   }
 
   function openHelpModal() {
@@ -224,6 +263,8 @@ function initApp() {
     if (!currentEx) return;
     revealedSteps = true;
     finishedCurrent = true;
+    studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true });
+    flowUi.updateQueue(studyFlow.getPendingCount());
     ui.inputAns.disabled = true;
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Resolvido c/ ajuda';
@@ -254,11 +295,11 @@ function initApp() {
   initAuthUi({
     mountEl: $('alt-ex-auth-slot'),
     theme: 'dark',
-    onProfileSync: () => { stats = readStats(); renderStats(false); },
+    onProfileSync: () => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); renderStats(false); },
   });
 
   renderStats(false);
-  getCurrentProfile().then(() => { stats = readStats(); renderStats(false); });
+  getCurrentProfile().then(() => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); renderStats(false); });
   startExercise(false);
 }
 

@@ -1,0 +1,94 @@
+/* StudyFlow — Estilos compartilhados para Fila de Repetição Inteligente (Active Recall)
+ * e Respiro Mental nas 4 páginas de Exercícios e Revisões. */
+
+.sf-queue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+.sf-queue-badge[hidden] { display: none; }
+
+.sf-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sf-banner[hidden] { display: none; }
+
+.sf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.sf-pill-breather {
+  background: #e6f2ec;
+  color: #1f5140;
+  border: 1.5px solid #86bba6;
+}
+.sf-pill-recall {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #f59e0b;
+}
+.sf-sub {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Cartão de equação manuscrita do Respiro Mental sobre a área do croqui */
+.is-breather-mode > canvas,
+.is-breather-mode > .dr-svg-content,
+.is-breather-mode > svg {
+  display: none !important;
+}
+.sf-breather-card {
+  width: 100%;
+  min-height: 205px;
+  padding: 24px 18px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(236, 247, 241, 0.92), rgba(250, 246, 238, 0.96));
+  border: 2px dashed #6fa893;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.sf-breather-card[hidden] { display: none; }
+
+.sf-breather-kicker {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2c5e4d;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.sf-breather-eq {
+  font-family: 'Patrick Hand', 'Segoe Print', cursive;
+  font-size: clamp(34px, 5vw, 48px);
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}

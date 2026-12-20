@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `d2eb0ab` — Backup antes de ampliar platôs e aleatorizar Estacas A e B)
+> Última atualização: 20/12/2026 (Último commit Git: `7e3bd9f` — Backup antes de adicionar Fila de Repetição Inteligente e Respiro Mental)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -35,13 +35,16 @@ Terreno interativo/
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
+│   ├── studyFlow.css             (94 linhas — pílulas Respiro Mental / Revisão Ativa, badge `🔁 X` e cartão de equação manuscrita)
 │   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
+    ├── activeRecallQueue.js      (175 linhas)
     ├── authUi.js                 (339 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── hub.js                    (289 linhas)
+    ├── mentalBreatherDrills.js   (198 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── supabaseClient.js         (394 linhas)
@@ -56,8 +59,8 @@ Terreno interativo/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
-    │   ├── exerciseGenerator.js  (274 linhas)
-    │   ├── exercisesApp.js       (275 linhas)
+    │   ├── exerciseGenerator.js  (275 linhas)
+    │   ├── exercisesApp.js       (341 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -88,7 +91,7 @@ Terreno interativo/
     │   ├── trigConversionDrills.js (178 linhas)
     │   ├── trigDrillGenerator.js (395 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (302 linhas)
+    │   ├── trigReviewApp.js      (344 linhas)
     │   ├── trigReviewData.js     (182 linhas)
     │   ├── walkieBriefings.js    (144 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
@@ -97,8 +100,8 @@ Terreno interativo/
     │   └── treeGenerator.js      (316 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)
-    │   ├── altimetryExerciseGenerator.js (331 linhas)
-    │   ├── altimetryExercisesApp.js     (269 linhas)
+    │   ├── altimetryExerciseGenerator.js (332 linhas)
+    │   ├── altimetryExercisesApp.js     (310 linhas)
     │   ├── altimetryMission.js          (239 linhas)
     │   ├── altimetryNotebook.js         (262 linhas)
     │   ├── altimetryScene.js            (397 linhas)
@@ -109,10 +112,10 @@ Terreno interativo/
     │   ├── planimetryApp.js           (274 linhas)
     │   ├── planimetryCanvas.js        (248 linhas)
     │   ├── planimetryDraw.js          (320 linhas)
-    │   ├── planimetryDrillGenerator.js (303 linhas)
+    │   ├── planimetryDrillGenerator.js (304 linhas)
     │   ├── planimetryLawDrills.js     (256 linhas)
     │   ├── planimetryMath.js          (168 linhas)
-    │   ├── planimetryReviewApp.js     (264 linhas)
+    │   ├── planimetryReviewApp.js     (306 linhas)
     │   └── planimetryReviewData.js    (135 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
@@ -128,6 +131,8 @@ Terreno interativo/
 ```
 
 ## Módulos em `js/`
+- `js/activeRecallQueue.js`: Motor compartilhado de Fluxo de Estudo (`createStudyFlow` + `createStudyFlowUi`) persistido por usuário via `userStorage.js`, gerenciando a Fila de Repetição Inteligente (Active Recall com `waitRounds = 2–3`, bônus de domínio sem ajuda) e o gatilho de Respiro Mental (após 2 erros seguidos, após Desafio ou a cada ~7 questões, com cooldown de 4).
+- `js/mentalBreatherDrills.js`: Gerador de questões rápidas de Respiro Mental (`generateMentalBreather`) de cabeça em álgebra básica (`isolar x`), decimais/sinais (`Ré−Vante`, `ΔX/ΔY`) e `K = 100` / metade (`Fio Médio`).
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
 - `js/researchDashboard.js`: Controlador do Painel de Pesquisa (`pesquisa.html`) com guarda `is_admin`, 4 KPIs da turma, filtros por aluno/cenário, 2 gráficos Chart.js (Evolução da Precisão e Principais Causas de Erro), tabela detalhada e exportação CSV UTF-8 com anonimização determinística (`Aluno_01`, `Aluno_02`...).
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com abas *Perfil / Conta* (Entrar, Criar Conta, modo Convidado e aviso acadêmico) e *Ranking da Turma*.

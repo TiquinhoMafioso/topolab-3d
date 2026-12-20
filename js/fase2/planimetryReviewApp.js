@@ -6,6 +6,8 @@ import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
 import { addBonusScore, getCurrentProfile } from '../supabaseClient.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
 import { F1_EXERCISES_BASE, F2_DRILL_BASE, readScopedJson, writeScopedJson } from '../userStorage.js';
+import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
+import { generateMentalBreather } from '../mentalBreatherDrills.js';
 
 enforcePhaseAccess('fase2');
 
@@ -68,6 +70,12 @@ let streak = initProgress.streak;
 let drillSolved = initProgress.solved;
 let totalScore = readSharedScore();
 let activeHelpIdx = 0;
+const studyFlow = createStudyFlow('topolab_recall_f2_rev');
+const flowUi = createStudyFlowUi({
+  headRowEl: document.querySelector('.ex-head-row'),
+  promptEl: ui.prompt,
+  stageEl: $('p2-svg-wrap'),
+});
 
 function renderStats(pop = false) {
   ui.statStreak.textContent = `🔥 Sequência: ${streak}`;
@@ -100,27 +108,41 @@ function applyChallengeEffects(isChallenge) {
 }
 
 function startDrill(withErase = false) {
-  currentDrill = generatePlanimetryDrill({ allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT });
+  const dir = studyFlow.pickNextDirective();
+  const isBreather = dir.mode === 'breather';
+  currentDrill = isBreather
+    ? generateMentalBreather()
+    : generatePlanimetryDrill({ allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT, forceType: dir.mode === 'recall' ? dir.skillKey : null });
+  currentDrill.isRecall = dir.mode === 'recall';
   solvedCurrent = false;
   usedHelp = false;
 
-  const numStr = String(currentDrill.number).padStart(2, '0');
-  ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
-  ui.prompt.textContent = currentDrill.prompt;
-  ui.unit.textContent = currentDrill.unit;
-
-  const isChal = Boolean(currentDrill.isChallenge);
-  if (!isChal) applyChallengeEffects(false);
-  else {
-    ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
-    if (ui.stamp) ui.stamp.hidden = true;
-    if (ui.hardPill) ui.hardPill.hidden = false;
+  if (isBreather) {
+    ui.title.textContent = currentDrill.title;
+    ui.prompt.textContent = currentDrill.promptText;
+    ui.unit.textContent = currentDrill.unit || '';
+    applyChallengeEffects(false);
+    flowUi.setMode('breather', currentDrill);
+  } else {
+    const numStr = String(currentDrill.number).padStart(2, '0');
+    ui.title.textContent = `Treino #${numStr} — ${currentDrill.title}`;
+    ui.prompt.textContent = currentDrill.prompt;
+    ui.unit.textContent = currentDrill.unit;
+    flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
+    const isChal = Boolean(currentDrill.isChallenge);
+    if (!isChal) applyChallengeEffects(false);
+    else {
+      ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
+      if (ui.stamp) ui.stamp.hidden = true;
+      if (ui.hardPill) ui.hardPill.hidden = false;
+    }
+    animateSvgSketch(ui.svgContent, currentDrill.svg, {
+      erasePrev: withErase,
+      onDone: () => { if (isChal) applyChallengeEffects(true); },
+    });
   }
-
-  animateSvgSketch(ui.svgContent, currentDrill.svg, {
-    erasePrev: withErase,
-    onDone: () => { if (isChal) applyChallengeEffects(true); },
-  });
+  if (ui.btnHelp) ui.btnHelp.hidden = isBreather;
+  flowUi.updateQueue(studyFlow.getPendingCount());
 
   ui.inputAns.value = '';
   ui.inputAns.disabled = false;
@@ -154,8 +176,9 @@ function checkAnswer() {
     return;
   }
 
+  const tol = currentDrill.isBreather ? (currentDrill.tolerance ?? 0.01) : currentDrill.tol;
   const diff = Math.abs(val - currentDrill.answer);
-  const ok = currentDrill.tol === 0 ? diff < 1e-6 : diff <= currentDrill.tol;
+  const ok = tol === 0 ? diff < 1e-6 : diff <= tol;
 
   if (ok) {
     solvedCurrent = true;
@@ -163,39 +186,56 @@ function checkAnswer() {
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Correto ✓';
 
+    const isBreather = Boolean(currentDrill.isBreather);
     const isHard = Boolean(currentDrill.isChallenge);
-    const pts = isHard ? (usedHelp ? 15 : 35) : (usedHelp ? 5 : 15);
+    const flowRes = studyFlow.recordResult({
+      skillKey: currentDrill.type, isCorrect: true, usedHelp, isChallenge: isHard, isBreather,
+    });
+    flowUi.updateQueue(studyFlow.getPendingCount());
+
+    const basePts = isBreather ? 5 : (isHard ? (usedHelp ? 15 : 35) : (usedHelp ? 5 : 15));
+    const pts = basePts + (flowRes.masteredRecall ? 10 : 0);
     streak += 1;
-    drillSolved += 1;
+    if (!isBreather) drillSolved += 1;
     saveDrillProgress(streak, drillSolved);
     totalScore = addSharedLocalScore(pts);
     addBonusScore(pts);
     renderStats(true);
     playRewardSound();
 
-    const ansTxt = currentDrill.isDecimal ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
+    const ansTxt = currentDrill.isDecimal || isBreather ? fmtBR(currentDrill.answer, 2) : String(currentDrill.answer);
     ui.feedback.className = 'ex-feedback is-ok';
-    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit} (+${pts} pts)`;
-    ui.fbDetail.textContent = drillSolved === CHALLENGE_UNLOCK_COUNT
-      ? '🎉 10 exercícios concluídos! Exercícios Desafio (+35 pts) agora podem aparecer no sorteio!'
-      : usedHelp
-        ? `Acertou após consultar a folha de ajuda (+${pts} pts).`
-        : isHard
-          ? `★ Desafio resolvido sem ajuda (+${pts} pts)!`
-          : `Acerto direto sem ajuda (+${pts} pts)!`;
+    ui.fbTitle.textContent = `✓ Correto! ? = ${ansTxt}${currentDrill.unit || ''} (+${pts} pts)`;
+    ui.fbDetail.textContent = isBreather
+      ? `☕ ${currentDrill.feedback}`
+      : flowRes.masteredRecall
+        ? '🎉 Tema dominado sem ajuda! Removido da fila de revisão (+10 pts bônus).'
+        : drillSolved === CHALLENGE_UNLOCK_COUNT
+          ? '🎉 10 exercícios concluídos! Exercícios Desafio (+35 pts) agora podem aparecer no sorteio!'
+          : usedHelp
+            ? `Acertou após consultar a folha de ajuda (+${pts} pts).`
+            : isHard
+              ? `★ Desafio resolvido sem ajuda (+${pts} pts)!`
+              : `Acerto direto sem ajuda (+${pts} pts)!`;
     return;
   }
 
-  streak = 0;
-  saveDrillProgress(0, drillSolved);
-  renderStats(false);
+  if (!currentDrill.isBreather) {
+    studyFlow.recordResult({ skillKey: currentDrill.type, isCorrect: false, usedHelp, isChallenge: Boolean(currentDrill.isChallenge) });
+    flowUi.updateQueue(studyFlow.getPendingCount());
+    streak = 0;
+    saveDrillProgress(0, drillSolved);
+    renderStats(false);
+  }
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = '✗ Não bateu.';
-  ui.fbDetail.textContent = currentDrill.isChallenge
-    ? 'Revise a Lei dos Senos/Cossenos em DEG (±0,1 m) ou abra "Preciso de ajuda?" (aba 06).'
-    : currentDrill.isDecimal
-      ? 'Verifique o sinal (+/−), mantenha a calculadora em DEG (±0,1 m) ou abra "Preciso de ajuda?".'
-      : 'Revise o cálculo angular ou clique em "Preciso de ajuda?".';
+  ui.fbDetail.textContent = currentDrill.isBreather
+    ? 'Tente novamente de cabeça — confira a operação e o sinal!'
+    : currentDrill.isChallenge
+      ? 'Revise a Lei dos Senos/Cossenos em DEG (±0,1 m) ou abra "Preciso de ajuda?" (aba 06).'
+      : currentDrill.isDecimal
+        ? 'Verifique o sinal (+/−), mantenha a calculadora em DEG (±0,1 m) ou abra "Preciso de ajuda?".'
+        : 'Revise o cálculo angular ou clique em "Preciso de ajuda?".';
 }
 
 // --- Modal de Ajuda Minimalista (6 abas secas) ---
@@ -259,6 +299,8 @@ getCurrentProfile().then(() => {
   streak = p.streak;
   drillSolved = p.solved;
   totalScore = readSharedScore();
+  studyFlow.reload();
+  flowUi.updateQueue(studyFlow.getPendingCount());
   renderStats(false);
 });
 startDrill(false);

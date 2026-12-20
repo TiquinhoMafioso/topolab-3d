@@ -5,7 +5,7 @@
  * Cota A variada e Briefings obrigatórios no Walkie-Talkie.
  */
 
-export const ALTIMETRY_TERRAIN_IDS = ['mid', 'below', 'above'];
+export const ALTIMETRY_TERRAIN_IDS = ['hills', 'mid', 'below', 'above'];
 export const COTA_A_OPTIONS = [50, 85, 100, 120, 150, 250];
 export const COTA_A_REF = 100.0;
 
@@ -37,21 +37,22 @@ function pickCotaA() {
   return chosen;
 }
 
-/** Verifica se (x, z) está em solo firme e plano com margem segura das bordas de falésia. */
+/** Verifica se (x, z) está em solo firme com margem segura das bordas de falésia/água. */
 function isSafeStakeSpot(scenario, x, z, edgeMargin = 1.85) {
   const y = scenario.getGroundHeight(x, z);
-  if (y < 0.5) return null;
-  // Fora da edificação alvo (folga >= 2,3 m das paredes)
-  if (x >= -2.4 && x <= 14.5 && z >= -6.1 && z <= 6.1) return null;
+  if (y < 0.55) return null;
+  // Fora da edificação alvo (quando houver)
+  if (!scenario.hideTargetBuilding && x >= -2.4 && x <= 14.5 && z >= -6.1 && z <= 6.1) return null;
   // Fora da casinha nórdica e do spawn imediato
-  const cot = scenario.id === 'flat' ? { x: -33, z: -16.5 } : { x: -52, z: 4.5 };
-  if (Math.hypot(x - cot.x, z - cot.z) < 4.5) return null;
+  const cot = scenario.cottagePos || (scenario.id === 'flat' ? { x: -33, z: -16.5 } : { x: -52, z: 4.5 });
+  if (Math.hypot(x - cot.x, z - cot.z) < 4.8) return null;
   if (Math.hypot(x - scenario.spawn.x, z - scenario.spawn.z) < 3.0) return null;
 
+  const maxSlope = scenario.isSmoothTerrain ? 0.45 : 0.15;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const ny = scenario.getGroundHeight(x + Math.cos(a) * edgeMargin, z + Math.sin(a) * edgeMargin);
-    if (Math.abs(ny - y) > 0.15) return null;
+    if (ny < 0.45 || Math.abs(ny - y) > maxSlope) return null;
   }
   return { x: Number(x.toFixed(1)), z: Number(z.toFixed(1)), y: Number(y.toFixed(3)) };
 }
@@ -87,6 +88,12 @@ function pickLevelingStakes(scenario) {
   const candidates = collectStakeCandidates(scenario);
   const wantClimb = Math.random() < 0.5; // 50% aclive (Δh > 0), 50% declive (Δh < 0)
 
+  const isHills = scenario.id === 'hills';
+  const minDh = isHills ? 0.7 : 0.8;
+  const maxDh = isHills ? 2.8 : 5.8;
+  const minDist = isHills ? 14.0 : 10.0;
+  const maxDist = isHills ? 35.0 : 48.0;
+
   const buildPairs = (climbDir) => {
     const pairs = [];
     for (let i = 0; i < candidates.length; i++) {
@@ -95,9 +102,9 @@ function pickLevelingStakes(scenario) {
         const b = candidates[j];
         const dhRaw = b.y - a.y;
         const absDh = Math.abs(dhRaw);
-        if (absDh < 0.8 || absDh > 5.8) continue;
+        if (absDh < minDh || absDh > maxDh) continue;
         const dist = Math.hypot(b.x - a.x, b.z - a.z);
-        if (dist < 10.0 || dist > 48.0) continue;
+        if (dist < minDist || dist > maxDist) continue;
 
         const lo = dhRaw > 0 ? a : b;
         const hi = dhRaw > 0 ? b : a;
@@ -165,7 +172,7 @@ function buildBriefing(mode, scenario, levelInfo) {
       text: texts[sender.key],
       options: [
         { label: 'Pode deixar! Teodolito no tripé e olho nos 3 fios.', reply: 'Isso aí! D_H = 100·(FS−FI)·sen²(Z) resolve o desnível sem trena. Câmbio!' },
-        { label: 'Entendido — se uma árvore tampar, movo a Mira com [M].', reply: 'Perfeito! Boa leitura na régua e capricho na caderneta!' },
+        { label: 'Entendido — se uma árvore tampar, chamo o estagiário com [Q].', reply: 'Perfeito! Boa leitura na régua e capricho na caderneta!' },
       ],
       mandatory: true,
     };
@@ -173,14 +180,16 @@ function buildBriefing(mode, scenario, levelInfo) {
 
   const cotaStr = `${fmtCota(levelInfo.cotaA)} m`;
   const dirTxt = levelInfo.deltaH >= 0 ? 'em subida (aclive)' : 'em descida (declive, atenção ao sinal negativo!)';
-  const lanceHint = levelInfo.isCompound
-    ? 'Como o desnível supera o alcance de 1 lance da mira de 4 m, faça em 2 lances usando um degrau intermediário!'
-    : 'Estacione o Nível Óptico num ponto intermediário de onde enxergue a Mira nas duas estacas (Ré em A e Vante em B)!';
+  const lanceHint = scenario.id === 'hills'
+    ? 'O relevo de colinas suaves é ideal para praticar com o Nível Óptico e a Mira Falante — chame o estagiário com [Q] nas estacas A e B!'
+    : levelInfo.isCompound
+      ? 'Como o desnível supera o alcance de 1 lance da mira de 4 m, faça em 2 lances usando um degrau intermediário!'
+      : 'Estacione o Nível Óptico num ponto intermediário de onde enxergue a Mira nas duas estacas (Ré em A e Vante em B)!';
 
   const texts = {
-    boss: `Atenção, equipe! Missão de NIVELAMENTO GEOMÉTRICO ${dirTxt}: a Estaca A (azul) tem Cota = ${cotaStr} e precisamos descobrir a Cota da Estaca B (laranja). Use o Nível Óptico, mova a Mira com [M] ou chame o estagiário [Q] e calcule Δh = Ré − Vante. ${lanceHint}`,
+    boss: `Atenção, equipe! Missão de NIVELAMENTO GEOMÉTRICO ${dirTxt}: a Estaca A (azul) tem Cota = ${cotaStr} e precisamos descobrir a Cota da Estaca B (laranja). Use o Nível Óptico, chame o estagiário com [Q] e calcule Δh = Ré − Vante. ${lanceHint}`,
     client: `Olá! Precisamos da Cota exata da Estaca B (laranja) partindo da Estaca A (${cotaStr}), num trecho ${dirTxt}. Monte o Nível Óptico (Z = 90°), faça Ré em A e Vante em B! ${lanceHint}`,
-    intern: `Chefia, cravei a Estaca A (azul, ${cotaStr}) e a Estaca B (laranja) ${dirTxt} e deixei a Mira lá na A! Agora é Nivelamento Geométrico: Ré − Vante dá o Δh e soma na Cota A! ${lanceHint}`,
+    intern: `Chefia, cravei a Estaca A (azul, ${cotaStr}) e a Estaca B (laranja) ${dirTxt}! Me chama com [Q] perto da estaca que eu corro segurar a Mira Falante pra você ler Ré − Vante! ${lanceHint}`,
   };
   return {
     id: `alt_brief_niv_${scenario.id}_${sender.key}`,
@@ -196,9 +205,11 @@ function buildBriefing(mode, scenario, levelInfo) {
 
 /** Cria uma missão completa de Fase 02 (Taqueometria ou Nivelamento Geométrico) para o cenário atual. */
 export function createAltimetryMission(scenario, forcedMode = null) {
-  const mode = forcedMode === 'taqueometria' || forcedMode === 'nivelamento'
-    ? forcedMode
-    : (lastMode ? (Math.random() < 0.72 ? (lastMode === 'taqueometria' ? 'nivelamento' : 'taqueometria') : lastMode) : (Math.random() < 0.5 ? 'taqueometria' : 'nivelamento'));
+  const mode = scenario.id === 'hills'
+    ? 'nivelamento'
+    : (forcedMode === 'taqueometria' || forcedMode === 'nivelamento'
+      ? forcedMode
+      : (lastMode ? (Math.random() < 0.72 ? (lastMode === 'taqueometria' ? 'nivelamento' : 'taqueometria') : lastMode) : (Math.random() < 0.5 ? 'taqueometria' : 'nivelamento')));
   lastMode = mode;
 
   if (mode === 'taqueometria') {

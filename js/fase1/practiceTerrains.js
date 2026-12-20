@@ -8,6 +8,7 @@ import {
   buildShorelineFoam,
 } from './islandMeshBuilder.js';
 import { populateMapTrees } from '../field3d/treeGenerator.js';
+import { createGentleHillsScenario, buildGentleHillsEnvironment } from '../altimetria/gentleHillsTerrain.js';
 
 /**
  * PracticeTerrains — Ilhas estilo Bad North com subidas em degraus naturais de rocha:
@@ -16,7 +17,7 @@ import { populateMapTrees } from '../field3d/treeGenerator.js';
  *  - Mesma rocha com estrato contínuo em world-Y e mesmo topo gramado/beiral dos platôs
  */
 
-export const SCENARIO_IDS = ['flat', 'mid', 'below', 'above'];
+export const SCENARIO_IDS = ['flat', 'hills', 'mid', 'below', 'above'];
 const BASE_Y = 0.9;
 
 const BASE_ISLAND_POLY = [
@@ -76,9 +77,11 @@ function makePhysics(basePoly, upperBlocks) {
 }
 
 export function createPracticeScenario(kind = null, biomeId = null) {
+  if (kind === 'hills') return createGentleHillsScenario(biomeId);
   const id = kind && SCENARIO_IDS.includes(kind)
     ? kind
     : SCENARIO_IDS[Math.floor(Math.random() * SCENARIO_IDS.length)];
+  if (id === 'hills') return createGentleHillsScenario(biomeId);
   const biome = getIslandBiome(biomeId);
 
   let title, shortTag, desc, targetH, buildingBaseY, spawn, upperBlocks, seamSpots;
@@ -229,6 +232,7 @@ function createSeamBushAndRocks(biome, x, y, z, s = 1) {
 }
 
 export function buildScenarioEnvironment(worldGroup, _textures, scenario, options = {}) {
+  if (scenario.id === 'hills') return buildGentleHillsEnvironment(worldGroup, scenario, options);
   while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
   const { biome, basePoly, upperBlocks, seamSpots, getGroundHeight } = scenario;
 

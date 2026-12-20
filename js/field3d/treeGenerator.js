@@ -156,14 +156,14 @@ function buildLowPolyTree(tier, mats) {
   return { mesh: tree, colliderR: spec.colliderR };
 }
 
-function isFlatSafeGround(getGroundHeight, x, z, checkRadius) {
+function isFlatSafeGround(getGroundHeight, x, z, checkRadius, maxDiff = 0.15) {
   const y = getGroundHeight(x, z);
   if (y < 0.5) return null;
   const samples = 8;
   for (let i = 0; i < samples; i++) {
     const a = (i / samples) * Math.PI * 2;
     const ny = getGroundHeight(x + Math.cos(a) * checkRadius, z + Math.sin(a) * checkRadius);
-    if (Math.abs(ny - y) > 0.15) return null;
+    if (ny < 0.45 || Math.abs(ny - y) > maxDiff) return null;
   }
   return y;
 }
@@ -190,6 +190,7 @@ function isPointAllowed(x, z, tier, ctx, placed, minSpacing) {
 
   // 1. Prédio alvo (evita copa invadindo a fachada x = 0 ou laterais)
   if (
+    !scenario.hideTargetBuilding &&
     x >= buildingBox.minX - wallPad && x <= buildingBox.maxX + 3.4 &&
     z >= buildingBox.minZ - wallPad && z <= buildingBox.maxZ + wallPad
   ) return false;
@@ -257,7 +258,7 @@ export function populateMapTrees(scene, mapConfig = {}) {
     colliders.push({ x, z, r: colliderR });
   };
 
-  // PASSO 1 — 2 a 3 árvores de copa grande na frente do prédio alvo (obstrução parcial justa)
+  // PASSO 1 — 2 a 3 árvores de copa grande na frente do prédio alvo (omitido quando skipFront = true)
   const frontMinX = scenario.id === 'below' ? -23.5 : -18.8;
   const frontMaxX = scenario.id === 'below' ? -9.2 : -6.0;
   const frontSlots = [
@@ -265,7 +266,7 @@ export function populateMapTrees(scene, mapConfig = {}) {
     { zMin: 2.6, zMax: 10.2 },   // flanco direito
     { zMin: -5.8, zMax: 5.8 },   // 3ª opcional (deslocada sem fechar o corredor central)
   ];
-  const wantFront = Math.random() < 0.55 ? 3 : 2;
+  const wantFront = mapConfig.skipFront ? 0 : (Math.random() < 0.55 ? 3 : 2);
   let centralFrontCount = 0;
 
   for (let sIdx = 0; sIdx < wantFront; sIdx++) {
@@ -283,9 +284,9 @@ export function populateMapTrees(scene, mapConfig = {}) {
     }
   }
 
-  // PASSO 2 — 10 a 16 árvores médias e pequenas distribuídas pelo restante da ilha ampliada
+  // PASSO 2 — Árvores médias e pequenas distribuídas pelo restante da ilha
   const b = scenario.bounds || { minX: -64, maxX: 24, minZ: -28, maxZ: 27 };
-  const scatterTarget = 10 + Math.floor(Math.random() * 7);
+  const scatterTarget = Number.isFinite(mapConfig.maxTrees) ? mapConfig.maxTrees : (10 + Math.floor(Math.random() * 7));
   let upperPlateauTrees = 0;
   let addedScatter = 0;
 
@@ -294,7 +295,9 @@ export function populateMapTrees(scene, mapConfig = {}) {
     const z = randRange(b.minZ + 1.5, b.maxZ - 1.5);
 
     // Mantém o corredor principal em frente à fachada dominado pelas árvores do Passo 1
-    if (x > frontMinX + 1.5 && x < frontMaxX + 1.0 && Math.abs(z) < 6.2) continue;
+    if (!mapConfig.skipFront && x > frontMinX + 1.5 && x < frontMaxX + 1.0 && Math.abs(z) < 6.2) continue;
+    // Em mapas abertos (ex.: Colinas), mantém o miolo dos morros mais livre para visadas do Nível Óptico
+    if (mapConfig.preferEdges && Math.hypot(x + 18, z) < 16 && Math.random() < 0.85) continue;
 
     const isUpperZone = scenario.validStationZone && pointInPoly(x, z, scenario.validStationZone.poly);
     if (isUpperZone && upperPlateauTrees >= 4) continue;
@@ -302,7 +305,7 @@ export function populateMapTrees(scene, mapConfig = {}) {
     const rRoll = Math.random();
     const tier = rRoll < 0.14 && !isUpperZone ? 'large' : (rRoll < 0.58 ? 'medium' : 'small');
     const checkR = tier === 'large' ? 1.5 : 1.15;
-    const y = isFlatSafeGround(scenario.getGroundHeight, x, z, checkR);
+    const y = isFlatSafeGround(scenario.getGroundHeight, x, z, checkR, scenario.isSmoothTerrain ? 0.45 : 0.15);
     if (y === null) continue;
     if (!isPointAllowed(x, z, tier, ctx, placed, 4.7)) continue;
 

@@ -106,10 +106,12 @@ export class AltimetryScene {
   setupMission(scenario, mission) {
     this.scenario = scenario;
     this.mission = mission;
-    this.staticBoxes = [
-      { minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 },
-      { minX: 7.7, maxX: 12.1, minZ: -2.5, maxZ: 2.5 },
-    ];
+    this.staticBoxes = scenario.hideTargetBuilding
+      ? (scenario.cottagePos ? [{ minX: scenario.cottagePos.x - 2.6, maxX: scenario.cottagePos.x + 2.6, minZ: scenario.cottagePos.z - 2.6, maxZ: scenario.cottagePos.z + 2.6 }] : [])
+      : [
+          { minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 },
+          { minX: 7.7, maxX: 12.1, minZ: -2.5, maxZ: 2.5 },
+        ];
     this.station = null; this.hi = 1.5; this.mode = 'walk';
     this.theo.group.visible = false; this.hoverRing.visible = false;
     this.keys.clear();
@@ -124,8 +126,14 @@ export class AltimetryScene {
     this.obstacles = env.treeColliders || [];
     this.envUpdate = env.update || null;
 
-    buildBadNorthTarget(this.buildingGroup, scenario.biome, scenario.targetH);
-    this.buildingGroup.position.set(0, scenario.buildingBaseY, 0);
+    if (scenario.hideTargetBuilding) {
+      while (this.buildingGroup.children.length) this.buildingGroup.remove(this.buildingGroup.children[0]);
+      this.buildingGroup.visible = false;
+    } else {
+      this.buildingGroup.visible = true;
+      buildBadNorthTarget(this.buildingGroup, scenario.biome, scenario.targetH);
+      this.buildingGroup.position.set(0, scenario.buildingBaseY, 0);
+    }
     this.setEquipment(mission.recommendedEquip || 'theodolite');
 
     if (mission.stakes) this.stakes.show(mission.stakes.a, mission.stakes.b, mission.cotaA);

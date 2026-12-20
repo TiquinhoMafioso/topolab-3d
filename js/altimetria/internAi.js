@@ -177,7 +177,7 @@ export class InternAI {
     for (const off of [0, 0.55, -0.55, 1.15, -1.15]) {
       const ang = baseAng + off, nx = this.x + Math.sin(ang) * step, nz = this.z + Math.cos(ang) * step;
       const ny = scenario.getGroundY(nx, nz);
-      if (ny < 0.45 || (nx > -0.6 && nx < 12.6 && Math.abs(nz) < 4.1)) continue;
+      if (ny < 0.45 || (!scenario.hideTargetBuilding && nx > -0.6 && nx < 12.6 && Math.abs(nz) < 4.1)) continue;
       if (obstacles.some((o) => Math.hypot(nx - o.x, nz - o.z) < (o.r || 0.5) + 0.32)) continue;
       const dy = Math.abs(ny - this.y);
       if (dy > (urgent ? 3.2 : 1.35)) continue;

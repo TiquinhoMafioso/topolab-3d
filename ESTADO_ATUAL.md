@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `e790ecd` — Backup antes de corrigir largura do canvas e adicionar cursores dinâmicos no Nivelamento 3D)
+> Última atualização: 20/12/2026 (Último commit Git: `7beb3ad` — Backup antes de adicionar cenário de bioma imersivo no Nivelamento 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -78,7 +78,7 @@ Terreno interativo/
     │   ├── pixelTextures.js      (315 linhas)
     │   ├── pocketCalc.js         (72 linhas)
     │   ├── practiceApp.js        (391 linhas)
-    │   ├── practiceLeveling.js   (376 linhas)
+    │   ├── practiceLeveling.js   (379 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
     │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
@@ -100,7 +100,8 @@ Terreno interativo/
     │   ├── sketchWaveShader.js   (168 linhas)
     │   ├── svgSketchAnimator.js  (277 linhas)
     │   ├── theodoliteApp.js      (240 linhas)
-    │   ├── tribrach3d.js         (351 linhas)
+    │   ├── tribrach3d.js         (347 linhas)
+    │   ├── tribrachBackdrop.js   (166 linhas)
     │   ├── trigConversionDrills.js (178 linhas)
     │   ├── trigDrillGenerator.js (395 linhas)
     │   ├── trigOverlay.js        (250 linhas)
@@ -113,7 +114,7 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (385 linhas)
+    │   ├── altimetryApp.js              (387 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
     │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (250 linhas)
@@ -194,7 +195,8 @@ Terreno interativo/
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
 - `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (7 abas secas, com `06 · Unidades` para `km ↔ m ↔ cm` e `07 · Sexagesimal` dedicada com diagrama `° ↔ ' ↔ "` e exemplos resolvidos) exibida somente dentro do modal *"Preciso de ajuda?"*.
 - `js/fase1/trigReviewApp.js`: Controlador do Treino Rápido Minimalista (`fase1-revisao.html`) 100% aleatório com suporte a resposta única e GMS (`[__]° [__]' [__]"`), `TopoCalc FX` + Bloco de Notas, liberação automática de Desafios após 10 acertos (`+35`/`+15 pts`; comuns `+15`/`+5 pts`) e modal de consulta rápida.
-- `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado em disco de solo com sombra sobre fundo Base de Corte (`0x243a35`), 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
+- `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado no cenário imersivo do bioma (`tribrachBackdrop.js`), 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
+- `js/fase1/tribrachBackdrop.js`: Cenário imersivo 360° sincronizado com o bioma ativo (`chalk`, `heather`, `slate`, `frost`) para o modal de Nivelamento 3D — céu/neblina, terreno amplo contínuo (plano sob as 3 sapatas com leve ondulação distante), piquete central discreto, mar no horizonte e anel externo de 8 árvores + 6 grupos de rochas/arbustos low-poly.
 - `js/fase1/practiceLeveling.js`: Controlador unificado do nivelamento 3D com `randomizeInitialState()` por estação (orientação `0..2π`, pernas desiguais, parafusos `±35%`, desafio garantido impossível só nos parafusos e 100% solucionável, persistência ao cancelar na mesma estação), scroll exclusivo para zoom, arraste travado na peça até `pointerup`, atualização oculta de `hᵢ` e confirmação após `0,6 s` com todas as pernas travadas.
 - `js/fase1/islandBiomes.js`: Paletas dos 4 biomas inspirados em *Bad North* (`chalk` Falésia Branca, `heather` Charneca & Pinheiros, `slate` Ardósia em Camadas, `frost` Ilha do Norte), construtor da torre/capela nórdica caiada de branco (`buildBadNorthTarget`, topo rigorosamente em `y = targetH` com contornos sutis), casinhas e barcos drakkar.
 - `js/fase1/islandMeshBuilder.js`: Construtor geométrico esculpido estilo *Bad North*: paredes de falésia levemente afuniladas (base mais larga que o topo) com UV contínuo em `world-Y` (alinhando o estrato rochoso escuro entre paredões, esporões e rampas), beiral claro emoldurando o topo gramado, rampas tangenciais maciças até o chão com o mesmo piso/beiral e espuma suave na praia.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createTribrachBackdrop } from './tribrachBackdrop.js';
 
 /**
  * Tribrach3D — Mini-cena Three.js de um tripé topográfico completo apoiado no solo:
@@ -54,7 +55,7 @@ export class Tribrach3D {
     this.animGoal = null;
 
     this._initThree();
-    this._buildGround();
+    this.backdrop = createTribrachBackdrop(this.scene, this.hemiLight);
     this._buildTripodAndTribrach();
 
     this._ro = new ResizeObserver(() => this.resize());
@@ -64,7 +65,6 @@ export class Tribrach3D {
 
   _initThree() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x243a35);
     const w = this.mountEl.clientWidth || 640;
     const h = this.mountEl.clientHeight || 420;
     this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
@@ -78,8 +78,9 @@ export class Tribrach3D {
     this.renderer.toneMappingExposure = 1.16;
     this.mountEl.appendChild(this.renderer.domElement);
 
-    // Iluminação de preenchimento para destacar parafusos pretos, travas e base verde
-    this.scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x64748b, 1.38));
+    // Iluminação natural adaptada pelo bioma para destacar parafusos, travas e bolha
+    this.hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x64748b, 1.32);
+    this.scene.add(this.hemiLight);
     const sun = new THREE.DirectionalLight(0xfff9ec, 1.65);
     sun.position.set(5.5, 10.5, 6.5);
     sun.castShadow = true;
@@ -98,12 +99,7 @@ export class Tribrach3D {
     this.ndc = new THREE.Vector2();
   }
 
-  _buildGround() {
-    putMesh(this.scene, new THREE.CylinderGeometry(3.15, 3.25, 0.14, 36), new THREE.MeshStandardMaterial({ color: 0x3f6d4e, roughness: 0.92 }), 0, -0.08, 0, false, true);
-    putMesh(this.scene, new THREE.CylinderGeometry(2.55, 2.58, 0.04, 36), new THREE.MeshStandardMaterial({ color: 0xb8c5d4, roughness: 0.88 }), 0, -0.01, 0, false, true);
-    const mark = putMesh(this.scene, new THREE.RingGeometry(0.1, 0.22, 20), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }), 0, 0.016, 0);
-    mark.rotation.x = -Math.PI / 2;
-  }
+  setBiome(biomeId) { this.backdrop?.setBiome(biomeId); }
 
   _tag(mesh, part, idx) {
     mesh.userData = { part, idx };

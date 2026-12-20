@@ -120,7 +120,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       showToast('Tripé montado! Pressione [E] para nivelar o teodolito.'); renderPrompts();
     } else if (act === 'level') {
       scene.releasePointerLock(); st.tapeMenuOpen = false; scene.setTapeMode('none'); scene.setMode('level');
-      ui.levelOverlay.hidden = false; leveling.start(); renderPrompts();
+      ui.levelOverlay.hidden = false; leveling.start(st.scenario?.biome?.id); renderPrompts();
     } else if (act === 'ocular') {
       const check = scene.isStationValid();
       if (!check.valid) { showToast(check.reason); return; }
@@ -158,7 +158,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     st.targetH = st.scenario.targetH; st.leveled = false; st.tapeMenuOpen = false; st.ocularAimInitialized = false;
     st.measured = { D: null, hi: null, z1: null };
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true; ui.tapeBadge.hidden = true;
-    leveling.stop(); notebook.resetForNewBuilding(); scene.setupScenario(st.scenario);
+    leveling.stop(); leveling.setBiome(st.scenario.biome?.id); notebook.resetForNewBuilding(); scene.setupScenario(st.scenario);
     notebook.setContract({ title: st.scenario.title, shortTag: st.scenario.shortTag, desc: st.scenario.desc, scenarioId: st.scenario.id });
     if (scenTitleEl) scenTitleEl.textContent = st.scenario.title;
     pauseMenu?.refreshAdminTools?.(); renderPrompts();

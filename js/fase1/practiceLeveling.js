@@ -109,7 +109,10 @@ export class PracticeLeveling {
     this._syncUI();
   }
 
-  start() {
+  setBiome(biomeId) { this.tribrach.setBiome(biomeId); }
+
+  start(biomeId = null) {
+    if (biomeId) this.tribrach.setBiome(biomeId);
     this.active = true;
     this.tribrach.resize();
     requestAnimationFrame(() => this.tribrach.resize());

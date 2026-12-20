@@ -137,7 +137,7 @@ function initAltimetryApp() {
       scene.releasePointerLock();
       scene.setMode('level');
       ui.levelOverlay.hidden = false;
-      leveling.start();
+      leveling.start(st.scenario?.biome?.id);
       renderPrompts();
     } else if (act === 'ocular') {
       const check = scene.isStationValid();
@@ -185,6 +185,7 @@ function initAltimetryApp() {
     ui.levelOverlay.hidden = true;
     ui.ocularOverlay.hidden = true;
     leveling.stop();
+    leveling.setBiome(st.scenario.biome?.id);
 
     scene.setupMission(st.scenario, st.mission);
     notebook.resetForMission(st.mission);
@@ -304,7 +305,8 @@ function initAltimetryApp() {
     showToast('Aparelho nivelado! Pressione [E] para olhar pela ocular ou [Q] para chamar o estagiário com a mira.');
   });
   ui.btnCancelLevel.addEventListener('click', () => {
-    leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
+    leveling.stop();
+    leveling.setBiome(st.scenario.biome?.id); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
   });
   ui.sliderZoom.addEventListener('input', (e) => scene.setOcularZoom(Number(e.target.value)));
   ui.btnExitOcular.addEventListener('click', () => handleAction('exit-ocular'));

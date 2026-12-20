@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `8f09e37` — Backup antes de redesenhar Menu ESC estilo caderneta e limpar topo do 3D)
+> Última atualização: 20/12/2026 (Último commit Git: `df9f6c3` — Backup antes de corrigir conflito CSS e visual de caderno do Menu ESC)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -29,7 +29,7 @@ Terreno interativo/
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
-│   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
+│   ├── fase1Practice.css         (297 linhas — HUD 3D, tela cheia, nivelamento 3D e ocular/LCD; estilos antigos do ESC removidos)
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
@@ -37,7 +37,7 @@ Terreno interativo/
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
-│   ├── pauseNotebook.css         (178 linhas — Menu ESC estilo caderneta espiral pautada, pílula HUD minimalista e bloco carimbado ADM)
+│   ├── pauseNotebook.css         (212 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (94 linhas — pílulas Respiro Mental / Revisão Ativa, badge `🔁 X` e cartão de equação manuscrita)
@@ -78,7 +78,7 @@ Terreno interativo/
     │   ├── practiceApp.js        (387 linhas)
     │   ├── practiceLeveling.js   (369 linhas)
     │   ├── practiceNotebook.js   (391 linhas)
-    │   ├── practicePauseMenu.js  (333 linhas)
+    │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (342 linhas)
     │   ├── practiceScene.js      (366 linhas)

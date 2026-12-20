@@ -62,50 +62,52 @@ export function createPracticePauseMenu({
   overlay.innerHTML = `
     <div class="pm-card is-notebook" role="dialog" aria-modal="true" aria-label="Caderneta de Pausa">
       <div class="pm-spiral" aria-hidden="true"></div>
-      <div class="pm-head">
-        <div>
-          <span class="pm-kicker">CADERNETA DE CAMPO · PAUSA</span>
-          <h2>⏸ Pausa no Levantamento</h2>
-        </div>
-        <button type="button" class="pm-close" id="pm-btn-close" aria-label="Continuar">×</button>
-      </div>
-
-      <button type="button" class="pm-primary-btn" id="pm-btn-resume">▶ Continuar em Campo</button>
-
-      <div class="pm-nav-grid">
-        <button type="button" class="pm-action-btn" id="pm-btn-fullscreen">⛶ Tela Cheia</button>
-        <button type="button" class="pm-action-btn" id="pm-btn-auth">👤 Perfil / 🏆 Ranking</button>
-        <a href="${exercisesUrl}" class="pm-action-btn">📓 Voltar aos Exercícios</a>
-        <a href="index.html" class="pm-action-btn">← Menu Principal</a>
-      </div>
-
-      <div class="pm-group">
-        <label class="pm-toggle-row" for="pm-chk-lock">
+      <div class="pm-scroll-body">
+        <div class="pm-head">
           <div>
-            <strong>🎯 Modo Câmera Livre (Travar Mouse)</strong>
-            <span>Clique na cena para girar sem segurar botão · ESC libera o cursor</span>
+            <span class="pm-kicker">CADERNETA DE CAMPO · PAUSA</span>
+            <h2>Pausa no Levantamento</h2>
           </div>
-          <input type="checkbox" id="pm-chk-lock" class="pm-switch" />
-        </label>
-        <div class="pm-slider-row">
-          <div class="pm-slider-head">
-            <label for="pm-slider-sens">Sensibilidade da Câmera</label>
-            <output id="pm-val-sens">1.0×</output>
-          </div>
-          <input type="range" id="pm-slider-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
+          <button type="button" class="pm-close" id="pm-btn-close" aria-label="Continuar">×</button>
         </div>
-      </div>
 
-      <div class="adm-field-box" id="pm-adm-box" hidden></div>
+        <button type="button" class="pm-primary-btn" id="pm-btn-resume">▶ Continuar em Campo</button>
 
-      <div class="pm-controls-box">
-        <h3>Resumo dos Controles</h3>
-        <div class="pm-controls-grid">${controlsHtml}</div>
-      </div>
+        <div class="pm-nav-grid">
+          <button type="button" class="pm-action-btn" id="pm-btn-fullscreen">⛶ Tela Cheia</button>
+          <button type="button" class="pm-action-btn" id="pm-btn-auth">👤 Perfil / 🏆 Ranking</button>
+          <a href="${exercisesUrl}" class="pm-action-btn">📓 Voltar aos Exercícios</a>
+          <a href="index.html" class="pm-action-btn">← Menu Principal</a>
+        </div>
 
-      <div class="pm-foot">
-        <span>TopoLab 3D · Prática de Campo</span>
-        <span><kbd>ESC</kbd> para voltar</span>
+        <div class="pm-group">
+          <label class="pm-toggle-row" for="pm-chk-lock">
+            <div>
+              <strong>🎯 Modo Câmera Livre (Travar Mouse)</strong>
+              <span>Clique na cena para girar sem segurar botão · ESC libera o cursor</span>
+            </div>
+            <input type="checkbox" id="pm-chk-lock" class="pm-switch" />
+          </label>
+          <div class="pm-slider-row">
+            <div class="pm-slider-head">
+              <label for="pm-slider-sens">Sensibilidade da Câmera</label>
+              <output id="pm-val-sens">1.0×</output>
+            </div>
+            <input type="range" id="pm-slider-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </div>
+        </div>
+
+        <div class="adm-field-box" id="pm-adm-box" hidden></div>
+
+        <div class="pm-controls-box">
+          <h3>Resumo dos Controles</h3>
+          <div class="pm-controls-grid">${controlsHtml}</div>
+        </div>
+
+        <div class="pm-foot">
+          <span>TopoLab 3D · Prática de Campo</span>
+          <span><kbd>ESC</kbd> para voltar</span>
+        </div>
       </div>
     </div>
   `;

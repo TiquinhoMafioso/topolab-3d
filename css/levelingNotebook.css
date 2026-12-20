@@ -1,0 +1,133 @@
+/* LevelingNotebook — Modal de Nivelamento 3D estilo Prancheta Pautada + Base de Corte (#243A35) */
+
+.pr-overlay-center { background: rgba(11, 20, 18, 0.72); backdrop-filter: blur(6px); padding: 12px; }
+
+/* Envelope estilo folha de caderno / prancheta técnica */
+.pr-level-card {
+  position: relative;
+  width: min(800px, 100%);
+  max-height: 94dvh;
+  background-color: #fdfaf2;
+  background-image: repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgba(59, 130, 246, 0.14) 27px, rgba(59, 130, 246, 0.14) 28px);
+  color: #1e293b;
+  border: 1.5px solid #d6cbb8;
+  border-radius: 13px;
+  padding: 14px 18px;
+  gap: 10px;
+  box-shadow: -3px 4px 0 #e7decb, -6px 8px 0 #d5cab4, 0 24px 56px rgba(2, 6, 23, 0.56);
+  overflow: hidden;
+}
+
+/* Cabeçalho sobre o papel */
+.pr-level-head { background: transparent; padding-bottom: 8px; border-bottom: 1.5px solid rgba(220, 38, 38, 0.25); }
+.pr-level-head h3 { font-family: 'Patrick Hand', 'Segoe Print', cursive; font-size: 22px; font-weight: 700; line-height: 1.05; color: #1e293b; }
+.pr-level-step-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 99px;
+  background: rgba(47, 77, 71, 0.1); color: #2f4d47; border: 1px solid rgba(47, 77, 71, 0.34);
+}
+
+/* Status estilo carimbo técnico */
+.pr-level-status {
+  font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 4px 11px; border-radius: 6px;
+  background: rgba(217, 119, 6, 0.12); color: #b45309; border: 1.5px dashed #d97706;
+}
+.pr-level-status.is-ok {
+  background: rgba(5, 150, 105, 0.13); color: #065f46;
+  border: 1.5px solid #059669; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.16);
+}
+
+/* Moldura do Viewport 3D (Base de Corte verde-ardósia #243A35) */
+.pr-level-stage {
+  height: min(50vh, 390px);
+  min-height: 250px;
+  border-radius: 10px;
+  background-color: #243a35;
+  border: 2px solid #2f4d47;
+  outline: 1px solid rgba(47, 77, 71, 0.35);
+  outline-offset: 2px;
+  box-shadow: inset 0 4px 18px rgba(6, 15, 13, 0.45);
+  overflow: hidden;
+}
+
+.pr-level-orbit-hint {
+  position: absolute; top: 9px; left: 50%; transform: translateX(-50%); z-index: 4;
+  padding: 4px 12px; border-radius: 999px;
+  background: rgba(18, 30, 27, 0.78); backdrop-filter: blur(6px);
+  border: 1px solid rgba(244, 241, 234, 0.18); color: rgba(244, 241, 234, 0.9);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+
+.pr-level-warn {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 4;
+  padding: 5px 12px; border-radius: 8px;
+  background: rgba(180, 83, 9, 0.92); border: 1px solid #fcd34d; color: #fffbeb;
+  font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Dica de Campo estilo Post-it / Papel Manteiga */
+.pr-level-tip {
+  background: #fff7d6;
+  border: 1px solid #ecd68a;
+  border-left: 4px solid #d97706;
+  border-radius: 7px;
+  padding: 7px 11px;
+  color: #422006;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 2px 6px rgba(120, 53, 15, 0.08);
+}
+
+/* Barra de Ações (Rodapé sobre o papel) */
+.pr-level-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding-top: 6px;
+  border-top: 1px solid rgba(47, 77, 71, 0.16);
+}
+.pr-level-views, .pr-level-actions { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+.pr-view-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px;
+  border-radius: 8px; border: 1.5px solid rgba(47, 77, 71, 0.28);
+  background: #ffffff; color: #1e293b; font-family: inherit;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.pr-view-btn:hover { background: #f4f1ea; border-color: #2f4d47; }
+.pr-view-btn.active {
+  background: #2f4d47; border-color: #2f4d47; color: #f4f1ea;
+  box-shadow: 0 3px 10px rgba(47, 77, 71, 0.25);
+}
+.pr-view-btn kbd {
+  padding: 1px 5px; border-radius: 4px; border: 1px solid #94a3b8;
+  background: #f8fafc; color: #0f172a; font-family: inherit;
+  font-size: 10.5px; font-weight: 800; white-space: nowrap;
+}
+.pr-view-btn.active kbd {
+  background: rgba(244, 241, 234, 0.18); border-color: rgba(244, 241, 234, 0.4); color: #fde68a;
+}
+
+/* Cancelar (papel leve) e Confirmar Nivelamento (esmeralda sólido) */
+.pr-level-actions .pr-btn {
+  width: auto; padding: 8px 14px; border-radius: 8px;
+  border: 1.5px solid #94a3b8; background: #ffffff; color: #334155;
+  font-size: 12.5px; font-weight: 700;
+}
+.pr-level-actions .pr-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #475569; color: #0f172a; }
+.pr-level-actions .pr-btn.pr-btn-emerald {
+  background: #059669; border-color: #047857; color: #ffffff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+.pr-level-actions .pr-btn.pr-btn-emerald:hover:not(:disabled) { background: #047857; border-color: #065f46; }
+.pr-level-actions .pr-btn.pr-btn-emerald:disabled {
+  background: #94a3b8; border-color: #94a3b8; color: #f8fafc; opacity: 0.52; box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .pr-level-card { padding: 11px 12px; gap: 8px; }
+  .pr-level-stage { height: min(44vh, 320px); min-height: 210px; }
+  .pr-level-footer { justify-content: center; }
+}

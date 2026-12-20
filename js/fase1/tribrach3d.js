@@ -64,6 +64,7 @@ export class Tribrach3D {
 
   _initThree() {
     this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x243a35);
     const w = this.mountEl.clientWidth || 640;
     const h = this.mountEl.clientHeight || 420;
     this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);

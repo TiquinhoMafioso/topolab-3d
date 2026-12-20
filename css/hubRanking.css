@@ -1,0 +1,160 @@
+/* ============================================================
+   HubRanking — Placar/Pódio compacto no Menu Principal (index.html)
+   + Modal suave de recomendação antes da Prática 3D
+   ============================================================ */
+
+.hub-ranking-section { margin: 4px 0 18px; }
+
+.hr-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(47, 77, 71, 0.18);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.hr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hr-title { display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; color: #1e293b; }
+.hr-live-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(47, 77, 71, 0.1);
+  color: #223834;
+}
+.hr-full-btn {
+  border: 1px solid rgba(47, 77, 71, 0.25);
+  background: #f8fafc;
+  color: #223834;
+  border-radius: 99px;
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+.hr-full-btn:hover { background: #223834; color: #f4f1ea; border-color: #223834; }
+
+.hr-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hr-slot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #fafaf9;
+  min-width: 0;
+}
+.hr-slot.is-gold { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-color: #f59e0b; }
+.hr-slot.is-silver { background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); border-color: #94a3b8; }
+.hr-slot.is-bronze { background: linear-gradient(135deg, #fff7ed 0%, #fed7aa 100%); border-color: #ea580c; }
+.hr-slot.is-me { box-shadow: 0 0 0 2px #223834; }
+
+.hr-medal { font-size: 20px; line-height: 1; flex-shrink: 0; }
+.hr-slot-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.hr-pos { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+.hr-name { font-size: 13px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-pts { font-size: 13.5px; font-weight: 800; color: #223834; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hr-pts small { font-size: 10px; font-weight: 700; opacity: 0.72; }
+
+.hr-runners { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.hr-runner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #f3f2ed;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #334155;
+}
+.hr-runner strong { color: #223834; }
+.hr-runner em { font-style: normal; font-weight: 700; color: #475569; }
+.hr-runner.is-me { background: #ecfdf5; border-color: #059669; color: #065f46; font-weight: 700; }
+
+.hr-me-strip { font-size: 12px; color: #223834; background: rgba(47, 77, 71, 0.08); border-radius: 8px; padding: 6px 11px; }
+.hr-me-strip.is-adm { background: #f5f3ff; color: #5b21b6; }
+
+.hr-cta-login {
+  align-self: flex-start;
+  border: none;
+  background: rgba(217, 119, 6, 0.1);
+  color: #92400e;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.hr-cta-login:hover { background: rgba(217, 119, 6, 0.18); }
+.hr-empty { font-size: 12.5px; color: #64748b; padding: 6px 2px; }
+
+.hr-skel-pill, .hr-skel-box {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: hrShimmer 1.3s infinite linear;
+  border-radius: 10px;
+}
+.hr-skel-pill { width: 92px; height: 22px; }
+.hr-skel-box { height: 52px; }
+@keyframes hrShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ---- Modal suave de recomendação antes da Prática 3D ---- */
+.ph-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.ph-backdrop[hidden] { display: none !important; }
+.ph-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+  padding: 20px 22px 18px;
+  box-shadow: 0 22px 54px rgba(2, 6, 23, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph-modal h3 { margin: 0; font-size: 17px; font-weight: 800; color: #1e293b; }
+.ph-modal p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #475569; }
+.ph-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.ph-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: filter 0.14s;
+}
+.ph-btn.is-primary { background: #223834; color: #ffffff; }
+.ph-btn.is-secondary { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.ph-btn:hover { filter: brightness(0.95); }
+.ph-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #64748b; cursor: pointer; user-select: none; }
+
+@media (max-width: 780px) { .hr-podium { grid-template-columns: 1fr; } }

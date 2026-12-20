@@ -1,12 +1,12 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `048ad16` — Backup antes de refinar UX do modal de login e cadastro)
+> Última atualização: 20/12/2026 (Último commit Git: `71d76d3` — Backup antes de liberar Prática 3D com aviso e exibir Ranking no Menu)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (258 linhas — Menu Principal: 4 Fases + Prática desbloqueada após 10 acertos em F1 e F2 + controle ADM F2/F3/F4)
+├── index.html                    (256 linhas — Menu Principal: Ranking da Turma ao vivo + 4 Fases + Prática 3D 100% liberada com aviso suave + controle ADM)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D de Altimetria, Mira Falante e Estagiário 3D [Q]/[N]/[G])
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
@@ -32,6 +32,7 @@ Terreno interativo/
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
+│   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
@@ -45,7 +46,8 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (289 linhas)
+    ├── hub.js                    (327 linhas)
+    ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
     ├── phaseLocks.js             (99 linhas)
@@ -64,7 +66,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (364 linhas)
+    │   ├── exercisesApp.js       (362 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -105,7 +107,7 @@ Terreno interativo/
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
-    │   ├── altimetryExercisesApp.js     (326 linhas)
+    │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (239 linhas)
     │   ├── altimetryNotebook.js         (262 linhas)
     │   ├── altimetryScene.js            (397 linhas)
@@ -144,7 +146,8 @@ Terreno interativo/
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com separação limpa entre estado Logado (card + `Sair / Trocar de conta`), aba `Entrar` (apenas Usuário e Senha com mostrar/ocultar + atalho *"Não tem conta? Criar agora"*) e aba `Criar Conta` (Nome de Exibição, Usuário com normalização em tempo real, Senha, `Reescreva a Senha` com validação de coincidência e aviso acadêmico).
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
-- `js/hub.js`: Menu Principal em 2 portais com trilha recolhível de **4 Fases** (`0/4` exploradas: F1 Trigonometria, F2 Altimetria em construção, F3 Planimetria, F4 Planialtimetria), `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03/04 e resumo do escritório.
+- `js/hub.js`: Menu Principal em 2 portais com trilha recolhível de **4 Fases** (`0/4` exploradas), Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação quando o aluno tem `< 3` exercícios (opção *"Não mostrar novamente"*), `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03/04 e integração com `hubRanking.js`.
+- `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).
 - `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente F2 (`altimetria`), F3 (`fase2`) e F4 (`fase3`), preservando total compatibilidade com chaves legadas.
 - `js/topoBg.js`: Gerador cartográfico procedural em Canvas (`Marching Squares` + suavização Chaikin) que renderiza curvas de nível reais sem cruzamentos em verde-ardósia (mestras e intermediárias) com cotas de altitude discretas nas bordas do Menu Principal.
 - `js/userStorage.js`: Namespace isolado por usuário ativo (`::${userId}` ou `::guest` via `sessionStorage['topolab_active_uid_v1']`) para pontuações, sequências, desbloqueios e progresso do Hub, evitando qualquer empilhamento entre perfis no mesmo navegador.

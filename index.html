@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/hub.css" />
   <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/hubRanking.css" />
 </head>
 <body>
   <!-- Fundo cartográfico procedural com curvas de nível reais (Marching Squares) -->
@@ -87,13 +88,16 @@
         </p>
         <div class="portal-company-box" id="portal-company-summary">
           <div class="pc-fresh"><strong>Em manutenção</strong> · Disponível em breve</div>
-          <div class="pc-stats"><span class="pc-rank">Conclua 10 exercícios na Fase 01 para liberar a Prática ao Vivo</span></div>
+          <div class="pc-stats"><span class="pc-rank">A Prática de Campo 3D já está 100% liberada nas Fases 01 e 02!</span></div>
         </div>
         <button type="button" class="portal-cta cta-office is-disabled" disabled aria-disabled="true">
           <span>🔧 Modo Carreira em Manutenção</span>
         </button>
       </article>
     </section>
+
+    <!-- PLACAR / PÓDIO AO VIVO DO RANKING DA TURMA -->
+    <section id="hub-ranking-mount" class="hub-ranking-section" aria-label="Ranking da Turma"></section>
 
     <!-- SEÇÃO RECOLHÍVEL DAS 4 FASES DIDÁTICAS DO TOPOLAB 3D -->
     <main class="trail-section" id="topolab-phases-section" aria-label="Fases didáticas do TopoLab 3D" hidden>
@@ -132,12 +136,9 @@
           <a href="fase1-exercicios.html" class="phase-cta" data-enter="fase1">Entrar na Fase 01 <span aria-hidden="true">→</span></a>
           <a href="fase1-revisao.html" class="phase-review-cta">📖 Revisão de Trigonometria <span aria-hidden="true">→</span></a>
           <div class="phase-practice-wrap">
-            <a href="fase1-pratica.html" class="phase-practice-cta is-locked" id="btn-f1-practice" aria-disabled="true">
-              <span id="btn-f1-practice-label">🔒 Começar Prática (0/10 exercícios)</span>
+            <a href="fase1-pratica.html" class="phase-practice-cta" id="btn-f1-practice">
+              <span id="btn-f1-practice-label">🧭 Começar Prática de Campo →</span>
             </a>
-            <div class="phase-practice-bar" aria-hidden="true">
-              <div class="phase-practice-fill" id="f1-practice-fill" style="width: 0%"></div>
-            </div>
           </div>
         </article>
 
@@ -161,19 +162,16 @@
           </div>
           <h3>Altimetria &amp; Mira Falante</h3>
           <p class="phase-desc">
-            Resolva exercícios de mira falante, taqueometria e nivelamento geométrico no caderno e libere a prática 3D em mapas elevados.
+            Resolva exercícios de mira falante, taqueometria e nivelamento geométrico no caderno e pratique em campo 3D nos mapas elevados.
           </p>
           <div class="phase-tags">
             <span>Mira Falante</span><span>FS / FM / FI</span><span>Taqueometria</span><span>Nivelamento</span>
           </div>
           <a href="altimetria-exercicios.html" class="phase-cta" data-enter="altimetria" data-phase-link="altimetria">Entrar na Fase 02 <span aria-hidden="true">→</span></a>
           <div class="phase-practice-wrap">
-            <a href="altimetria-pratica.html" class="phase-practice-cta is-locked" id="btn-f2-practice" data-phase-link="altimetria" aria-disabled="true">
-              <span id="btn-f2-practice-label">🔒 Começar Prática de Campo (0/10 exercícios)</span>
+            <a href="altimetria-pratica.html" class="phase-practice-cta" id="btn-f2-practice" data-phase-link="altimetria">
+              <span id="btn-f2-practice-label">🧭 Começar Prática de Campo →</span>
             </a>
-            <div class="phase-practice-bar" aria-hidden="true">
-              <div class="phase-practice-fill" id="f2-practice-fill" style="width: 0%"></div>
-            </div>
           </div>
           <div class="adm-lock-bar" data-adm-lock-bar="altimetria" hidden>
             <button type="button" class="adm-lock-btn" data-toggle-lock="altimetria">🔓 Liberada p/ alunos · Bloquear</button>

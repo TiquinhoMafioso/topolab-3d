@@ -1,5 +1,6 @@
 import { getCompany, getRankInfo } from './company.js';
-import { initAuthUi } from './authUi.js';
+import { initAuthUi, openAuthModal } from './authUi.js';
+import { initHubRanking } from './hubRanking.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { initTopoBackground } from './topoBg.js';
@@ -11,11 +12,12 @@ import { F1_EXERCISES_BASE, F2_ALT_EXERCISES_BASE, HUB_PROGRESS_BASE, readScoped
  * e hidrata o Menu Inicial em index.html.
  */
 
-const PRACTICE_UNLOCK_TARGET = 10;
+const PRACTICE_RECOMMEND_MIN = 3;
+const SKIP_PRACTICE_HINT_KEY = 'topolab_skip_practice_hint_v1';
 const TOTAL_PHASES = 4;
 
 export function isPracticeUnlocked() {
-  return isAdminSession() || getPhase1SolvedCount() >= PRACTICE_UNLOCK_TARGET;
+  return true;
 }
 
 export function getPhase1SolvedCount() {
@@ -29,7 +31,7 @@ export function getPhase2AltSolvedCount() {
 }
 
 export function isAltimetryPracticeUnlocked() {
-  return isAdminSession() || getPhase2AltSolvedCount() >= PRACTICE_UNLOCK_TARGET;
+  return true;
 }
 
 export function loadProgress() {
@@ -87,29 +89,17 @@ function renderOfficePortalSummary() {
 function renderPhase1PracticeUnlock() {
   const btn = document.getElementById('btn-f1-practice');
   const lbl = document.getElementById('btn-f1-practice-label');
-  const fill = document.getElementById('f1-practice-fill');
   if (!btn || !lbl) return;
 
   const isAdm = isAdminSession();
   const researchLink = document.getElementById('hub-research-link');
   if (researchLink) researchLink.hidden = !isAdm;
 
-  const solved = getPhase1SolvedCount();
-  const clamped = isAdm ? PRACTICE_UNLOCK_TARGET : Math.min(PRACTICE_UNLOCK_TARGET, solved);
-  const unlocked = isAdm || solved >= PRACTICE_UNLOCK_TARGET;
-
-  if (fill) fill.style.width = `${(clamped / PRACTICE_UNLOCK_TARGET) * 100}%`;
-  btn.classList.toggle('is-locked', !unlocked);
-  btn.setAttribute('aria-disabled', String(!unlocked));
-  if (unlocked) {
-    btn.href = 'fase1-pratica.html';
-    lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
-    btn.title = 'Desbloqueado! Abrir medição ao vivo em 3ª pessoa';
-  } else {
-    btn.removeAttribute('href');
-    lbl.textContent = `🔒 Começar Prática (${clamped}/${PRACTICE_UNLOCK_TARGET} exercícios)`;
-    btn.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) na Fase 01 para desbloquear`;
-  }
+  btn.classList.remove('is-locked');
+  btn.removeAttribute('aria-disabled');
+  btn.href = 'fase1-pratica.html';
+  lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
+  btn.title = 'Abrir Prática de Campo 3D da Fase 01 (Terreno Plano)';
 
   const officeBtn = document.querySelector('.portal-office .cta-office');
   if (officeBtn) {
@@ -126,31 +116,64 @@ function renderPhase1PracticeUnlock() {
 function renderPhase2PracticeUnlock() {
   const btn = document.getElementById('btn-f2-practice');
   const lbl = document.getElementById('btn-f2-practice-label');
-  const fill = document.getElementById('f2-practice-fill');
   if (!btn || !lbl) return;
 
   const isAdm = isAdminSession();
   const phaseLocked = Boolean(phaseLocks.altimetria) && !isAdm;
-  const solved = getPhase2AltSolvedCount();
-  const clamped = isAdm ? PRACTICE_UNLOCK_TARGET : Math.min(PRACTICE_UNLOCK_TARGET, solved);
-  const unlocked = !phaseLocked && (isAdm || solved >= PRACTICE_UNLOCK_TARGET);
 
-  if (fill) fill.style.width = `${(clamped / PRACTICE_UNLOCK_TARGET) * 100}%`;
-  btn.classList.toggle('is-locked', !unlocked);
-  btn.setAttribute('aria-disabled', String(!unlocked));
+  btn.classList.toggle('is-locked', phaseLocked);
+  btn.setAttribute('aria-disabled', String(phaseLocked));
   if (phaseLocked) {
     btn.removeAttribute('href');
     lbl.textContent = '🔒 Prática bloqueada';
     btn.title = 'Fase 02 bloqueada temporariamente pelo professor';
-  } else if (unlocked) {
+  } else {
     btn.href = 'altimetria-pratica.html';
     lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
-    btn.title = 'Desbloqueado! Abrir Prática de Campo 3D da Fase 02 (Altimetria & Mira Falante)';
-  } else {
-    btn.removeAttribute('href');
-    lbl.textContent = `🔒 Começar Prática de Campo (${clamped}/${PRACTICE_UNLOCK_TARGET} exercícios)`;
-    btn.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) na Fase 02 para desbloquear`;
+    btn.title = 'Abrir Prática de Campo 3D da Fase 02 (Altimetria & Mira Falante)';
   }
+}
+
+function showPracticeHintModal({ practiceUrl, exerciseUrl }) {
+  let backdrop = document.getElementById('practice-hint-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'practice-hint-backdrop';
+    backdrop.className = 'ph-backdrop';
+    backdrop.innerHTML = `
+      <div class="ph-modal" role="dialog" aria-modal="true" aria-label="Recomendação antes da Prática 3D">
+        <h3>💡 Antes de ir para o campo 3D...</h3>
+        <p>A Prática de Campo está 100% liberada! Porém, recomendamos resolver alguns exercícios no caderno antes para dominar as fórmulas na hora da medição.</p>
+        <div class="ph-actions">
+          <a href="#" class="ph-btn is-primary" id="ph-go-practice">Ir direto para o Campo 3D →</a>
+          <a href="#" class="ph-btn is-secondary" id="ph-go-exercises">Aquecer no Caderno primeiro</a>
+        </div>
+        <label class="ph-check">
+          <input type="checkbox" id="ph-dont-show" />
+          <span>Não mostrar novamente</span>
+        </label>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.hidden = true; });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !backdrop.hidden) backdrop.hidden = true; });
+  }
+  const goPractice = backdrop.querySelector('#ph-go-practice');
+  const goExercises = backdrop.querySelector('#ph-go-exercises');
+  const chk = backdrop.querySelector('#ph-dont-show');
+  chk.checked = false;
+  goPractice.href = practiceUrl;
+  goExercises.href = exerciseUrl;
+  const savePref = () => { if (chk.checked) localStorage.setItem(SKIP_PRACTICE_HINT_KEY, '1'); };
+  goPractice.onclick = savePref;
+  goExercises.onclick = savePref;
+  backdrop.hidden = false;
+}
+
+function shouldShowPracticeHint(solvedCount) {
+  return !isAdminSession()
+    && solvedCount < PRACTICE_RECOMMEND_MIN
+    && localStorage.getItem(SKIP_PRACTICE_HINT_KEY) !== '1';
 }
 
 let phaseLocks = getCachedPhaseLocks();
@@ -233,6 +256,11 @@ function initHubPage() {
     onProfileSync: () => renderHubState(),
   });
 
+  initHubRanking({
+    mountEl: document.getElementById('hub-ranking-mount'),
+    onOpenModal: (tab) => openAuthModal(tab),
+  });
+
   // Alterna a visibilidade das 3 fases didáticas ao clicar no Portal 1
   const toggleBtn = document.getElementById('btn-toggle-lab');
   const phasesSec = document.getElementById('topolab-phases-section');
@@ -259,13 +287,23 @@ function initHubPage() {
   const f1PracticeBtn = document.getElementById('btn-f1-practice');
   if (f1PracticeBtn) {
     f1PracticeBtn.addEventListener('click', (e) => {
-      if (!isPracticeUnlocked()) e.preventDefault();
+      if (shouldShowPracticeHint(getPhase1SolvedCount())) {
+        e.preventDefault();
+        showPracticeHintModal({ practiceUrl: 'fase1-pratica.html', exerciseUrl: 'fase1-exercicios.html' });
+      }
     });
   }
   const f2PracticeBtn = document.getElementById('btn-f2-practice');
   if (f2PracticeBtn) {
     f2PracticeBtn.addEventListener('click', (e) => {
-      if (!isAltimetryPracticeUnlocked() || (Boolean(phaseLocks.altimetria) && !isAdminSession())) e.preventDefault();
+      if (Boolean(phaseLocks.altimetria) && !isAdminSession()) {
+        e.preventDefault();
+        return;
+      }
+      if (shouldShowPracticeHint(getPhase2AltSolvedCount())) {
+        e.preventDefault();
+        showPracticeHintModal({ practiceUrl: 'altimetria-pratica.html', exerciseUrl: 'altimetria-exercicios.html' });
+      }
     });
   }
 

@@ -104,17 +104,15 @@ function initApp() {
     const clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
     const unlocked = isAdm || stats.solved >= PRACTICE_UNLOCK_TARGET;
 
-    ui.statPractice.classList.toggle('is-locked', !unlocked);
-    ui.statPractice.setAttribute('aria-disabled', String(!unlocked));
-    if (unlocked) {
-      ui.statPractice.href = 'altimetria-pratica.html';
-      ui.statPractice.textContent = isAdm ? '🛡️ Prática 3D (ADM) →' : '🧭 Começar Prática →';
-      ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 02 (Altimetria & Mira Falante)';
-    } else {
-      ui.statPractice.removeAttribute('href');
-      ui.statPractice.textContent = `🔒 Prática: ${clamped}/${PRACTICE_UNLOCK_TARGET}`;
-      ui.statPractice.title = `Conclua ${PRACTICE_UNLOCK_TARGET - clamped} exercício(s) para liberar a Prática de Campo 3D`;
-    }
+    ui.statPractice.classList.remove('is-locked');
+    ui.statPractice.removeAttribute('aria-disabled');
+    ui.statPractice.href = 'altimetria-pratica.html';
+    ui.statPractice.textContent = isAdm
+      ? '🛡️ Prática 3D (ADM) →'
+      : clamped >= PRACTICE_UNLOCK_TARGET
+        ? '🧭 Prática 3D ✓'
+        : `🧭 Prática 3D (${clamped}/${PRACTICE_UNLOCK_TARGET})`;
+    ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 02 (liberada)';
 
     ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
     ui.statScore.textContent = `⭐ ${stats.score} pts`;

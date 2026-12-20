@@ -82,17 +82,15 @@ function renderStats(popStreak = false) {
   const solved = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved || 0);
   const unlocked = isAdm || (stats.solved || 0) >= PRACTICE_UNLOCK_TARGET;
   if (ui.statPractice) {
-    ui.statPractice.classList.toggle('is-locked', !unlocked);
-    ui.statPractice.setAttribute('aria-disabled', String(!unlocked));
-    if (unlocked) {
-      ui.statPractice.href = 'fase1-pratica.html';
-      ui.statPractice.textContent = isAdm ? '🛡️ Prática 3D (ADM) →' : '🧭 Começar Prática →';
-      ui.statPractice.title = 'Desbloqueado! Ir para a Prática de Campo ao vivo';
-    } else {
-      ui.statPractice.removeAttribute('href');
-      ui.statPractice.textContent = `🔒 Prática: ${solved}/${PRACTICE_UNLOCK_TARGET}`;
-      ui.statPractice.title = `Conclua ${PRACTICE_UNLOCK_TARGET - solved} exercício(s) para desbloquear a Prática de Campo 3D`;
-    }
+    ui.statPractice.classList.remove('is-locked');
+    ui.statPractice.removeAttribute('aria-disabled');
+    ui.statPractice.href = 'fase1-pratica.html';
+    ui.statPractice.textContent = isAdm
+      ? '🛡️ Prática 3D (ADM) →'
+      : solved >= PRACTICE_UNLOCK_TARGET
+        ? '🧭 Prática 3D ✓'
+        : `🧭 Prática 3D (${solved}/${PRACTICE_UNLOCK_TARGET})`;
+    ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 01 (liberada)';
   }
   ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
   ui.statBest.textContent = `🏆 Recorde: ${stats.bestStreak}`;

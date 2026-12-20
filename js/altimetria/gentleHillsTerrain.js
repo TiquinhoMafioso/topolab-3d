@@ -12,15 +12,15 @@ import { populateHillsDetails } from './hillsProps.js';
 
 /**
  * GentleHillsTerrain — Mapa "Colinas" (`id: 'hills'`) no estilo Bad North de baixa altitude:
- * Ilha costeira assimétrica com enseadas, espuma branca dupla, 3 terraços baixos
- * (Orla 0,58 m -> Central 1,32 m -> Superiores 2,08 m / 2,48 m) ligados por rampas largas
- * 100% caminháveis sem pulo, calibrado para Nível Óptico e Mira Falante de 4 m (Δh máx 1,90 m).
+ * Ilha costeira assimétrica com enseadas, espuma branca dupla e 3 terraços limpos com borda de
+ * pedra (Orla 0,58 m -> Central 1,32 m -> Norte 2,08 m / Leste 2,14 m; degraus de 0,74–0,82 m
+ * transponíveis com 1 pulo [Espaço]), calibrado para Nível Óptico e Mira Falante de 4 m.
  */
 
 const Y_BEACH = 0.58;
-const Y_MID = 1.32;
-const Y_NORTH = 2.08;
-const Y_EAST = 2.48;
+const Y_MID = 1.32;   // +0,74 m acima da Orla
+const Y_NORTH = 2.08; // +0,76 m acima do Central
+const Y_EAST = 2.14;  // +0,82 m acima do Central (Δh máx 1,56 m)
 
 // Contorno assimétrico com 3 enseadas orgânicas
 const COAST_POLY = [
@@ -29,45 +29,18 @@ const COAST_POLY = [
   [-38, 26], [-47, 17], [-43, 8], [-53, 2],
 ];
 
-// Terraços baixos com forte contraste rocha escura / topo claro
+// Terraços baixos conectados (degraus de 0,74 m a 0,82 m, sem rampas)
 const TERRACES = [
-  { id: 'mid',   topY: Y_MID,   cornerR: 2.6, pts: [[-38, -13], [-4, -14], [-3, 13], [-37, 14]] },
-  { id: 'north', topY: Y_NORTH, cornerR: 2.4, pts: [[-36, -24], [-10, -25], [-9, -14], [-35, -13]] },
-  { id: 'east',  topY: Y_EAST,  cornerR: 2.4, pts: [[-1, -11], [12, -10], [13, 8], [-1, 9]] },
-];
-
-// Rampas largas e suaves conectando todos os níveis sem precisar pular
-// axis: 'x' ou 'z', de (a0, y0) até (a1, y1), na faixa transversal [bMin, bMax]
-const RAMPS = [
-  { axis: 'x', a0: -44.5, a1: -37.2, bMin: -5.5, bMax: 2.5,  y0: Y_BEACH, y1: Y_MID },
-  { axis: 'z', a0: 20.5,  a1: 13.0,  bMin: -23.5, bMax: -14.5, y0: Y_BEACH, y1: Y_MID },
-  { axis: 'z', a0: -8.8,  a1: -14.2, bMin: -27.5, bMax: -19.5, y0: Y_MID,   y1: Y_NORTH },
-  { axis: 'x', a0: -6.8,  a1: -0.6,  bMin: -5.0, bMax: 2.8,  y0: Y_MID,   y1: Y_EAST },
+  { id: 'mid',   topY: Y_MID,   cornerR: 2.6, pts: [[-38, -13], [-3, -14], [-3, 13], [-37, 14]] },
+  { id: 'north', topY: Y_NORTH, cornerR: 2.4, pts: [[-36, -24], [-10, -25], [-9, -13.5], [-35, -13]] },
+  { id: 'east',  topY: Y_EAST,  cornerR: 2.4, pts: [[-4, -11], [12, -10], [13, 8], [-4, 9]] },
 ];
 
 const HILLS_BOUNDS = { minX: -51, maxX: 16, minZ: -27, maxZ: 27 };
 const COTTAGE_POS = { x: -31, z: 8.5 };
 
-function sampleRampHeight(x, z) {
-  for (const r of RAMPS) {
-    const a = r.axis === 'x' ? x : z;
-    const b = r.axis === 'x' ? z : x;
-    if (b < r.bMin || b > r.bMax) continue;
-    const minA = Math.min(r.a0, r.a1);
-    const maxA = Math.max(r.a0, r.a1);
-    if (a < minA || a > maxA) continue;
-    const t = Math.max(0, Math.min(1, (a - r.a0) / (r.a1 - r.a0)));
-    return r.y0 + (r.y1 - r.y0) * t;
-  }
-  return null;
-}
-
-/** Altura exata dos terraços, rampas e orla usada por malha, jogador, estagiário, tripé e estacas. */
+/** Altura exata dos terraços e orla usada por malha, jogador, estagiário, tripé e estacas. */
 export function getGentleHillsHeight(x, z) {
-  const ry = sampleRampHeight(x, z);
-  if (ry !== null) return ry;
-
-  // Verifica terraços do mais alto para o mais baixo
   for (let i = TERRACES.length - 1; i >= 0; i--) {
     if (pointInPoly(x, z, TERRACES[i].pts)) return TERRACES[i].topY;
   }
@@ -82,60 +55,6 @@ function makeContrastBiome(biome) {
   return { ...biome, cliffHex: cliff, strataHex: strata, trailHex: trail };
 }
 
-function buildSolidRampMesh(r, stoneMat, topMat, trimMat) {
-  const g = new THREE.Group();
-  const isX = r.axis === 'x';
-  const dir = r.a1 > r.a0 ? 1 : -1;
-  const len = Math.abs(r.a1 - r.a0);
-  const wid = r.bMax - r.bMin;
-  const midA = (r.a0 + r.a1) * 0.5;
-  const midB = (r.bMin + r.bMax) * 0.5;
-  const baseY = Math.min(r.y0, r.y1) - 0.55;
-
-  // Perfil lateral trapezoidal (sólido até o solo abaixo)
-  const h0 = r.y0 - baseY;
-  const h1 = r.y1 - baseY;
-  const shape = new THREE.Shape();
-  shape.moveTo(-len * 0.5, 0);
-  shape.lineTo(len * 0.5, 0);
-  shape.lineTo(len * 0.5, dir > 0 ? h1 : h0);
-  shape.lineTo(-len * 0.5, dir > 0 ? h0 : h1);
-  shape.closePath();
-
-  const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: wid, bevelEnabled: false });
-  bodyGeo.translate(0, 0, -wid * 0.5);
-  const body = new THREE.Mesh(bodyGeo, stoneMat);
-  body.castShadow = true;
-  body.receiveShadow = true;
-  if (isX) {
-    body.position.set(midA, baseY, midB);
-  } else {
-    body.rotation.y = -Math.PI / 2;
-    body.position.set(midB, baseY, midA);
-  }
-  g.add(body);
-
-  // Superfície caminhável inclinada + beiral fino
-  const dy = r.y1 - r.y0;
-  const slopeLen = Math.hypot(len, dy);
-  const slopeAng = Math.atan2(dy, len) * (dir > 0 ? 1 : -1);
-  const topGeo = new THREE.BoxGeometry(slopeLen + 0.12, 0.08, wid + 0.08);
-  const top = new THREE.Mesh(topGeo, topMat);
-  top.receiveShadow = true;
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(slopeLen + 0.16, 0.04, wid + 0.24), trimMat);
-  trim.receiveShadow = true;
-
-  const pivot = new THREE.Group();
-  pivot.position.set(isX ? midA : midB, (r.y0 + r.y1) * 0.5, isX ? midB : midA);
-  if (!isX) pivot.rotation.y = -Math.PI / 2;
-  top.rotation.z = slopeAng;
-  trim.rotation.z = slopeAng;
-  trim.position.y = -0.04;
-  pivot.add(top, trim);
-  g.add(pivot);
-  return g;
-}
-
 export function createGentleHillsScenario(biomeId = null) {
   const biome = getIslandBiome(biomeId);
   const spawn = { x: -24, z: 1.0 };
@@ -145,8 +64,7 @@ export function createGentleHillsScenario(biomeId = null) {
     const ny = getGroundHeight(nx, nz);
     if (ny < 0.45) return false;
     const cy = getGroundHeight(x, z);
-    // Permite subir/descer rampas suaves e degraus baixos sem travar
-    return Math.abs(ny - cy) <= 0.55;
+    return Math.abs(ny - cy) <= 0.65;
   };
 
   const isPointInValidStationZone = (x, z, y = null) => {
@@ -165,11 +83,11 @@ export function createGentleHillsScenario(biomeId = null) {
     biome,
     title: `Ilha Colinas · ${biome.name}`,
     shortTag: 'Terraços Baixos',
-    desc: 'Ilha costeira estilo Bad North com 3 terraços baixos e rampas suaves (Δh máx 1,90 m), calibrada para Nivelamento Geométrico com Nível Óptico.',
+    desc: 'Ilha costeira estilo Bad North com 3 terraços baixos escaláveis com Espaço (Δh máx 1,56 m), calibrada para Nivelamento Geométrico com Nível Óptico.',
     targetH: 8.0,
     buildingBaseY: Y_MID,
     hideTargetBuilding: true,
-    isSmoothTerrain: true,
+    isSmoothTerrain: false,
     cottagePos: COTTAGE_POS,
     spawn,
     obstacles: [],
@@ -210,21 +128,15 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   const { waveGroup, rings } = buildShorelineFoam(baseBlock.shape, cBiome.foamHex);
   worldGroup.add(waveGroup);
 
-  // 3. Terraços baixos (Central, Norte e Leste) com paredes escuras e beiral claro
+  // 3. Terraços baixos limpos com borda de pedra (Central, Norte e Leste — sem rampas)
   TERRACES.forEach((t) => {
     worldGroup.add(buildTerraceBlock(t.pts, 0.05, t.topY, cBiome, stoneTex, grassTex, t.cornerR).group);
   });
 
-  // 4. Rampas largas e sólidas ligando todos os níveis
-  const rampStoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.94, flatShading: true });
-  const rampTopMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.94, flatShading: true });
-  const rampTrimMat = new THREE.MeshStandardMaterial({ color: cBiome.trailHex, roughness: 0.95, flatShading: true });
-  RAMPS.forEach((r) => worldGroup.add(buildSolidRampMesh(r, rampStoneMat, rampTopMat, rampTrimMat)));
-
-  // 5. Ruínas costeiras, 2 casinhas brancas, vegetação nas quinas e ondulações na água
+  // 4. Ruínas costeiras, 2 casinhas brancas, vegetação nas quinas e ondulações na água
   const details = populateHillsDetails(worldGroup, scenario, cBiome, options.treeExcludePoints || []);
 
-  // 6. Máximo 3–4 árvores só nas bordas externas (mantendo visada do Nível Óptico 100% limpa)
+  // 5. Máximo 3–4 árvores só nas bordas externas (mantendo visada do Nível Óptico 100% limpa)
   const trees = populateMapTrees(worldGroup, {
     scenario,
     biome: scenario.biome,
@@ -235,7 +147,7 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   });
   scenario.obstacles = [...trees.colliders, ...details.colliders];
 
-  // 7. Barcos balançando nas enseadas
+  // 6. Barcos balançando nas enseadas
   const boats = [];
   [[-56, 10, 0.4], [-10, 33, -1.2], [22, -16, 2.3]].forEach(([bx, bz, rot], idx) => {
     const boat = createNordicBoat(cBiome);

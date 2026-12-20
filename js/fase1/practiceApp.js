@@ -54,7 +54,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
   const st = {
     active: false, targetH: 22, scenario: null, leveled: false, nearTripod: false,
     tapeMenuOpen: false, ocularAimInitialized: false, liveTape: null, liveOcular: { z: 88, hz: 90 },
-    measured: { D: null, hi: null, z1: null },
   };
   const scenTitleEl = $('pr-scenario-title');
   let lastBiomeId = null;
@@ -142,7 +141,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       renderPrompts();
     } else if (act === 'pickup') {
       st.tapeMenuOpen = false; st.leveled = false; st.ocularAimInitialized = false;
-      st.measured = { D: null, hi: null, z1: null };
       scene.pickupTripod(); showToast('Tripé recolhido. Caminhe até outro ponto e pressione [E] para montar.'); renderPrompts();
     } else if (act === 'sketch-3d') {
       if (scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
@@ -156,7 +154,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     const chosenBiome = biomeId || pickRandomBiomeId(); lastBiomeId = chosenBiome;
     st.scenario = createPracticeScenario(resolvedKind, chosenBiome);
     st.targetH = st.scenario.targetH; st.leveled = false; st.tapeMenuOpen = false; st.ocularAimInitialized = false;
-    st.measured = { D: null, hi: null, z1: null };
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true; ui.tapeBadge.hidden = true;
     leveling.stop(); leveling.setBiome(st.scenario.biome?.id); notebook.resetForNewBuilding(); scene.setupScenario(st.scenario);
     notebook.setContract({ title: st.scenario.title, shortTag: st.scenario.shortTag, desc: st.scenario.desc, scenarioId: st.scenario.id });
@@ -184,8 +181,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       if (warnEl) warnEl.hidden = !incl;
       ui.tapeBadgeLabel.textContent = info.mode === 'hi' ? 'Trena Vertical (solo → luneta)' : (incl ? '⚠️ Distância Inclinada (Dᵢ)' : 'Distância Horizontal (D)');
       ui.tapeBadgeVal.textContent = info.mode === 'hi' ? `hᵢ = ${info.value.toFixed(2)} m` : `${incl ? 'Dᵢ = ' : ''}${info.value.toFixed(2)} m`;
-      if (info.mode === 'hi') st.measured.hi = info.value;
-      else if (info.mode === 'D') st.measured.D = info.value;
     },
     onOcularChange: (hzDeg, zenithDeg, zoom) => {
       st.liveOcular = { z: zenithDeg, hz: hzDeg };
@@ -202,7 +197,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     worldGroup: scene.worldGroup, buildingGroup: scene.buildingGroup, theoGroup: scene.theo.group, playerGroup: scene.player.group,
     getContext: () => ({
       station: scene.station, hi: scene.hi, targetH: st.targetH, baseY: st.scenario?.buildingBaseY ?? 0,
-      measured: st.measured, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
+      measured: notebook ? notebook.getActiveMeasurements() : { D: null, hi: null, z1: null },
+      playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),
     onStateChange: () => renderPrompts(),
   });
@@ -250,6 +246,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     onOpenChange: (isOpen) => {
       if (isOpen) { scene.releasePointerLock(); scene.keys.clear(); scene.triggerPlayerAction('write', 0.85); }
     },
+    onNotesChanged: () => sketchMode?.refresh?.(),
     onToast: (msg) => showToast(msg),
   });
 
@@ -278,7 +275,6 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if (scene.mode === 'ocular') {
       const check = scene.isStationValid();
       if (!check.valid) { showToast(check.reason); return; }
-      st.measured.z1 = st.liveOcular.z;
       notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz);
     } else if (st.liveTape) {
       notebook.addTapeNote(st.liveTape);
@@ -296,10 +292,10 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     if ((coModal && !coModal.hidden) || isAuthModalOpen()) return;
 
     if (k === 'escape') {
+      if (notebook.isOpen()) { notebook.close(); return; }
       if (sketchMode?.isActive()) { sketchMode.exit(false); return; }
       if (pauseMenu?.isOpen()) { pauseMenu.close(false); return; }
       if (walkie?.isOpen()) { walkie.handleKey(e); return; }
-      if (notebook.isOpen()) { notebook.close(); return; }
       if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
       if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
       if (st.tapeMenuOpen) { st.tapeMenuOpen = false; renderPrompts(); return; }
@@ -309,13 +305,13 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     }
 
     if (pauseMenu?.isOpen() || isTypingInField()) return;
+    if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
     if (k === 'b' && scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
       e.preventDefault(); handleAction('sketch-3d'); return;
     }
     if (sketchMode?.isActive()) return;
 
     if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
-    if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
     if (k === 'f' && (scene.mode === 'ocular' || st.liveTape)) { e.preventDefault(); jotLive(); return; }
     if (scene.mode === 'level') return;
 

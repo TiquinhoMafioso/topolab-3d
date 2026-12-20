@@ -66,8 +66,8 @@ export function createSketchModeLabels({ container, onRequestExit }) {
     const texts = {
       D_horiz: hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
       hi:      hasHi ? `hᵢ = ${fmtNum(measured.hi, 2)} m` : 'hᵢ = ?',
-      Z1:      hasZ1 ? `Z₁ = ${fmtNum(measured.z1, 1)}°` : 'Z₁ = ?',
-      alpha:   hasZ1 ? `α = ${fmtNum(90 - measured.z1, 1)}°` : 'α = 90° − Z₁',
+      Z1:      hasZ1 ? `Z₁ = ${fmtNum(measured.z1, 2)}°` : 'Z₁ = ?',
+      alpha:   hasZ1 ? `α = ${fmtNum(90 - measured.z1, 2)}°` : 'α = 90° − Z₁',
       dh:      'Δh = ?',
       H:       'H = ?',
     };

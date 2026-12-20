@@ -136,9 +136,8 @@ export class PracticeNotebook {
   _addEntry(entry) {
     const id = this._nextId++;
     this.entries.push({ ...entry, id, crossed: false });
-    playWriteSound();
-    this._pulseButton();
-    this._renderEntries(id);
+    playWriteSound(); this._pulseButton(); this._renderEntries(id);
+    this.callbacks.onNotesChanged?.();
     if (this.callbacks.onToast) this.callbacks.onToast('✏️ Anotado no caderno');
   }
 
@@ -171,6 +170,10 @@ export class PracticeNotebook {
 
   _scrollNotesInternal() {
     if (this.scrollBody) this.scrollBody.scrollTop = this.scrollBody.scrollHeight;
+  }
+
+  getActiveMeasurements() {
+    return { D: this._getLatestActive('D'), hi: this._getLatestActive('hi'), z1: this._getLatestActive('ocular') };
   }
 
   _getLatestActive(kind) {
@@ -221,31 +224,21 @@ export class PracticeNotebook {
 
     this.els.notesList.addEventListener('click', (e) => {
       const li = e.target.closest('.nb-note-item[data-id]');
-      if (!li) return;
-      const item = this.entries.find((en) => String(en.id) === li.dataset.id);
+      const item = li && this.entries.find((en) => String(en.id) === li.dataset.id);
       if (!item) return;
       item.crossed = !item.crossed;
-      playCrossOutSound();
-      this._renderEntries();
+      playCrossOutSound(); this._renderEntries();
+      this.callbacks.onNotesChanged?.();
     });
 
     this.els.btnSubmit.addEventListener('click', () => this._evaluateReport());
     this.els.inTotal.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._evaluateReport(); });
     this.els.btnBackField.addEventListener('click', () => this.close());
 
-    const startNext = () => {
-      this.resetForNewBuilding();
-      this.close();
-      this.callbacks.onNewBuilding();
-    };
+    const startNext = () => { this.resetForNewBuilding(); this.close(); this.callbacks.onNewBuilding(); };
     this.els.btnNewBuilding.addEventListener('click', startNext);
     this.els.btnGuideNew.addEventListener('click', startNext);
-    if (this.els.btnBackOffice) {
-      this.els.btnBackOffice.addEventListener('click', () => {
-        this.close();
-        if (this.callbacks.onReturnToOffice) this.callbacks.onReturnToOffice();
-      });
-    }
+    if (this.els.btnBackOffice) this.els.btnBackOffice.addEventListener('click', () => { this.close(); this.callbacks.onReturnToOffice?.(); });
   }
 
   _renderReceipt(res, Hreal) {

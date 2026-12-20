@@ -72,7 +72,7 @@ function makeArc3D(origin, dirA, dirB, radius, color) {
   return { line: makeLine(pts, color, false), mid: origin.clone().add(midV) };
 }
 
-function buildTriangleRig({ station, hi, targetH, baseY, hasZ1 }) {
+function buildTriangleRig({ station, hi, targetH, baseY, measuredZ }) {
   const group = new THREE.Group();
   group.name = 'sketch-3d-triangle';
   const tx = 0, tz = Math.max(-3.2, Math.min(3.2, station.z));
@@ -80,21 +80,31 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasZ1 }) {
   const O = new THREE.Vector3(station.x, station.y + hi, station.z);
   const B_base = new THREE.Vector3(tx, baseY + 0.06, tz);
   const B_horiz = new THREE.Vector3(tx, O.y, tz);
-  const B_topo = new THREE.Vector3(tx, baseY + targetH, tz);
+  const B_roof = new THREE.Vector3(tx, baseY + targetH, tz);
 
   const horizVec = new THREE.Vector3().subVectors(B_horiz, O);
   const D = Math.max(0.5, horizVec.length()), dirH = horizVec.clone().normalize();
   const dirUp = new THREE.Vector3(0, 1, 0);
   const sideVec = new THREE.Vector3().crossVectors(dirUp, dirH).normalize();
-  const dirSight = new THREE.Vector3().subVectors(B_topo, O).normalize();
+
+  // Quando há leitura ativa Z₁ (não riscada), desenha a hipotenusa e Δh exatamente até o ponto interceptado na fachada
+  const hasZ1 = Number.isFinite(measuredZ);
+  let B_aim = B_roof;
+  if (hasZ1) {
+    const alphaRad = ((90 - measuredZ) * Math.PI) / 180;
+    const measuredDh = D * Math.tan(alphaRad);
+    const aimHitY = Math.max(baseY + 0.12, Math.min(baseY + targetH + 22, O.y + measuredDh));
+    B_aim = new THREE.Vector3(tx, aimHitY, tz);
+  }
+  const dirSight = new THREE.Vector3().subVectors(B_aim, O).normalize();
 
   group.add(makeLine([P_ground, B_base], 0xdc2626, true));
   group.add(makeLine([P_ground, O], 0xd97706, false), makeLine([B_base, B_horiz], 0xd97706, true));
-  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_topo], 0xef4444, !hasZ1), makeLine([B_horiz, B_topo], 0xdc2626, false));
+  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_aim], 0xef4444, !hasZ1), makeLine([B_horiz, B_aim], 0xdc2626, false));
 
-  // Linha de cota externa H bem separada para a direita da fachada
+  // Linha de cota externa H acompanha SEMPRE a altura total real do prédio (contraste visual com Δh medido)
   const cOff = sideVec.clone().multiplyScalar(2.2);
-  const H_bot = B_base.clone().add(cOff), H_top = B_topo.clone().add(cOff);
+  const H_bot = B_base.clone().add(cOff), H_top = B_roof.clone().add(cOff);
   const tick = sideVec.clone().multiplyScalar(0.4);
   group.add(
     makeLine([H_bot, H_top], 0x991b1b, false),
@@ -103,7 +113,7 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasZ1 }) {
   );
 
   const triMesh = new THREE.Mesh(
-    new THREE.BufferGeometry().setFromPoints([O, B_horiz, B_topo]),
+    new THREE.BufferGeometry().setFromPoints([O, B_horiz, B_aim]),
     new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
   );
   triMesh.renderOrder = 8;
@@ -118,19 +128,20 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasZ1 }) {
   if (arcAlpha.line) group.add(arcAlpha.line);
 
   const sq = Math.min(1.1, D * 0.05), sqA = B_horiz.clone().addScaledVector(dirH, -sq);
-  group.add(makeLine([sqA, sqA.clone().add(new THREE.Vector3(0, sq, 0)), B_horiz.clone().add(new THREE.Vector3(0, sq, 0))], 0xdc2626, false));
+  const sqSign = B_aim.y >= B_horiz.y ? 1 : -1;
+  group.add(makeLine([sqA, sqA.clone().add(new THREE.Vector3(0, sq * sqSign, 0)), B_horiz.clone().add(new THREE.Vector3(0, sq * sqSign, 0))], 0xdc2626, false));
 
-  // Rótulos limpos: apenas 1 D (na horizontal), Δh deslocado para a esquerda e H bem à direita
+  // Rótulos limpos: apenas 1 D (na horizontal), Δh no cateto medido e H na cota externa do prédio
   const anchors = {
     D_horiz: O.clone().lerp(B_horiz, 0.5).add(new THREE.Vector3(0, -0.55, 0)),
     hi:      P_ground.clone().lerp(O, 0.5).addScaledVector(sideVec, -1.0),
     Z1:      arcZ1.mid,
     alpha:   arcAlpha.mid,
-    dh:      B_horiz.clone().lerp(B_topo, 0.56).addScaledVector(dirH, -2.1),
+    dh:      B_horiz.clone().lerp(B_aim, 0.54).addScaledVector(dirH, -2.1),
     H:       H_bot.clone().lerp(H_top, 0.44).addScaledVector(sideVec, 1.35),
   };
 
-  const midTri = O.clone().lerp(B_topo, 0.5), span = Math.max(D, targetH);
+  const midTri = O.clone().lerp(B_roof, 0.5), span = Math.max(D, targetH);
   const idealPos = midTri.clone().addScaledVector(sideVec, Math.max(18, span * 1.18)).add(new THREE.Vector3(0, Math.max(4, targetH * 0.2), 0));
   return { group, anchors, idealPos, idealLook: midTri, revealDist: Math.max(4, D * 0.45) };
 }
@@ -194,7 +205,7 @@ export function createSketchMode3d({
 
     rig = buildTriangleRig({
       station: ctx.station, hi: ctx.hi, targetH: ctx.targetH,
-      baseY: ctx.baseY, hasZ1: Number.isFinite(ctx.measured?.z1),
+      baseY: ctx.baseY, measuredZ: ctx.measured?.z1 ?? null,
     });
     scene.add(rig.group);
 
@@ -216,6 +227,22 @@ export function createSketchMode3d({
     playPencilSwoosh(true);
     onStateChange?.(true);
     return true;
+  }
+
+  function refresh() {
+    if (state === 'off') return;
+    const ctx = getContext?.();
+    if (!ctx?.station) return;
+    if (rig?.group) {
+      rig.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      scene.remove(rig.group);
+    }
+    rig = buildTriangleRig({
+      station: ctx.station, hi: ctx.hi, targetH: ctx.targetH,
+      baseY: ctx.baseY, measuredZ: ctx.measured?.z1 ?? null,
+    });
+    scene.add(rig.group);
+    if (state === 'active') setTriangleOpacity(1);
   }
 
   function exit(immediate = false) {
@@ -263,6 +290,8 @@ export function createSketchMode3d({
 
   window.addEventListener('keydown', (e) => {
     if (state !== 'active') return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'e', 'q', ' ', 'shift'].includes(k) || e.code === 'Space') {
       flyKeys.add(e.code === 'Space' ? 'space' : k);
@@ -317,5 +346,5 @@ export function createSketchMode3d({
     return true;
   }
 
-  return { toggle: () => (state === 'off' ? enter() : exit(false)), enter, exit, isActive: () => state !== 'off', update };
+  return { toggle: () => (state === 'off' ? enter() : exit(false)), enter, exit, refresh, isActive: () => state !== 'off', update };
 }

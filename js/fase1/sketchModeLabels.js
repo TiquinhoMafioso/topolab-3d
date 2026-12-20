@@ -13,8 +13,9 @@ const TAG_DEFS = [
   { key: 'hi',      cls: 'is-amber' },
   { key: 'Z1',      cls: 'is-blue' },
   { key: 'alpha',   cls: 'is-green' },
-  { key: 'dh',      cls: 'is-red' },
-  { key: 'H',       cls: 'is-total' },
+  { key: 'dh',        cls: 'is-red' },
+  { key: 'H',         cls: 'is-total' },
+  { key: 'offTarget', cls: 'is-warn' },
 ];
 
 export function createSketchModeLabels({ container, onRequestExit }) {
@@ -52,7 +53,7 @@ export function createSketchModeLabels({ container, onRequestExit }) {
     if (!visible) Object.values(tags).forEach((el) => { el.hidden = true; });
   }
 
-  function update({ anchors, camera, width, height, measured = {}, opacity = 1 }) {
+  function update({ anchors, camera, width, height, measured = {}, aim = {}, opacity = 1 }) {
     if (!anchors || !camera || opacity <= 0.05) {
       layer.style.opacity = '0';
       return;
@@ -61,15 +62,17 @@ export function createSketchModeLabels({ container, onRequestExit }) {
 
     const hasD = Number.isFinite(measured.D);
     const hasHi = Number.isFinite(measured.hi);
-    const hasZ1 = Number.isFinite(measured.z1);
+    const hasZ1 = Boolean(aim.hasAimed) && Number.isFinite(aim.z);
+    const alphaVal = hasZ1 ? 90 - aim.z : 0;
 
     const texts = {
-      D_horiz: hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
-      hi:      hasHi ? `hᵢ = ${fmtNum(measured.hi, 2)} m` : 'hᵢ = ?',
-      Z1:      hasZ1 ? `Z₁ = ${fmtNum(measured.z1, 2)}°` : 'Z₁ = ?',
-      alpha:   hasZ1 ? `α = ${fmtNum(90 - measured.z1, 2)}°` : 'α = 90° − Z₁',
-      dh:      'Δh = ?',
-      H:       'H = ?',
+      D_horiz:   hasD ? `D = ${fmtNum(measured.D, 2)} m` : 'D = ?',
+      hi:        hasHi ? `hᵢ = ${fmtNum(measured.hi, 2)} m` : 'hᵢ = ?',
+      Z1:        hasZ1 ? `Z₁ = ${fmtNum(aim.z, 2)}°` : 'Z₁ = ?',
+      alpha:     hasZ1 ? `α = ${alphaVal < 0 ? '−' : ''}${fmtNum(Math.abs(alphaVal), 2)}°` : 'α = 90° − Z₁',
+      dh:        'Δh = ?',
+      H:         'H = ?',
+      offTarget: '⚠️ Luneta fora do prédio alvo',
     };
 
     for (const def of TAG_DEFS) {

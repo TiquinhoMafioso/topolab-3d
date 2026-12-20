@@ -198,6 +198,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
     getContext: () => ({
       station: scene.station, hi: scene.hi, targetH: st.targetH, baseY: st.scenario?.buildingBaseY ?? 0,
       measured: notebook ? notebook.getActiveMeasurements() : { D: null, hi: null, z1: null },
+      hasAimed: st.ocularAimInitialized, aimZ: scene.zenithDeg, aimHz: scene.hzDeg, targetBoxes: scene.staticBoxes,
       playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),
     onStateChange: () => renderPrompts(),

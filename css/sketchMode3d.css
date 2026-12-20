@@ -37,6 +37,12 @@
   border-width: 2px;
   font-size: 18px;
 }
+.sk3d-tag.is-warn {
+  color: #92400e;
+  background: rgba(254, 243, 199, 0.96);
+  border-color: #d97706;
+  font-size: 15px;
+}
 
 /* Faixa HUD minimalista durante o Modo Croqui 3D */
 .sk3d-hud-bar {

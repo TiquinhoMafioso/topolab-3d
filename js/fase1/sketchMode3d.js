@@ -25,25 +25,15 @@ function playPencilSwoosh(entering = true) {
     if (!AC) return;
     const ctx = new AC();
     if (ctx.state === 'suspended') ctx.resume();
-    const dur = entering ? 0.34 : 0.24;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const env = Math.sin((i / len) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * env * 0.22;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filt = ctx.createBiquadFilter();
-    filt.type = 'bandpass';
+    const dur = entering ? 0.34 : 0.24, len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI) * 0.22;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const filt = ctx.createBiquadFilter(); filt.type = 'bandpass'; filt.Q.value = 1.6;
     filt.frequency.setValueAtTime(entering ? 1600 : 2600, ctx.currentTime);
     filt.frequency.exponentialRampToValueAtTime(entering ? 2900 : 1200, ctx.currentTime + dur);
-    filt.Q.value = 1.6;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.14, ctx.currentTime);
-    src.connect(filt).connect(g).connect(ctx.destination);
-    src.start();
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.14, ctx.currentTime);
+    src.connect(filt).connect(g).connect(ctx.destination); src.start();
     setTimeout(() => { try { ctx.close(); } catch { /* noop */ } }, 600);
   } catch { /* silencioso */ }
 }
@@ -72,37 +62,90 @@ function makeArc3D(origin, dirA, dirB, radius, color) {
   return { line: makeLine(pts, color, false), mid: origin.clone().add(midV) };
 }
 
-function buildTriangleRig({ station, hi, targetH, baseY, measuredZ }) {
+function intersectRayBoxes2D(ox, oz, dx, dz, boxes, pad = 0) {
+  let bestT = Infinity;
+  for (const b of boxes || []) {
+    const minX = b.minX - pad, maxX = b.maxX + pad, minZ = b.minZ - pad, maxZ = b.maxZ + pad;
+    let tmin = -Infinity, tmax = Infinity;
+    if (Math.abs(dx) < 1e-6) { if (ox < minX || ox > maxX) continue; }
+    else { const a = (minX - ox) / dx, c = (maxX - ox) / dx; tmin = Math.max(tmin, Math.min(a, c)); tmax = Math.min(tmax, Math.max(a, c)); }
+    if (Math.abs(dz) < 1e-6) { if (oz < minZ || oz > maxZ) continue; }
+    else { const a = (minZ - oz) / dz, c = (maxZ - oz) / dz; tmin = Math.max(tmin, Math.min(a, c)); tmax = Math.min(tmax, Math.max(a, c)); }
+    if (tmax >= Math.max(0.2, tmin)) {
+      const hitT = tmin > 0.2 ? tmin : tmax;
+      if (hitT > 0.2 && hitT < bestT) bestT = hitT;
+    }
+  }
+  return Number.isFinite(bestT) ? bestT : null;
+}
+
+function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, targetBoxes }) {
   const group = new THREE.Group();
   group.name = 'sketch-3d-triangle';
-  const tx = 0, tz = Math.max(-3.2, Math.min(3.2, station.z));
+  const dirUp = new THREE.Vector3(0, 1, 0);
   const P_ground = new THREE.Vector3(station.x, station.y + 0.06, station.z);
   const O = new THREE.Vector3(station.x, station.y + hi, station.z);
-  const B_base = new THREE.Vector3(tx, baseY + 0.06, tz);
-  const B_horiz = new THREE.Vector3(tx, O.y, tz);
-  const B_roof = new THREE.Vector3(tx, baseY + targetH, tz);
+  const boxes = targetBoxes?.length ? targetBoxes : [{ minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 }];
+
+  const aimed = Boolean(hasAimed) && Number.isFinite(aimZ) && Number.isFinite(aimHz);
+  const azRad = aimed ? (aimHz * Math.PI) / 180 : 0;
+  const hx = Math.sin(azRad), hz = -Math.cos(azRad);
+  const hitT = aimed
+    ? (intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0) ?? intersectRayBoxes2D(station.x, station.z, hx, hz, boxes, 0.45))
+    : null;
+
+  // Caso 3: Já mirou, mas a luneta está apontada para fora do prédio alvo
+  if (aimed && hitT === null) {
+    const zRad = (aimZ * Math.PI) / 180;
+    const dirH = new THREE.Vector3(hx, 0, hz).normalize();
+    const dirSight = new THREE.Vector3(Math.sin(zRad) * hx, Math.cos(zRad), Math.sin(zRad) * hz).normalize();
+    const sideVec = new THREE.Vector3().crossVectors(dirUp, dirH).normalize();
+    const rayLen = 20;
+    const rayEnd = O.clone().addScaledVector(dirSight, rayLen);
+    rayEnd.y = Math.max(0.15, Math.min(O.y + 22, rayEnd.y));
+    const hEnd = O.clone().addScaledVector(dirH, rayLen);
+    const zenithTop = O.clone().add(new THREE.Vector3(0, 3.6, 0));
+    group.add(makeLine([P_ground, O], 0xd97706, false), makeLine([O, rayEnd], 0xd97706, true), makeLine([O, hEnd], 0xb45309, true), makeLine([O, zenithTop], 0x2563eb, true));
+    const arcZ1 = makeArc3D(O, dirUp, dirSight, 2.3, 0x2563eb), arcAlpha = makeArc3D(O, dirH, dirSight, 2.9, 0x059669);
+    if (arcZ1.line) group.add(arcZ1.line);
+    if (arcAlpha.line) group.add(arcAlpha.line);
+    const H_bot = new THREE.Vector3(0, baseY + 0.06, -4.4), H_top = new THREE.Vector3(0, baseY + targetH, -4.4);
+    group.add(makeLine([H_bot, H_top], 0x991b1b, false));
+    const anchors = {
+      hi: P_ground.clone().lerp(O, 0.5).addScaledVector(sideVec, -1.0),
+      Z1: arcZ1.mid, alpha: arcAlpha.mid,
+      offTarget: O.clone().lerp(rayEnd, 0.68).add(new THREE.Vector3(0, 0.85, 0)),
+      H: H_bot.clone().lerp(H_top, 0.48).add(new THREE.Vector3(0, 0, -1.2)),
+    };
+    const mid = O.clone().lerp(rayEnd, 0.45);
+    const idealPos = mid.clone().addScaledVector(sideVec, 18).add(new THREE.Vector3(0, 6.5, 0));
+    return { group, anchors, idealPos, idealLook: mid, revealDist: 5 };
+  }
+
+  // Caso 1 (esquema guia) ou Caso 2 (visada real acertando a fachada do prédio alvo)
+  const hitX = aimed ? station.x + hx * hitT : 0;
+  const hitZ = aimed ? station.z + hz * hitT : Math.max(-3.2, Math.min(3.2, station.z));
+  const B_base = new THREE.Vector3(hitX, baseY + 0.06, hitZ);
+  const B_horiz = new THREE.Vector3(hitX, O.y, hitZ);
+  const B_roof = new THREE.Vector3(hitX, baseY + targetH, hitZ);
 
   const horizVec = new THREE.Vector3().subVectors(B_horiz, O);
   const D = Math.max(0.5, horizVec.length()), dirH = horizVec.clone().normalize();
-  const dirUp = new THREE.Vector3(0, 1, 0);
   const sideVec = new THREE.Vector3().crossVectors(dirUp, dirH).normalize();
 
-  // Quando há leitura ativa Z₁ (não riscada), desenha a hipotenusa e Δh exatamente até o ponto interceptado na fachada
-  const hasZ1 = Number.isFinite(measuredZ);
   let B_aim = B_roof;
-  if (hasZ1) {
-    const alphaRad = ((90 - measuredZ) * Math.PI) / 180;
-    const measuredDh = D * Math.tan(alphaRad);
-    const aimHitY = Math.max(baseY + 0.12, Math.min(baseY + targetH + 22, O.y + measuredDh));
-    B_aim = new THREE.Vector3(tx, aimHitY, tz);
+  if (aimed) {
+    const alphaRad = ((90 - aimZ) * Math.PI) / 180;
+    const aimHitY = Math.max(baseY + 0.08, Math.min(baseY + targetH + 22, O.y + D * Math.tan(alphaRad)));
+    B_aim = new THREE.Vector3(hitX, aimHitY, hitZ);
   }
   const dirSight = new THREE.Vector3().subVectors(B_aim, O).normalize();
 
   group.add(makeLine([P_ground, B_base], 0xdc2626, true));
   group.add(makeLine([P_ground, O], 0xd97706, false), makeLine([B_base, B_horiz], 0xd97706, true));
-  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_aim], 0xef4444, !hasZ1), makeLine([B_horiz, B_aim], 0xdc2626, false));
+  group.add(makeLine([O, B_horiz], 0xdc2626, false), makeLine([O, B_aim], 0xef4444, !aimed), makeLine([B_horiz, B_aim], 0xdc2626, false));
 
-  // Linha de cota externa H acompanha SEMPRE a altura total real do prédio (contraste visual com Δh medido)
+  // Linha de cota externa H acompanha SEMPRE a altura total real do prédio (contraste visual com a visada)
   const cOff = sideVec.clone().multiplyScalar(2.2);
   const H_bot = B_base.clone().add(cOff), H_top = B_roof.clone().add(cOff);
   const tick = sideVec.clone().multiplyScalar(0.4);
@@ -131,14 +174,12 @@ function buildTriangleRig({ station, hi, targetH, baseY, measuredZ }) {
   const sqSign = B_aim.y >= B_horiz.y ? 1 : -1;
   group.add(makeLine([sqA, sqA.clone().add(new THREE.Vector3(0, sq * sqSign, 0)), B_horiz.clone().add(new THREE.Vector3(0, sq * sqSign, 0))], 0xdc2626, false));
 
-  // Rótulos limpos: apenas 1 D (na horizontal), Δh no cateto medido e H na cota externa do prédio
   const anchors = {
     D_horiz: O.clone().lerp(B_horiz, 0.5).add(new THREE.Vector3(0, -0.55, 0)),
-    hi:      P_ground.clone().lerp(O, 0.5).addScaledVector(sideVec, -1.0),
-    Z1:      arcZ1.mid,
-    alpha:   arcAlpha.mid,
-    dh:      B_horiz.clone().lerp(B_aim, 0.54).addScaledVector(dirH, -2.1),
-    H:       H_bot.clone().lerp(H_top, 0.44).addScaledVector(sideVec, 1.35),
+    hi: P_ground.clone().lerp(O, 0.5).addScaledVector(sideVec, -1.0),
+    Z1: arcZ1.mid, alpha: arcAlpha.mid,
+    dh: B_horiz.clone().lerp(B_aim, 0.54).addScaledVector(dirH, -2.1),
+    H: H_bot.clone().lerp(H_top, 0.44).addScaledVector(sideVec, 1.35),
   };
 
   const midTri = O.clone().lerp(B_roof, 0.5), span = Math.max(D, targetH);
@@ -160,9 +201,7 @@ export function createSketchMode3d({
 
   function setTriangleOpacity(op) {
     if (!rig?.group) return;
-    rig.group.traverse((o) => {
-      if (o.material) o.material.opacity = o.isMesh ? 0.14 * op : op;
-    });
+    rig.group.traverse((o) => { if (o.material) o.material.opacity = o.isMesh ? 0.14 * op : op; });
   }
 
   function applyAtmosphereAndWave(eased) {
@@ -204,8 +243,8 @@ export function createSketchMode3d({
     origFog = scene.fog?.color ? scene.fog.color.clone() : origBg.clone();
 
     rig = buildTriangleRig({
-      station: ctx.station, hi: ctx.hi, targetH: ctx.targetH,
-      baseY: ctx.baseY, measuredZ: ctx.measured?.z1 ?? null,
+      station: ctx.station, hi: ctx.hi, targetH: ctx.targetH, baseY: ctx.baseY,
+      hasAimed: ctx.hasAimed, aimZ: ctx.aimZ, aimHz: ctx.aimHz, targetBoxes: ctx.targetBoxes,
     });
     scene.add(rig.group);
 
@@ -238,8 +277,8 @@ export function createSketchMode3d({
       scene.remove(rig.group);
     }
     rig = buildTriangleRig({
-      station: ctx.station, hi: ctx.hi, targetH: ctx.targetH,
-      baseY: ctx.baseY, measuredZ: ctx.measured?.z1 ?? null,
+      station: ctx.station, hi: ctx.hi, targetH: ctx.targetH, baseY: ctx.baseY,
+      hasAimed: ctx.hasAimed, aimZ: ctx.aimZ, aimHz: ctx.aimHz, targetBoxes: ctx.targetBoxes,
     });
     scene.add(rig.group);
     if (state === 'active') setTriangleOpacity(1);
@@ -341,7 +380,8 @@ export function createSketchMode3d({
 
     labels.update({
       anchors: rig?.anchors, camera, width: dom.clientWidth || window.innerWidth,
-      height: dom.clientHeight || window.innerHeight, measured: ctx?.measured || {}, opacity: labelOp,
+      height: dom.clientHeight || window.innerHeight, measured: ctx?.measured || {},
+      aim: { hasAimed: ctx?.hasAimed, z: ctx?.aimZ }, opacity: labelOp,
     });
     return true;
   }

@@ -126,7 +126,7 @@ function initAltimetryApp() {
       ui.promptsBar.innerHTML = '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
       return;
     }
-    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Q: Estagiário Mira | N: Nivelar | M: Mira | C: Caderneta | ESC: Menu';
+    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Q: Estagiário Mira | N: Nivelar | C: Caderneta | ESC: Menu';
     ui.equipBar.hidden = Boolean(scene.station) && !st.nearTripod;
     ui.internBar.hidden = false;
 
@@ -139,7 +139,6 @@ function initAltimetryApp() {
         : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Aparelho</button>');
       parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
     }
-    parts.push('<button type="button" class="pr-chip-btn is-mira" data-act="mira"><kbd>M</kbd> Posicionar Mira aqui</button>');
     ui.promptsBar.innerHTML = parts.join('');
   }
 
@@ -166,6 +165,9 @@ function initAltimetryApp() {
       ui.ocularOverlay.hidden = false;
       renderEquipmentUI();
       renderPrompts();
+      if (!scene.isMiraHeldByIntern()) {
+        showToast('Chame o estagiário com [Q] para segurar a mira no ponto desejado.');
+      }
     } else if (act === 'exit-ocular') {
       ui.ocularOverlay.hidden = true;
       scene.setMode('walk');
@@ -176,12 +178,6 @@ function initAltimetryApp() {
       scene.pickupTripod();
       showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.');
       renderPrompts();
-    } else if (act === 'mira') {
-      const res = scene.placeMiraAtPlayer();
-      if (!res.ok) { showToast(res.reason); return; }
-      showToast(res.snappedTo
-        ? `Mira Falante posicionada na ${res.snappedTo}!`
-        : 'Mira Falante posicionada neste ponto (ponto de mudança / estação).');
     }
   }
 
@@ -305,7 +301,7 @@ function initAltimetryApp() {
   ui.btnConfirmLevel.addEventListener('click', () => {
     st.leveled = true; leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk');
     renderPrompts();
-    showToast('Aparelho nivelado! Pressione [E] para olhar pela ocular ou [M] para mover a Mira Falante.');
+    showToast('Aparelho nivelado! Pressione [E] para olhar pela ocular ou [Q] para chamar o estagiário com a mira.');
   });
   ui.btnCancelLevel.addEventListener('click', () => {
     leveling.stop(); ui.levelOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
@@ -358,7 +354,6 @@ function initAltimetryApp() {
     }
     if (k === 'q') scene.commandInternHoldMira();
     else if (k === 'n') scene.commandInternLevel(st.leveled);
-    else if (k === 'm') handleAction('mira');
     else if (k === 'e') {
       if (!scene.station) handleAction('install');
       else if (st.nearTripod) handleAction(st.leveled ? 'ocular' : 'level');

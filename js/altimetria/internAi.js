@@ -68,7 +68,7 @@ export class InternAI {
     Object.assign(this, {
       x: -34, y: 1, z: 2, yaw: 0, state: 'free', freeSub: 'follow', freeTimer: 5,
       target: null, miraAnchor: null, levelTimer: 0, prank: null, lastPrank: null,
-      prankTimer: 9, prankClock: 0, beeBuzzCd: 0, startleT: 0,
+      prankTimer: rand(16, 24), prankClock: 0, beeBuzzCd: 0, startleT: 0, wasInOcular: false,
       hopT: 0, hopFromY: 1, hopToY: 1, stuckTimer: 0, lastProgressPos: { x: 0, z: 0 },
       bubbleText: '', bubbleTimer: 0, _projVec: new THREE.Vector3(),
     });
@@ -85,8 +85,8 @@ export class InternAI {
     }
     Object.assign(this, {
       x: px, y: py, z: pz, yaw: 0, state: 'free', freeSub: 'follow', freeTimer: rand(4, 7),
-      target: null, miraAnchor: null, prank: null, prankTimer: rand(8, 12), startleT: 0, hopT: 0,
-      stuckTimer: 0, lastProgressPos: { x: px, z: pz }, bubbleText: '', bubbleTimer: 0,
+      target: null, miraAnchor: null, prank: null, prankTimer: rand(16, 24), startleT: 0, hopT: 0,
+      wasInOcular: false, stuckTimer: 0, lastProgressPos: { x: px, z: pz }, bubbleText: '', bubbleTimer: 0,
     });
     this.char.group.position.set(px, py, pz);
     this.cb.onPrankChange?.(null);
@@ -102,10 +102,11 @@ export class InternAI {
   }
 
   /** Comando [N]: Estagiário apressa o passo até o tripé e nivela o equipamento (~2,5 s). */
-  commandLevelTripod(station, isAlreadyLeveled) {
+  commandLevelTripod(station, isAlreadyLeveled, mira = null) {
     if (!station) { this.say('Monta o tripé primeiro [E] que eu nivelo!', 3.2); return false; }
     if (isAlreadyLeveled) { this.say('Opa, a bolha já tá cravada no centro!', 3.0); return false; }
     this.prank = null; this.cb.onPrankChange?.(null); this.miraAnchor = null;
+    if (mira) { mira.setVisible(false); mira.setTilt(0, 0); }
     this.target = { x: station.x, z: station.z };
     this.state = 'goto_level'; this.stuckTimer = 0;
     this.say(pick(['Deixa comigo!', 'Indo nivelar agora!', 'Tô correndo pro tripé!']), 2.8);
@@ -128,7 +129,7 @@ export class InternAI {
       : 'Você gritou: "Ô estagiário, olha o prumo dessa mira!"';
     this.cb.onToast?.(shoutMsg);
 
-    this.prank = null; this.prankTimer = rand(12.5, 16.5); this.startleT = 1.0;
+    this.prank = null; this.prankTimer = rand(28, 38); this.startleT = 1.0;
     this.cb.onPrankChange?.(null);
     if (this.miraAnchor && mira) {
       this._snapBehindMira(this.miraAnchor, station);
@@ -204,7 +205,14 @@ export class InternAI {
     const { mode, station, mira } = ctx;
     if (!this.miraAnchor) { this.state = 'free'; return 'idle'; }
 
-    if (mode === 'ocular') {
+    const inOcular = mode === 'ocular';
+    if (inOcular && !this.wasInOcular && !this.prank) {
+      // Carência inicial ao abrir a ocular (16–24 s), preservando cooldown maior após [G] Gritar
+      this.prankTimer = Math.max(this.prankTimer, rand(16, 24));
+    }
+    this.wasInOcular = inOcular;
+
+    if (inOcular) {
       if (!this.prank) {
         this.prankTimer -= dt;
         if (this.prankTimer <= 0) {
@@ -230,7 +238,7 @@ export class InternAI {
         }
       }
     } else if (this.prank) {
-      this.prank = null; this.prankTimer = rand(7.5, 12.0); this.cb.onPrankChange?.(null);
+      this.prank = null; this.prankTimer = rand(25, 40); this.cb.onPrankChange?.(null);
       this._snapBehindMira(this.miraAnchor, station);
       mira.setTilt(0, 0);
       mira.placeAt(this.miraAnchor.x, this.miraAnchor.y, this.miraAnchor.z, station || { x: this.x, z: this.z });
@@ -248,17 +256,23 @@ export class InternAI {
     }
 
     let animMode = 'idle';
+    // Mira Falante só fica erguida e visível exclusivamente nas mãos do estagiário
+    if (ctx.mira && this.state !== 'holding_mira') {
+      ctx.mira.setVisible(false);
+    }
     if (this.state === 'goto_mira' && this.miraAnchor) {
       animMode = 'hurry';
       if (this._moveToward(this.miraAnchor.x, this.miraAnchor.z, HURRY_SPEED, dt, ctx.scenario, ctx.obstacles, 0.9, true)) {
-        this.state = 'holding_mira'; this.prankTimer = rand(7.5, 12.5);
+        this.state = 'holding_mira'; this.prankTimer = rand(16, 24); this.wasInOcular = false;
         this._snapBehindMira(this.miraAnchor, ctx.station);
+        ctx.mira.setVisible(true);
         ctx.mira.setTilt(0, 0);
         ctx.mira.placeAt(this.miraAnchor.x, this.miraAnchor.y, this.miraAnchor.z, ctx.station || { x: this.x, z: this.z });
         this.say(this.miraAnchor.snappedLabel ? `Mira firme na ${this.miraAnchor.snappedLabel}!` : 'Mira aprumada aqui!', 2.8);
         animMode = 'hold_mira';
       }
     } else if (this.state === 'holding_mira') {
+      ctx.mira?.setVisible(true);
       animMode = this._updateHoldingMira(dt, ctx);
     } else if (this.state === 'goto_level' && this.target) {
       animMode = 'hurry';

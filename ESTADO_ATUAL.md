@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `8691348` — Backup antes de refinar visual e fisica da tela de carregamento 3D)
+> Última atualização: 20/12/2026 (Último commit Git: `ee303d6` — Backup antes de unificar Mira no Estagiário e reduzir frequência das travessuras)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,7 +8,7 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (256 linhas — Menu Principal: Ranking da Turma ao vivo + 4 Fases + Prática 3D 100% liberada com aviso suave + controle ADM)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
-├── altimetria-pratica.html       (244 linhas — Fase 02: Prática 3D de Altimetria, Mira Falante, Estagiário 3D e tela de carregamento R.E.P.O.)
+├── altimetria-pratica.html       (245 linhas — Fase 02: Prática 3D de Altimetria, Mira exclusiva do Estagiário [Q]/[N]/[G] e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (247 linhas — Fase 01: Prática 3D em terreno plano + tela de carregamento R.E.P.O. + Biomas + Menu ESC + Walkie-Talkie)
@@ -107,13 +107,13 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (316 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (389 linhas)
+    │   ├── altimetryApp.js              (384 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
     │   ├── altimetryExercisesApp.js     (324 linhas)
     │   ├── altimetryMission.js          (239 linhas)
     │   ├── altimetryNotebook.js         (262 linhas)
-    │   ├── altimetryScene.js            (397 linhas)
-    │   ├── internAi.js                  (306 linhas)
+    │   ├── altimetryScene.js            (388 linhas)
+    │   ├── internAi.js                  (320 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
     │   └── miraRod3d.js                 (273 linhas)
     ├── fase2/

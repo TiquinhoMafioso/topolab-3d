@@ -131,10 +131,8 @@ export class AltimetryScene {
     if (mission.stakes) this.stakes.show(mission.stakes.a, mission.stakes.b, mission.cotaA);
     else this.stakes.hide();
 
-    const m0 = mission.initialMira;
-    this.mira.setVisible(true);
+    this.mira.setVisible(false);
     this.mira.setTilt(0, 0);
-    this.mira.placeAt(m0.x, m0.y, m0.z, scenario.spawn);
 
     const sx = scenario.spawn.x, sz = scenario.spawn.z, sy = scenario.getGroundY(sx, sz);
     this.player.reset(sx, sz, sy); this.player.setVisible(true);
@@ -233,23 +231,14 @@ export class AltimetryScene {
     return { pos: { x: tx, y: ty, z: tz }, snappedTo };
   }
 
-  /** Posiciona/move a Mira Falante na frente do jogador (snap nas Estacas A/B ou fachada). */
-  placeMiraAtPlayer() {
-    if (!this.player.isGrounded) return { ok: false, reason: 'Aterrisse no solo para fincar a Mira Falante.' };
-    const { pos, snappedTo } = this._resolveMiraTarget();
-    this.intern.releaseFromMira();
-    this.mira.setTilt(0, 0);
-    this.mira.placeAt(pos.x, pos.y, pos.z, this.station || { x: this.player.x, z: this.player.z });
-    this.player.triggerAction('install', 0.55);
-    return { ok: true, snappedTo, pos };
-  }
+  isMiraHeldByIntern() { return this.intern.state === 'holding_mira'; }
 
   commandInternHoldMira() {
     const { pos, snappedTo } = this._resolveMiraTarget();
     this.intern.commandHoldMira(pos, snappedTo);
     return snappedTo;
   }
-  commandInternLevel(isAlreadyLeveled) { return this.intern.commandLevelTripod(this.station, isAlreadyLeveled); }
+  commandInternLevel(isAlreadyLeveled) { return this.intern.commandLevelTripod(this.station, isAlreadyLeveled, this.mira); }
   shoutAtIntern() { return this.intern.shoutAtIntern(this.mira, this.station); }
 
   isNearTripod() {
@@ -267,7 +256,9 @@ export class AltimetryScene {
 
   initOcularAim() {
     if (!this.station) return;
-    const mp = this.mira.getPosition();
+    const mp = this.isMiraHeldByIntern()
+      ? this.mira.getPosition()
+      : (this.mission?.initialMira || { x: 0, y: this.scenario.buildingBaseY, z: 0 });
     const dx = mp.x - this.station.x, dz = mp.z - this.station.z;
     const exactHz = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
     this.hzDeg = (exactHz + (Math.random() - 0.5) * 6 + 360) % 360;

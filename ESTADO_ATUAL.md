@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `7b9c6d7` — Backup antes de adicionar tela de carregamento estilo REPO no modo 3D)
+> Última atualização: 20/12/2026 (Último commit Git: `8691348` — Backup antes de refinar visual e fisica da tela de carregamento 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -31,7 +31,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (376 linhas — Top Bar, botão Tela Cheia, tela cheia, HUD, Menu de Pausa ESC, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── fieldLoadingScreen.css    (157 linhas — tela de carregamento estilo R.E.P.O. com estrada, suspensão, giroflex, batida e fade-out)
+│   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
@@ -104,7 +104,7 @@ Terreno interativo/
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (392 linhas)
     ├── field3d/
-    │   ├── fieldLoadingScreen.js (292 linhas)
+    │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (316 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (389 linhas)

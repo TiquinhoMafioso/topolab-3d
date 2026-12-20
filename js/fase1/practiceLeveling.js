@@ -112,6 +112,8 @@ export class PracticeLeveling {
   start() {
     this.active = true;
     this.tribrach.resize();
+    requestAnimationFrame(() => this.tribrach.resize());
+    this.tribrach.renderer.domElement.dataset.cursor = 'orbit';
     this.lastTime = performance.now();
     if (!this._raf) this._loop();
   }
@@ -119,6 +121,7 @@ export class PracticeLeveling {
   stop() {
     this.active = false;
     this.activeDrag = null;
+    delete this.tribrach.renderer.domElement.dataset.cursor;
     if (this._raf) {
       cancelAnimationFrame(this._raf);
       this._raf = null;
@@ -275,14 +278,14 @@ export class PracticeLeveling {
         }
         this.activeDrag = { type: 'leg', idx: hit.idx, y: e.clientY, pointerId: e.pointerId };
         dom.setPointerCapture(e.pointerId);
-        dom.style.cursor = 'ns-resize';
+        dom.dataset.cursor = 'leg';
         return;
       }
 
       if (hit && hit.part === 'screw') {
         this.activeDrag = { type: 'screw', idx: hit.idx, x: e.clientX, pointerId: e.pointerId };
         dom.setPointerCapture(e.pointerId);
-        dom.style.cursor = 'ew-resize';
+        dom.dataset.cursor = 'screw';
         return;
       }
 
@@ -290,7 +293,11 @@ export class PracticeLeveling {
       this.tribrach.cancelCameraAnim();
       this.activeDrag = { type: 'orbit', x: e.clientX, y: e.clientY, pointerId: e.pointerId };
       dom.setPointerCapture(e.pointerId);
-      dom.style.cursor = 'grabbing';
+      dom.dataset.cursor = 'orbiting';
+    });
+
+    dom.addEventListener('pointerleave', () => {
+      if (!this.activeDrag) delete dom.dataset.cursor;
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -299,10 +306,10 @@ export class PracticeLeveling {
         if (e.target !== dom) return;
         const hit = this.tribrach.raycast(e.clientX, e.clientY);
         this.tribrach.setHighlight(hit);
-        if (!hit) dom.style.cursor = 'grab';
-        else if (hit.part === 'latch') dom.style.cursor = 'pointer';
-        else if (hit.part === 'leg') dom.style.cursor = this.legUnlocked[hit.idx] ? 'ns-resize' : 'not-allowed';
-        else if (hit.part === 'screw') dom.style.cursor = 'ew-resize';
+        if (!hit) dom.dataset.cursor = 'orbit';
+        else if (hit.part === 'latch') dom.dataset.cursor = 'latch';
+        else if (hit.part === 'leg') dom.dataset.cursor = this.legUnlocked[hit.idx] ? 'leg' : 'leg-locked';
+        else if (hit.part === 'screw') dom.dataset.cursor = 'screw';
         return;
       }
 
@@ -328,7 +335,7 @@ export class PracticeLeveling {
       const pid = this.activeDrag.pointerId;
       this.activeDrag = null;
       this.screwAtLimit.fill(false);
-      dom.style.cursor = 'grab';
+      dom.dataset.cursor = 'orbit';
       if (pid !== undefined && dom.hasPointerCapture(pid)) dom.releasePointerCapture(pid);
     };
     window.addEventListener('pointerup', endDrag);

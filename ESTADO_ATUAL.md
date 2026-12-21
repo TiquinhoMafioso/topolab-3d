@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `4ce186d` — Backup antes de corrigir desdobramento L->R, curvas orgânicas e estrada do mapa)
+> Última atualização: 21/12/2026 (Último commit Git: `90ebe1d` — Backup antes de usar imagem real do mapa na transição de campo)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -33,7 +33,7 @@ Terreno interativo/
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
-│   ├── fieldTransition.css       (193 linhas — desdobramento sequencial L→R em 4 gomos com dobradiça à esquerda, legenda integrada e *POF!*)
+│   ├── fieldTransition.css       (147 linhas — transição tela cheia 100vw×100vh entrando da direita com `mapa-fazenda-didatica.jpeg`, barro e *POF!*)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
 │   ├── hubNotebook.css           (354 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
@@ -56,7 +56,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
     ├── croqui3dViewer.js         (315 linhas)
-    ├── fieldTransition.js        (305 linhas)
+    ├── fieldTransition.js        (197 linhas)
     ├── hub.js                    (270 linhas)
     ├── hubMascot.js              (222 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -170,7 +170,7 @@ Terreno interativo/
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/croqui3dSketchProps.js`: Gerador procedural de texturas de papel com hachura a lápis (`terrain`, `wall`, `shade`, `tree` e sombras diagonais hachuradas), terreno contínuo cor de papel creme (`#EFE7D6`, sem grid), 4 árvores estilizadas de escala fora do plano de visada, teodolito e os 7 alvos arquitetônicos com contornos em grafite (`#3A3A3A`).
 - `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler, animação de perfil → perspectiva 3D e 3 presets de câmera).
-- `js/fieldTransition.js`: Transição em estilo **mapa topográfico dobrado em 4 gomos sanfonados** abrindo diretamente por cima do Hub/Caderno (`launchFieldTransition` via `index.html`, deixando a mesa verde e as beiradas reais do caderno visíveis sob backdrop `rgba(16,30,26,0.45)`, com fallback standalone em `fase1-pratica.html`/`altimetria-pratica.html`): desdobra em `560 ms` (`perspective`/`rotateY`), só depois a caminhonete amarela com baliza entra pela extrema esquerda pela estrada `#CBB99B` entre curvas de nível sépia, telhados terracota `#C46A4A` e árvores, sorteando 50/50 entre barro (`nene-debochado.png`) ou árvore (`nene-bravo.png` + `*POF!*` + folhas), com `Espaço / Clique para pular`.
+- `js/fieldTransition.js`: Transição em tela cheia (`100vw × 100vh`) usando a ilustração real `assets/transition/mapa-fazenda-didatica.jpeg` (`2688×1512`) entrando da extremidade direita (`650 ms`, `object-fit: cover`): após cobrir a tela, uma camada SVG transparente alinhada (`viewBox="0 0 1600 900"`, `preserveAspectRatio="xMidYMid slice"`) anima a caminhonete amarela com baliza listrada percorrendo o `<path>` invisível calibrado exatamente sobre a estrada da ilustração até sortear 50/50 entre atolar na poça de barro (`nene-debochado.png`) ou encostar na árvore da curva direita (`nene-bravo.png` + `*POF!*` + folhas), com `Espaço / Clique para pular`.
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).

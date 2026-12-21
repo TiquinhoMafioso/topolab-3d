@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { InternCharacter3D } from './internCharacter3d.js';
 import { InternWaterFX } from './internWaterFx.js';
+import { getLighthouseRockSurfaceY } from './distantLighthouse3d.js';
 
 /**
  * InternAI — IA autônoma, comandos diretos ([Q] Mira / [N] Nivelar), travessia a nado
@@ -16,8 +17,8 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 function getSurfaceY(scenario, x, z) {
-  const lh = scenario?.lighthouse;
-  if (lh && Math.hypot(x - lh.pos.x, z - lh.pos.z) <= 6.8) return lh.baseY;
+  const rockY = getLighthouseRockSurfaceY(scenario?.lighthouse, x, z);
+  if (rockY > 0.1) return rockY;
   return scenario.getGroundY(x, z);
 }
 

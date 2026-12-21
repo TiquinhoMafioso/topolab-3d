@@ -202,13 +202,24 @@ export class AltimetryNotebook {
         return { ok: false, code: 'sem_quadrado_sen', msg: 'Você usou sen(Z) simples — na taqueometria lembre de elevar ao quadrado: sen²(Z)!' };
       }
     }
-    // Somou em vez de subtrair (ou vice-versa) os 2 triângulos
+    // Diagnóstico dos 3 regimes de 2 triângulos (`below`, `mid`, `above`)
     const baseY = truth.mission.lighthouse?.baseY ?? 2.1;
+    const topY = baseY + targetH;
     const eyeY = truth.station ? truth.station.y + truth.hi : baseY + 1.0;
-    const hTop = Math.abs((baseY + targetH) - eyeY), hBot = Math.abs(baseY - eyeY);
-    const wrongTri = eyeY >= baseY ? Math.abs(hTop - hBot) : (hTop + hBot);
-    if (hBot > 0.45 && Math.abs(submittedH - wrongTri) <= 0.65) {
-      return { ok: false, code: 'triangulos_invertidos', msg: eyeY >= baseY ? 'Você subtraiu os 2 triângulos em vez de somar! Como o teodolito está entre a base e o topo do Farol (Z₁ < 90° e Z₂ > 90°), use H = h₁ + h₂.' : 'Você somou os 2 triângulos em vez de subtrair! Como o teodolito está abaixo da base do Farol (Z₁ < 90° e Z₂ < 90°), use H = h₁ − h₂.' };
+    const hTop = Math.abs(topY - eyeY), hBot = Math.abs(baseY - eyeY);
+    if (eyeY > topY) {
+      if (submittedH < 0 && Math.abs(Math.abs(submittedH) - targetH) <= 0.65) {
+        return { ok: false, code: 'subtracao_invertida', msg: 'Altura negativa! Acima do topo do Farol (Z₁ > 90° e Z₂ > 90°), subtraia o menor cateto do maior: H = d_base − d_topo.' };
+      }
+      if (hTop > 0.45 && Math.abs(submittedH - (hBot + hTop)) <= 0.65) {
+        return { ok: false, code: 'triangulos_invertidos', msg: 'Você somou os 2 triângulos em vez de subtrair! Com o teodolito acima do topo do Farol (Z₁ > 90° e Z₂ > 90°), use H = d_base − d_topo.' };
+      }
+    } else if (eyeY < baseY) {
+      if (hBot > 0.45 && Math.abs(submittedH - (hTop + hBot)) <= 0.65) {
+        return { ok: false, code: 'triangulos_invertidos', msg: 'Você somou os 2 triângulos em vez de subtrair! Com o teodolito abaixo da base do Farol (Z₁ < 90° e Z₂ < 90°), use H = h_topo − h_base.' };
+      }
+    } else if (hBot > 0.45 && Math.abs(submittedH - Math.abs(hTop - hBot)) <= 0.65) {
+      return { ok: false, code: 'triangulos_invertidos', msg: 'Você subtraiu os 2 triângulos em vez de somar! Como o teodolito está entre a base e o topo do Farol (Z₁ < 90° e Z₂ > 90°), use H = h₁ + h₂.' };
     }
     // Esqueceu constante K = 100
     if (Math.abs(submittedH * 100 - targetH) <= 0.8 || Math.abs(submittedH / 100 - targetH) <= 0.8) {

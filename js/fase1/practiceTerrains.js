@@ -76,12 +76,12 @@ function makePhysics(basePoly, upperBlocks) {
   return { getGroundHeight, getGroundY: getGroundHeight, canStepTo };
 }
 
-export function createPracticeScenario(kind = null, biomeId = null) {
-  if (kind === 'hills') return createGentleHillsScenario(biomeId);
+export function createPracticeScenario(kind = null, biomeId = null, opts = null) {
+  if (kind === 'hills') return createGentleHillsScenario(biomeId, opts?.hillsVariant);
   const id = kind && SCENARIO_IDS.includes(kind)
     ? kind
     : SCENARIO_IDS[Math.floor(Math.random() * SCENARIO_IDS.length)];
-  if (id === 'hills') return createGentleHillsScenario(biomeId);
+  if (id === 'hills') return createGentleHillsScenario(biomeId, opts?.hillsVariant);
   const biome = getIslandBiome(biomeId);
 
   let title, shortTag, desc, targetH, buildingBaseY, spawn, upperBlocks, seamSpots;

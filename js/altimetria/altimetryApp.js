@@ -159,10 +159,15 @@ function initAltimetryApp() {
     }
   }
 
-  function startNewMission(forcedMode = null, biomeId = null) {
+  function startNewMission(selection = null, biomeId = null) {
     const chosenBiome = biomeId || pickRand(BIOME_IDS, lastBiomeId);
     lastTerrainId = 'hills'; lastBiomeId = chosenBiome;
-    st.scenario = createPracticeScenario('hills', chosenBiome);
+    const isSelTaq = selection === 'taq_below' || selection === 'taq_mid' || selection === 'taq_above';
+    const forcedMode = isSelTaq ? 'taqueometria' : (selection === 'nivelamento' ? 'nivelamento' : null);
+    const hillsVariant = isSelTaq
+      ? selection.slice(4)
+      : (forcedMode === 'nivelamento' ? pickRand(['below', 'mid']) : pickRand(['below', 'mid', 'above']));
+    st.scenario = createPracticeScenario('hills', chosenBiome, { hillsVariant });
     st.mission = createAltimetryMission(st.scenario, forcedMode);
     st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true;
@@ -171,7 +176,7 @@ function initAltimetryApp() {
     scene.setupMission(st.scenario, st.mission);
     notebook.resetForMission(st.mission);
     ui.scenTitle.textContent = st.scenario.title;
-    ui.missionPill.textContent = st.mission.mode === 'nivelamento' ? 'NIVELAMENTO' : '2 TRIÂNGULOS · FAROL';
+    ui.missionPill.textContent = st.mission.mode === 'nivelamento' ? 'NIVELAMENTO' : st.mission.badge;
     ui.missionPill.classList.toggle('is-niv', st.mission.mode === 'nivelamento');
     if (ui.btnInternMira) ui.btnInternMira.innerHTML = st.mission.mode === 'taqueometria' ? '<kbd>Q</kbd> Estagiário: Mira no Farol' : '<kbd>Q</kbd> Estagiário: Mira aqui';
     pauseMenu?.refreshAdminTools?.();
@@ -245,11 +250,15 @@ function initAltimetryApp() {
       ['Q', 'Estagiário: Mira'], ['N', 'Estagiário: Nivelar'], ['T', 'Medir hᵢ (Trena)'], ['B', 'Modo Croqui 3D'], ['G', 'Gritar na ocular'],
     ],
     adminTools: {
-      maps: [{ id: 'taqueometria', label: '2 Triângulos (Farol)' }, { id: 'nivelamento', label: 'Nivelamento (A→B)' }],
+      maps: [
+        { id: 'taq_below', label: 'Farol: Abaixo' }, { id: 'taq_mid', label: 'Farol: Meio' },
+        { id: 'taq_above', label: 'Farol: Acima' }, { id: 'nivelamento', label: 'Nivelamento (A→B)' },
+      ],
       biomes: BIOME_IDS.map((id) => ({ id, label: ISLAND_BIOMES[id].name })),
-      getActiveMap: () => st.mission?.mode, getActiveBiome: () => st.scenario?.biome?.id,
-      onSelectMap: (mMode) => startNewMission(mMode, st.scenario?.biome?.id || null),
-      onSelectBiome: (bId) => startNewMission(st.mission?.mode || null, bId),
+      getActiveMap: () => (st.mission?.mode === 'nivelamento' ? 'nivelamento' : `taq_${st.scenario?.hillsVariant || 'mid'}`),
+      getActiveBiome: () => st.scenario?.biome?.id,
+      onSelectMap: (sel) => startNewMission(sel, st.scenario?.biome?.id || null),
+      onSelectBiome: (bId) => startNewMission(st.mission?.mode === 'nivelamento' ? 'nivelamento' : `taq_${st.scenario?.hillsVariant || 'mid'}`, bId),
     },
   });
   leveling = new PracticeLeveling(ui.levelMount, {

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `cfb432d` — Backup antes de adicionar nado e efeito molhado do estagiário no farol)
+> Última atualização: 21/12/2026 (Último commit Git: `f4d638c` — Backup antes de adicionar variações de colinas e 3 níveis de leitura do farol)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -130,15 +130,15 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (390 linhas)
+    │   ├── altimetryApp.js              (399 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (335 linhas)
     │   ├── altimetryExercisesApp.js     (331 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
-    │   ├── altimetryMission.js          (245 linhas)
-    │   ├── altimetryNotebook.js         (291 linhas)
+    │   ├── altimetryMission.js          (256 linhas)
+    │   ├── altimetryNotebook.js         (302 linhas)
     │   ├── altimetryReviewApp.js        (369 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
@@ -146,10 +146,10 @@ Terreno interativo/
     │   ├── altimetrySketchLabels.js     (116 linhas)
     │   ├── altimetrySketchMode3d.js     (341 linhas)
     │   ├── altimetryTape.js             (124 linhas)
-    │   ├── distantLighthouse3d.js       (135 linhas)
-    │   ├── gentleHillsTerrain.js        (182 linhas)
+    │   ├── distantLighthouse3d.js       (173 linhas)
+    │   ├── gentleHillsTerrain.js        (226 linhas)
     │   ├── hillsProps.js                (198 linhas)
-    │   ├── internAi.js                  (384 linhas)
+    │   ├── internAi.js                  (385 linhas)
     │   ├── internCharacter3d.js         (279 linhas)
     │   ├── internWaterFx.js             (155 linhas)
     │   └── miraRod3d.js                 (282 linhas)
@@ -240,8 +240,8 @@ Terreno interativo/
 - `js/field3d/treeGenerator.js`: Gerador procedural de árvores low-poly estilizadas (tronco facetado + galhos + copa generosa de 3–5 icosaedros com cache de geometrias/materiais por bioma), com suporte a `skipFront`, `maxTrees` e `preferEdges` (para bordas de `Colinas`), posicionando 2–3 árvores grandes à frente do prédio alvo nos mapas com torre e colisores leves apenas no tronco.
 - `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt`), Estacas A/B sinalizadas com placa da `Cota A` atualizada dinamicamente e cabeçote 3D do Nível Óptico automático com pivô horizontal móvel (`setAim`/`updateAim` em `Hz`, travado em `Z = 90°`).
 - `js/altimetria/altimetryTape.js`: Trena vertical graduada 3D (`AltimetryVerticalTape`) para medir a altura real do instrumento (`hᵢ`, do solo sob o eixo do tripé até o centro óptico da luneta do Nível Óptico ou Teodolito) com extensão animada via `[T]`.
-- `js/altimetria/distantLighthouse3d.js`: Farol costeiro distante no estilo *Bad North* (`createLighthouseConfig` + `buildDistantLighthouse`) sobre rochedo no mar (`x = 50, z = -12`, ~`55–75 m` dos terraços de `Colinas`), com topo calibrado exatamente em `y = baseY + targetH` (`14–32 m`), faixa de referência na base (`baseY = 2,10 m`), lanterna pulsante e estaca visível para o Estagiário segurar a Mira Falante.
-- `js/altimetria/gentleHillsTerrain.js`: Gerador do mapa único **`Colinas`** (`id: 'hills'`) da Fase 02 no estilo *Bad North* de baixa altitude: ilha costeira assimétrica com 3 enseadas, 3 terraços limpos sem rampas (`0,58 m → 1,32 m → 2,08/2,14 m`) e Farol distante no horizonte com linha de visada 100% limpa.
+- `js/altimetria/distantLighthouse3d.js`: Farol costeiro distante no estilo *Bad North* (`createLighthouseConfig(variant)`, `getLighthouseRockSurfaceY` e `buildDistantLighthouse`) calibrado nos 3 perfis de desnível: `below` (falésia alta `baseY 7,6–10,2 m`, `H 12–20 m` com escadaria rochosa oeste para o Estagiário), `mid` (`baseY 0,8–1,5 m`, `H 14–24 m`) e `above` (`baseY 0,7 m`, `H 8,0–10,5 m`).
+- `js/altimetria/gentleHillsTerrain.js`: Gerador do mapa único **`Ilha Colinas`** (`id: 'hills'`) com 3 perfis de relevo (`below`, `mid`, `above`), 4–6+ terraços variados e Colina Mirante até `12,28 m` no modo `above` (todos os degraus rigorosamente `0,78 m`, escaláveis com 1 pulo `[Espaço]`) + Farol distante com visada 100% limpa.
 - `js/altimetria/hillsProps.js`: Composição costeira de `Colinas` estilo *Bad North*: muretas baixas de pedra escura, pilares quebrados e 2 arcos de ruína nas bordas externas, 2 casinhas nórdicas caiadas de branco no Terraço Central, vegetação rasteira com pontinhos creme/amarelos agrupada nas quinas e anéis sutis de ondulação na água.
 - `js/altimetria/altimetryMission.js`: Sorteador 50/50 dos **2 desafios da Fase 02 exclusivamente em `Colinas`** (`taqueometria`: 2 Triângulos + Mira Falante no Farol Distante; `nivelamento`: Nivelamento Geométrico entre Estacas A e B), com `Cota A` variada (`50–250 m`) e Briefings obrigatórios no Walkie-Talkie.
 - `js/altimetria/altimetryScene.js`: Cena Three.js da Fase 02 integrando os 4 mapas, árvores procedurais, troca de equipamento no tripé (`Teodolito` vs `Nível Óptico` com `Z = 90°` travado e rotação real da alidade/luneta), Mira Falante exclusiva nas mãos do Estagiário (`[Q]`), Trena Vertical `hᵢ` (`[T]`), gancho de pausa para o Modo Croqui 3D (`[B]`) e ocular estadimétrica fisicamente calibrada (`K = 100`, zoom até `12×`).

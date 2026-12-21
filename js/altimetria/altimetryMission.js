@@ -62,13 +62,13 @@ function collectStakeCandidates(scenario) {
   const b = scenario.bounds || { minX: -66, maxX: 25, minZ: -29, maxZ: 28 };
   const spots = [];
 
-  // Grade espaçada cobrindo toda a ilha com folga >= 1,85 m das falésias
+  // Grade espaçada cobrindo os terraços baixos/médios da ilha com folga >= 1,85 m das falésias
   for (let x = b.minX + 2.5; x <= b.maxX - 2.5; x += 3.8) {
     for (let z = b.minZ + 2.5; z <= b.maxZ - 2.5; z += 3.8) {
       const jx = x + (Math.random() - 0.5) * 1.4;
       const jz = z + (Math.random() - 0.5) * 1.4;
       const sp = isSafeStakeSpot(scenario, jx, jz, 1.85);
-      if (sp) spots.push(sp);
+      if (sp && (scenario.id !== 'hills' || sp.y <= 3.8)) spots.push(sp);
     }
   }
 
@@ -157,13 +157,19 @@ function buildBriefing(mode, scenario, levelInfo) {
   const sender = pickSender();
 
   if (mode === 'taqueometria') {
+    const v = scenario.hillsVariant || 'mid';
+    const hint = v === 'above'
+      ? 'Suba pulando os degraus até o topo da colina mirante mais alta da ilha para ficar acima do topo do Farol (Z₁ > 90° e Z₂ > 90°)!'
+      : v === 'below'
+        ? 'O Farol está no alto de uma falésia costeira (Z₁ < 90° e Z₂ < 90°) — lembre de subtrair os dois triângulos!'
+        : 'Arme o Teodolito em um terraço intermediário de Colinas (Z₁ < 90° no topo e Z₂ > 90° na base) e some os dois triângulos!';
     const texts = {
-      boss: 'Alô, campo! Sem trena hoje — precisamos da altura total H daquele FAROL distante no rochedo! Arme o Teodolito em um terraço de Colinas, mande o Estagiário segurar a Mira Falante na base do Farol ([Q]), leia FS, FI e Z para achar Dₕ = 100·(FS−FI)·sen²(Z) e feche os 2 triângulos (topo Z₁ e base Z₂)!',
-      client: 'Oi, topógrafo! Queremos saber a altura exata H do Farol costeiro lá no mar! Como não dá pra esticar trena até o rochedo, mande o estagiário com a Mira Falante pra base do Farol ([Q]), calcule Dₕ pela taqueometria e feche H com as visadas de topo e base!',
-      intern: 'Chefia, já separei o bote pra ir segurar a Mira Falante lá na estaca da base do Farol! É só apertar [Q], ler FS, FM, FI e Z na ocular (use o zoom até 12×!), achar Dₕ e medir Z₁ no topo e Z₂ na base!',
+      boss: `Alô, campo! Sem trena hoje — precisamos da altura total H do FAROL distante! ${hint} Mande o Estagiário nadar até a base do Farol com a Mira Falante ([Q]), leia FS, FI e Z para achar Dₕ = 100·(FS−FI)·sen²(Z) e feche H!`,
+      client: `Oi, topógrafo! Queremos a altura exata H do Farol costeiro lá no mar! ${hint} Envie o estagiário com a Mira Falante ([Q]), calcule Dₕ pela taqueometria e feche H com as visadas de topo (Z₁) e base (Z₂)!`,
+      intern: `Chefia, já tô pronto pra cair na água e nadar até a base do Farol com a Mira Falante! ${hint} Aperte [Q], use zoom até 12× na ocular para ler FS, FI e Z, e feche H na caderneta!`,
     };
     return {
-      id: `alt_brief_taq_hills_${sender.key}`,
+      id: `alt_brief_taq_${v}_${sender.key}`,
       caller: sender.caller, icon: sender.icon, pitch: sender.pitch,
       text: texts[sender.key],
       options: [
@@ -208,12 +214,17 @@ export function createAltimetryMission(scenario, forcedMode = null) {
 
   if (mode === 'taqueometria') {
     const lh = scenario.lighthouse;
+    const v = scenario.hillsVariant || 'mid';
+    const vTag = v === 'below' ? 'Abaixo (Z₁<90°, Z₂<90°)' : v === 'above' ? 'Acima (Z₁>90°, Z₂>90°)' : 'Meio (Z₁<90°, Z₂>90°)';
     const initialMira = lh ? { ...lh.miraPos } : { x: 45.6, y: 2.1, z: -11.4 };
     return {
       mode: 'taqueometria',
-      badge: '2 TRIÂNGULOS · FAROL',
-      title: `Farol Distante · ${scenario.title}`,
-      shortDesc: 'Envie o Estagiário com a Mira Falante para a base do Farol ([Q]), leia FS, FI e Z no Teodolito para calcular Dₕ e feche a altura total H com Z₁ (topo) e Z₂ (base).',
+      hillsVariant: v,
+      badge: `FAROL · ${vTag}`,
+      title: `Farol Distante (${vTag})`,
+      shortDesc: v === 'above'
+        ? 'Suba até o topo da colina mirante mais alta, mande o Estagiário nadar até a base do Farol ([Q]), calcule Dₕ pela Mira e feche H olhando para baixo (Z₁ > 90° e Z₂ > 90°).'
+        : 'Envie o Estagiário com a Mira Falante para a base do Farol ([Q]), leia FS, FI e Z no Teodolito para calcular Dₕ e feche a altura total H com Z₁ (topo) e Z₂ (base).',
       recommendedEquip: 'theodolite',
       enforceStationZone: false,
       targetH: lh ? lh.targetH : scenario.targetH,

@@ -1,6 +1,7 @@
 import { initAuthUi, openAuthModal } from './authUi.js';
 import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
+import { launchFieldTransition } from './fieldTransition.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { F1_EXERCISES_BASE, F2_ALT_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
@@ -126,7 +127,7 @@ function showPracticeHintModal({ practiceUrl, exerciseUrl }) {
   goPractice.href = practiceUrl;
   goExercises.href = exerciseUrl;
   const savePref = () => { if (chk.checked) localStorage.setItem(SKIP_PRACTICE_HINT_KEY, '1'); };
-  goPractice.onclick = savePref;
+  goPractice.onclick = (e) => { e.preventDefault(); savePref(); backdrop.hidden = true; launchFieldTransition(practiceUrl); };
   goExercises.onclick = savePref;
   backdrop.hidden = false;
 }
@@ -232,23 +233,20 @@ function initHubPage() {
   const f1PracticeBtn = document.getElementById('btn-f1-practice');
   if (f1PracticeBtn) {
     f1PracticeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
       if (shouldShowPracticeHint(getPhase1SolvedCount())) {
-        e.preventDefault();
         showPracticeHintModal({ practiceUrl: 'fase1-pratica.html', exerciseUrl: 'fase1-exercicios.html' });
-      }
+      } else launchFieldTransition('fase1-pratica.html');
     });
   }
   const f2PracticeBtn = document.getElementById('btn-f2-practice');
   if (f2PracticeBtn) {
     f2PracticeBtn.addEventListener('click', (e) => {
-      if (Boolean(phaseLocks.altimetria) && !isAdminSession()) {
-        e.preventDefault();
-        return;
-      }
+      e.preventDefault();
+      if (Boolean(phaseLocks.altimetria) && !isAdminSession()) return;
       if (shouldShowPracticeHint(getPhase2AltSolvedCount())) {
-        e.preventDefault();
         showPracticeHintModal({ practiceUrl: 'altimetria-pratica.html', exerciseUrl: 'altimetria-exercicios.html' });
-      }
+      } else launchFieldTransition('altimetria-pratica.html');
     });
   }
 

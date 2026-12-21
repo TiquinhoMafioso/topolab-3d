@@ -1,6 +1,7 @@
 import { getCompany, getRankInfo } from './company.js';
 import { initAuthUi, openAuthModal } from './authUi.js';
 import { initHubRanking } from './hubRanking.js';
+import { initHubMascot } from './hubMascot.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { initTopoBackground } from './topoBg.js';
@@ -250,16 +251,19 @@ function initHubPage() {
   initTopoBackground('hub-topo-bg');
   renderHubState();
 
+  let mascot = null;
   initAuthUi({
     mountEl: document.getElementById('hub-auth-slot'),
     theme: 'light',
-    onProfileSync: () => renderHubState(),
+    onProfileSync: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession()); },
   });
 
   initHubRanking({
     mountEl: document.getElementById('hub-ranking-mount'),
     onOpenModal: (tab) => openAuthModal(tab),
   });
+
+  mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() });
 
   // Alterna a visibilidade das 3 fases didáticas ao clicar no Portal 1
   const toggleBtn = document.getElementById('btn-toggle-lab');

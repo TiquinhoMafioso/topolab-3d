@@ -1,0 +1,195 @@
+/* HubMascot — Prof. Netúlio ("Nenê"), frequência diária e animações CSS por humor */
+
+.mascot-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.mascot-expanded {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+  animation: mascot-enter 0.55s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+.mascot-expanded[hidden], .mascot-fab[hidden], .mascot-dev-bar[hidden] { display: none !important; }
+
+/* Balão estilo papel cartográfico TopoLab */
+.mascot-bubble {
+  position: relative;
+  width: 286px;
+  max-width: calc(100vw - 36px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fdfaf2;
+  border: 2px solid #b8a37e;
+  color: #2d2622;
+  box-shadow: 0 12px 28px rgba(45, 38, 34, 0.20), 0 2px 6px rgba(45, 38, 34, 0.08);
+  animation: mascot-bubble-in 0.38s ease-out 0.1s both;
+}
+.mascot-bubble::after {
+  content: '';
+  position: absolute;
+  right: 46px;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: #fdfaf2;
+  border-right: 2px solid #b8a37e;
+  border-bottom: 2px solid #b8a37e;
+  transform: rotate(45deg);
+}
+
+.mascot-bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mascot-name { font-size: 13px; font-weight: 800; color: #2d2622; }
+.mascot-name small { font-weight: 700; color: #8c6d46; }
+.mascot-streak-pill {
+  padding: 2px 8px; border-radius: 999px; background: #fef3c7; border: 1px solid #d97706;
+  color: #92400e; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+}
+.mascot-speech { margin: 0 0 10px; font-size: 12.8px; line-height: 1.45; color: #3a312c; }
+.mascot-bubble-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mascot-best { font-size: 11px; font-weight: 600; color: #7c6f64; }
+.mascot-cta {
+  padding: 6px 12px; border: none; border-radius: 8px; background: #c93b2b; color: #fdfaf2;
+  font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background 0.14s, transform 0.12s;
+}
+.mascot-cta:hover { background: #a92f21; transform: translateY(-1px); }
+
+/* Palco do mascote 2D com ancoragem nos pés */
+.mascot-stage {
+  position: relative;
+  margin-right: 10px;
+  cursor: pointer;
+  user-select: none;
+  filter: drop-shadow(0 8px 14px rgba(45, 38, 34, 0.24));
+}
+.mascot-stage:focus-visible { outline: 2px solid #c93b2b; outline-offset: 4px; border-radius: 10px; }
+.mascot-stage img {
+  display: block;
+  height: 135px;
+  width: auto;
+  object-fit: contain;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+/* Animações contínuas por humor (`data-mood`) */
+.mascot-stage[data-mood="neutro"] img    { animation: nene-neutro 3.2s ease-in-out infinite; }
+.mascot-stage[data-mood="feliz"] img     { animation: nene-feliz 1.8s ease-in-out infinite; }
+.mascot-stage[data-mood="debochado"] img { animation: nene-debochado 3.4s ease-in-out infinite; }
+.mascot-stage[data-mood="cobrando"] img  { animation: nene-cobrando 2s ease-in-out infinite; }
+.mascot-stage[data-mood="triste"] img    { animation: nene-triste 4.2s ease-in-out infinite; }
+.mascot-stage[data-mood="bravo"] img     { animation: nene-bravo 2.4s ease-in-out infinite; }
+
+/* Reação instantânea ao clicar */
+.mascot-stage.is-poked img { animation: nene-poke 0.4s cubic-bezier(0.22, 1.4, 0.36, 1) !important; }
+
+/* Mini barrinha ADM / Alt+M para alternar humores */
+.mascot-dev-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 290px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  background: rgba(45, 38, 34, 0.90);
+  border: 1px solid rgba(184, 163, 126, 0.45);
+}
+.mascot-dev-btn {
+  padding: 3px 7px;
+  border: 1px solid rgba(184, 163, 126, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: #f4efe4;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mascot-dev-btn:hover { background: rgba(184, 163, 126, 0.22); }
+.mascot-dev-btn.is-active { background: #c93b2b; border-color: #c93b2b; color: #fff; }
+
+/* Botão compacto flutuante quando minimizado */
+.mascot-fab {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: #fdfaf2;
+  border: 2px solid #b8a37e;
+  color: #2d2622;
+  box-shadow: 0 8px 22px rgba(45, 38, 34, 0.22);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.mascot-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(45, 38, 34, 0.28); }
+.mascot-fab img { width: 38px; height: 38px; object-fit: contain; border-radius: 50%; background: #f3ede0; }
+.mascot-fab-streak { font-size: 13px; font-weight: 800; color: #92400e; }
+
+@keyframes mascot-enter {
+  0%   { opacity: 0; transform: translateY(28px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mascot-bubble-in {
+  0%   { opacity: 0; transform: scale(0.9) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes nene-neutro {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(1.025); }
+}
+@keyframes nene-feliz {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18%      { transform: translateY(0) scale(1.04, 0.95); }
+  48%      { transform: translateY(-10px) scale(0.97, 1.04); }
+  76%      { transform: translateY(0) scale(1.03, 0.97); }
+}
+@keyframes nene-debochado {
+  0%, 15%, 100% { transform: rotate(-2deg); }
+  50%, 68%      { transform: rotate(3deg); }
+}
+@keyframes nene-cobrando {
+  0%, 100% { transform: rotate(-3deg) scale(1.03); }
+  50%      { transform: rotate(1.5deg) scale(1); }
+}
+@keyframes nene-triste {
+  0%, 100% { transform: rotate(-2deg) translateY(2px) scaleY(0.98); }
+  50%      { transform: rotate(2deg) translateY(0) scaleY(1); }
+}
+@keyframes nene-bravo {
+  0%, 45%, 100% { transform: translateX(0) scale(1); }
+  52% { transform: translateX(-2.5px) scale(1.04); }
+  59% { transform: translateX(2.5px) scale(1.04); }
+  66% { transform: translateX(-2.5px) scale(1.04); }
+  73% { transform: translateX(2.5px) scale(1.04); }
+  80% { transform: translateX(0) scale(1.02); }
+}
+@keyframes nene-poke {
+  0%   { transform: scale(1, 1); }
+  30%  { transform: scale(1.12, 0.88); }
+  65%  { transform: translateY(-9px) scale(0.94, 1.08); }
+  100% { transform: scale(1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-expanded, .mascot-bubble, .mascot-stage img { animation: none !important; }
+}
+
+@media (max-width: 720px) {
+  .mascot-widget { right: 12px; bottom: 12px; }
+  .mascot-bubble { width: 236px; padding: 10px 11px; }
+  .mascot-speech { font-size: 11.8px; }
+  .mascot-stage img { height: 96px; }
+}

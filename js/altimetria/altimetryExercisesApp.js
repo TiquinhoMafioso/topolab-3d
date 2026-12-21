@@ -54,7 +54,7 @@ function initApp() {
     btnSkip: $('btn-alt-skip'), btnCheck: $('btn-alt-check'), btnNext: $('btn-alt-next'),
     feedback: $('alt-feedback'), fbTitle: $('alt-fb-title'), fbDetail: $('alt-fb-detail'),
     btnHelp: $('btn-alt-help'), helpPanel: $('alt-help-panel'), btnSteps: $('btn-alt-steps'),
-    solutionBox: $('alt-solution-box'),
+    solutionBox: $('alt-solution-box'), linkLab: $('link-alt-lab'),
   };
 
   let stats = readStats();
@@ -124,6 +124,20 @@ function initApp() {
     }
   }
 
+  function syncLabLink(ex) {
+    if (!ui.linkLab || !ex || ex.isBreather) return;
+    const m = ex.meta || {};
+    const q = new URLSearchParams();
+    if (ex.type === 'nivelamento_simples') {
+      q.set('mode', 'simple'); q.set('cotaA', m.cotaA); q.set('re', m.re); q.set('vante', m.vante);
+    } else if (ex.type === 'nivelamento_composto') {
+      q.set('mode', 'compound'); q.set('cotaA', m.cotaA); q.set('re1', m.re1); q.set('va1', m.va1); q.set('re2', m.re2); q.set('va2', m.va2);
+    } else {
+      q.set('mode', 'tacheo'); q.set('fs', m.fs); q.set('fi', m.fi); q.set('z', ex.type === 'taqueometria_dh' ? m.zDeg : 90);
+    }
+    ui.linkLab.href = `altimetria-lab.html?${q.toString()}`;
+  }
+
   function startExercise(withErase = false, excludeType = null) {
     const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeType });
     const isBreather = dir.mode === 'breather';
@@ -153,6 +167,7 @@ function initApp() {
       ui.prompt.textContent = currentEx.prompt;
       ui.askLabel.innerHTML = currentEx.askHtml || currentEx.askLabel;
       ui.unit.textContent = currentEx.unit;
+      syncLabLink(currentEx);
       flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
       const isChal = Boolean(currentEx.isChallenge);
       if (!isChal) applyChallengeEffects(false);

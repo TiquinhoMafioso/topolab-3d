@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TopoLab 3D | Resolução Prática — Altimetria</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Crect x='12' y='5' width='4' height='18' fill='%23ffffff'/%3E%3Cpath d='M12 8h4M12 12h4M12 16h4M12 20h4' stroke='%23dc2626' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase1Lab.css" />
+  <style>
+    html, body {
+      background-color: #2f4d47;
+      background-image: linear-gradient(to right, rgba(244,241,234,.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(244,241,234,.05) 1px, transparent 1px), linear-gradient(to right, rgba(244,241,234,.11) 1px, transparent 1px), linear-gradient(to bottom, rgba(244,241,234,.11) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+    .tl-topbar { background: #223834; border-bottom-color: rgba(244,241,234,.14); }
+    .tl-back-link { background: #1a2c29; border-color: rgba(244,241,234,.18); color: #f4f1ea; }
+    .tl-back-link:hover { background: #2c4742; border-color: #a78bfa; color: #ddd6fe; }
+    .tl-mode-switch.is-three { grid-template-columns: 1fr; gap: 5px; }
+    .tl-mode-switch.is-three .tl-mode-btn { text-align: left; padding: 6px 10px; font-size: 11px; }
+    .tl-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #alt-lab-svg, #alt-lab-svg svg { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <header class="tl-topbar">
+    <div class="tl-top-left">
+      <a href="altimetria-exercicios.html" class="tl-back-link" title="Voltar aos Exercícios da Fase 02">← Voltar aos Exercícios</a>
+      <a href="index.html" class="tl-back-link" title="Voltar ao Menu Principal">Menu</a>
+      <span class="tl-badge" style="background:rgba(139,92,246,0.22);color:#ddd6fe;border-color:rgba(167,139,250,0.48)">TOPOLAB 3D</span>
+      <h1>Resolução Prática | Altimetria &amp; Mira Falante</h1>
+    </div>
+  </header>
+
+  <main class="tl-layout">
+    <aside class="tl-notebook" aria-label="Caderneta de dados de Altimetria">
+      <div class="tl-nb-spiral" aria-hidden="true"></div>
+      <div class="tl-nb-inner">
+        <div class="tl-nb-head">
+          <h2>Caderneta</h2>
+          <button type="button" class="tl-mini-btn" id="btn-lab-reset" title="Restaurar exemplo padrão">Exemplo</button>
+        </div>
+
+        <div class="tl-mode-switch is-three" role="group" aria-label="Modo de cálculo">
+          <button type="button" class="tl-mode-btn active" data-mode="simple">1 · Nivelamento Simples</button>
+          <button type="button" class="tl-mode-btn" data-mode="compound">2 · Nivelamento Composto (2 Lances)</button>
+          <button type="button" class="tl-mode-btn" data-mode="tacheo">3 · Taqueometria / Mira (K = 100)</button>
+        </div>
+
+        <div class="tl-fields" id="fields-simple">
+          <div class="tl-field"><label for="in-s-cota">Cota A (m)</label><input type="text" inputmode="decimal" id="in-s-cota" class="tl-input" value="100,00" /></div>
+          <div class="tl-grid-2">
+            <div class="tl-field"><label for="in-s-re">Ré (m)</label><input type="text" inputmode="decimal" id="in-s-re" class="tl-input" value="2,45" /></div>
+            <div class="tl-field"><label for="in-s-va">Vante (m)</label><input type="text" inputmode="decimal" id="in-s-va" class="tl-input" value="1,20" /></div>
+          </div>
+        </div>
+
+        <div class="tl-fields" id="fields-compound" hidden>
+          <div class="tl-field"><label for="in-c-cota">Cota A (m)</label><input type="text" inputmode="decimal" id="in-c-cota" class="tl-input" value="150,00" /></div>
+          <div class="tl-grid-2">
+            <div class="tl-field"><label for="in-c-re1">Ré₁ (m)</label><input type="text" inputmode="decimal" id="in-c-re1" class="tl-input" value="2,60" /></div>
+            <div class="tl-field"><label for="in-c-va1">Vante₁ (m)</label><input type="text" inputmode="decimal" id="in-c-va1" class="tl-input" value="1,10" /></div>
+          </div>
+          <div class="tl-grid-2">
+            <div class="tl-field"><label for="in-c-re2">Ré₂ (m)</label><input type="text" inputmode="decimal" id="in-c-re2" class="tl-input" value="2,35" /></div>
+            <div class="tl-field"><label for="in-c-va2">Vante₂ (m)</label><input type="text" inputmode="decimal" id="in-c-va2" class="tl-input" value="0,95" /></div>
+          </div>
+        </div>
+
+        <div class="tl-fields" id="fields-tacheo" hidden>
+          <div class="tl-grid-2">
+            <div class="tl-field"><label for="in-t-fs">FS (m)</label><input type="text" inputmode="decimal" id="in-t-fs" class="tl-input" value="2,40" /></div>
+            <div class="tl-field"><label for="in-t-fi">FI (m)</label><input type="text" inputmode="decimal" id="in-t-fi" class="tl-input" value="1,80" /></div>
+          </div>
+          <div class="tl-field"><label for="in-t-z">Ângulo Zenital Z (°)</label><input type="text" inputmode="decimal" id="in-t-z" class="tl-input" value="90,0" /></div>
+        </div>
+
+        <div class="tl-detected-pill" id="tl-detected-pill">Aclive (+1,25 m)</div>
+
+        <div class="tl-result-stamp">
+          <span id="tl-result-lbl">Cota B Encontrada</span>
+          <strong id="tl-result-val">101,25 m</strong>
+        </div>
+      </div>
+    </aside>
+
+    <section class="tl-sheet" aria-label="Croqui ao vivo e passo a passo">
+      <div class="tl-spiral" aria-hidden="true"></div>
+      <div class="tl-sheet-inner">
+        <div class="tl-sheet-head">
+          <h2 id="tl-sheet-title">Nivelamento Geométrico Simples</h2>
+          <span class="tl-sheet-sub" id="tl-sheet-sub">Digite os dados na caderneta ao lado para ver o croqui e a resolução ao vivo</span>
+        </div>
+
+        <div class="tl-sketch-wrap">
+          <div id="alt-lab-svg" aria-label="Croqui ao vivo de Altimetria"></div>
+        </div>
+
+        <div class="tl-steps-card">
+          <h3>Passo a Passo da Resolução</h3>
+          <div class="tl-steps-list" id="tl-steps-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/altimetria/altimetryLabApp.js"></script>
+</body>
+</html>

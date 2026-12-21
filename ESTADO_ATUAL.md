@@ -1,13 +1,14 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `03ee3d1` — Backup antes de migrar ajuda da Fase 02 para passo a passo colorido inline)
+> Última atualização: 21/12/2026 (Último commit Git: `93806fb` — Backup antes de criar Laboratório de Resolução da Fase 02 Altimetria)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
-├── altimetria-exercicios.html    (172 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Passo a Passo colorido inline + Micromissões + TopoCalc FX)
+├── altimetria-exercicios.html    (176 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Passo a Passo colorido inline + atalho TopoLab 3D)
+├── altimetria-lab.html           (112 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG ao vivo nos 3 modos)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
 ├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
@@ -129,7 +130,9 @@ Terreno interativo/
     │   ├── altimetryApp.js              (388 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (335 linhas)
-    │   ├── altimetryExercisesApp.js     (311 linhas)
+    │   ├── altimetryExercisesApp.js     (326 linhas)
+    │   ├── altimetryLabApp.js           (188 linhas)
+    │   ├── altimetryLabDraw.js          (149 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)
@@ -238,7 +241,9 @@ Terreno interativo/
 - `js/altimetria/altimetrySketchLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas e faixa HUD do Modo Croqui 3D da Fase 02 (reutilizando `css/sketchMode3d.css`), sem etiquetas antes da 1ª visada e sem spoilers de leitura (`FS`/`FM`/`FI`, `D_H = ?`, `Δh = ?`, `Cota B = ?`, `hᵢ` medido ou `?`, `Z` e `α` reais).
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), campo `hᵢ` medido via `[T]` com nota didática, calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
 - `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.
-- `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, ajuda inline na folha com Passo a Passo colorido sincronizado ao croqui (`altimetrySketchHighlights.js`), botão `Revisar Altimetria`, toggle `Ocultar/Mostrar Passo a Passo`, travamento `Bloqueado` com cartão informativo creme/âmbar, Micromissões de certificação + estrelinhas, Active Recall, Respiro Mental e `TopoCalc FX` + Bloco de Notas.
+- `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, ajuda inline na folha com Passo a Passo colorido sincronizado ao croqui (`altimetrySketchHighlights.js`), botão `Abrir TopoLab 3D` (enviando os dados da questão via query string para `altimetria-lab.html`), `Revisar Altimetria`, toggle `Ocultar/Mostrar Passo a Passo`, travamento `Bloqueado`, Micromissões + estrelinhas, Active Recall, Respiro Mental e `TopoCalc FX` + Bloco de Notas.
+- `js/altimetria/altimetryLabDraw.js`: Desenhador SVG ao vivo para o Laboratório da Fase 02 (`altimetria-lab.html`) nos 3 modos (`drawSimpleSvg` com terreno inclinando conforme `Δh`, `drawCompoundSvg` em 2 lances via `PM`, e `drawTacheoSvg` com visada horizontal/inclinada e `Dₕ` resolvido) com paleta marca-texto Verde/Âmbar.
+- `js/altimetria/altimetryLabApp.js`: Controlador do TopoLab 3D de Altimetria (`altimetria-lab.html`) com guarda `enforcePhaseAccess('altimetria')`, hidratação automática via `URLSearchParams` (`mode=simple|compound|tacheo`), atualização em tempo real no evento `input`, validação amigável (`FS > FI`, `Z` entre `1°` e `179°`) e passo a passo colorido.
 - `js/altimetria/altimetrySketchHighlights.js`: Módulo de destaques didáticos estilo marca-texto da Fase 02 (`buildAltimetryStepsHtml`, `applyAltimetrySvgHighlights`, `clearAltimetrySvgHighlights`) com paleta Verde (`is-t1`) e Âmbar (`is-t2`) sincronizada entre os badges/destaques no croqui SVG e as pílulas coloridas do Passo a Passo nos 4 tipos de exercício (Leitura na Mira, Taqueometria, Nivelamento Simples e Composto de 2 lances).
 - `js/altimetria/altimetryMiraSvg.js`: Gerador SVG do recorte circular ampliado da Mira Falante padrão "E" (`buildMiraReadingSvg`) com alternância preto (metros pares) / vermelho (metros ímpares), graduação de 1 cm, blocos de 5 cm, fio médio (`FM`) nítido e etiqueta lateral opcional para os Desafios.
 - `js/altimetria/altimetryDrillGenerator.js`: Gerador procedural 100% aleatório da Revisão de Altimetria (`altimetria-revisao.html`) com 5 treinos rápidos (`mira_reading`, `slope_direction` em botões de escolha, `stadia_check`, `stadia_dist` `K=100`, `grade_percent`) + 2 Desafios (`challenge_mira_dh` e `challenge_grade_cota`, após 10 acertos) e `excludeType` no botão Pular.

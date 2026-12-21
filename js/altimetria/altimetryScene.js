@@ -24,7 +24,7 @@ export class AltimetryScene {
       camYaw: -Math.PI / 2, camPitch: 0.38, camDist: 11.0, camSensitivity: 1.0,
       pointerLockEnabled: false, _suppressLockEsc: false, _wasLocked: false, dragState: null,
       hzDeg: 90, zenithDeg: 90, zoom: 2.5, maxZoom: 12, shiftDown: false, _lastNear: false,
-      mission: null, envUpdate: null, obstacles: [],
+      mission: null, envUpdate: null, obstacles: [], sketchCtrl: null,
       staticBoxes: [{ minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 }],
     });
     this.camPos = new THREE.Vector3(-44, 6, 2);
@@ -108,7 +108,7 @@ export class AltimetryScene {
           { minX: 0, maxX: 7.7, minZ: -3.7, maxZ: 3.7 },
           { minX: 7.7, maxX: 12.1, minZ: -2.5, maxZ: 2.5 },
         ];
-    this.station = null; this.hi = 1.5; this.mode = 'walk';
+    this.station = null; this.hi = 1.5; this.mode = 'walk'; this.sketchCtrl?.exit(true);
     this.theo.group.visible = false; this.hoverRing.visible = false; this.vTape.hide();
     this.keys.clear();
 
@@ -154,6 +154,7 @@ export class AltimetryScene {
     if (this.equipment === 'level') { this.zenithDeg = 90; if (this.mode === 'ocular') { this._applyOcularCamera(); this._emitOcular(); } }
   }
 
+  setSketchController(ctrl) { this.sketchCtrl = ctrl; }
   setActive(isActive) { this.active = isActive; if (!isActive) this.keys.clear(); else this.resize(); }
 
   setMode(mode) {
@@ -211,7 +212,7 @@ export class AltimetryScene {
   }
 
   pickupTripod() {
-    this.station = null; this.theo.group.visible = false; this.vTape.hide();
+    this.sketchCtrl?.exit(true); this.station = null; this.theo.group.visible = false; this.vTape.hide();
     this.player.triggerAction('install', 0.65); this._emitProximity(true);
   }
   toggleVerticalTape() {
@@ -355,7 +356,7 @@ export class AltimetryScene {
     this.lastTime = now;
     if (!this.active) return;
     if (this.station) { this.theo.updateAim(dt); this.levelHead.updateAim(dt); }
-
+    if (this.sketchCtrl?.isActive()) { this.sketchCtrl.update(dt); this.renderer.render(this.scene, this.camera); return; }
     if (this.mode === 'walk') {
       const circles = this.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r }));
       if (this.station) circles.push({ x: this.station.x, z: this.station.z, r: 0.45 });

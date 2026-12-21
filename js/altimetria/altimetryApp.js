@@ -1,6 +1,7 @@
 import { AltimetryScene } from './altimetryScene.js';
 import { AltimetryNotebook } from './altimetryNotebook.js';
 import { ALTIMETRY_TERRAIN_IDS, createAltimetryMission } from './altimetryMission.js';
+import { createAltimetrySketchMode3d } from './altimetrySketchMode3d.js';
 import { PracticeLeveling } from '../fase1/practiceLeveling.js';
 import { createPracticeScenario } from '../fase1/practiceTerrains.js';
 import { BIOME_IDS, ISLAND_BIOMES } from '../fase1/islandBiomes.js';
@@ -54,27 +55,20 @@ function initAltimetryApp() {
   };
 
   const st = {
-    active: true,
-    scenario: null,
-    mission: null,
-    leveled: false,
-    nearTripod: false,
-    ocularAimInitialized: false,
-    liveOcular: { z: 90, hz: 90 },
+    active: true, scenario: null, mission: null, leveled: false, nearTripod: false,
+    ocularAimInitialized: false, measuredHi: null, liveOcular: { z: 90, hz: 90 },
   };
 
   let toastTimer = null;
   const showToast = (msg) => {
-    ui.toast.textContent = msg;
-    ui.toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3400);
+    ui.toast.textContent = msg; ui.toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 3400);
   };
 
-  let scene = null, leveling = null, notebook = null, pauseMenu = null;
+  let scene = null, leveling = null, notebook = null, pauseMenu = null, sketchMode = null;
   const walkie = createWalkieTalkie({
     container: shell,
-    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
+    isBusy: () => !st.active || !scene || scene.mode === 'level' || !ui.levelOverlay.hidden || sketchMode?.isActive() || pauseMenu?.isOpen() || isAuthModalOpen() || isTypingInField(),
     onAnswer: () => scene?.releasePointerLock(),
   });
   getCurrentProfile().then(() => pauseMenu?.refreshAdminTools?.());
@@ -95,8 +89,9 @@ function initAltimetryApp() {
 
   function renderPrompts() {
     if (!scene) return;
-    if (scene.mode === 'level') {
+    if (scene.mode === 'level' || sketchMode?.isActive()) {
       ui.promptsBar.innerHTML = ''; ui.equipBar.hidden = true; ui.internBar.hidden = true;
+      if (ui.internBubble && sketchMode?.isActive()) ui.internBubble.hidden = true;
       return;
     }
     if (scene.mode === 'ocular') {
@@ -107,7 +102,7 @@ function initAltimetryApp() {
       ui.promptsBar.innerHTML = '<button type="button" class="pr-chip-btn" data-act="exit-ocular"><kbd>E</kbd> / <kbd>Esc</kbd> Sair da Ocular</button>';
       return;
     }
-    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Q: Estagiário Mira | N: Nivelar | C: Caderneta | ESC: Menu';
+    ui.controlsHint.textContent = 'WASD: Andar | Espaço: Pular | Q: Estagiário Mira | N: Nivelar | B: Croqui 3D | C: Caderneta | ESC: Menu';
     ui.equipBar.hidden = Boolean(scene.station) && !st.nearTripod;
     ui.internBar.hidden = false;
 
@@ -119,7 +114,10 @@ function initAltimetryApp() {
         ? `<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar ${scene.equipment === 'level' ? 'Nível Óptico' : 'Teodolito'}</button>`
         : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Aparelho</button>');
       parts.push(`<button type="button" class="pr-chip-btn" data-act="v-tape"><kbd>T</kbd> ${scene.vTape?.isActive() ? 'Recolher Trena' : 'Medir hᵢ (Trena)'}</button>`);
+      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
       parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
+    } else {
+      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
     }
     ui.promptsBar.innerHTML = parts.join('');
   }
@@ -128,64 +126,48 @@ function initAltimetryApp() {
     if (act === 'install') {
       const res = scene.installTripodAtPlayer();
       if (!res.ok) { showToast(res.reason); return; }
-      st.leveled = false;
-      st.ocularAimInitialized = false;
+      st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
       leveling.randomizeInitialState(scene.hi);
-      showToast('Tripé montado! Pressione [E] para nivelar o aparelho.');
-      renderPrompts();
+      showToast('Tripé montado! Pressione [E] para nivelar o aparelho.'); renderPrompts();
     } else if (act === 'level') {
-      scene.releasePointerLock();
-      scene.setMode('level');
-      ui.levelOverlay.hidden = false;
-      leveling.start(st.scenario?.biome?.id);
-      renderPrompts();
+      scene.releasePointerLock(); scene.setMode('level');
+      ui.levelOverlay.hidden = false; leveling.start(st.scenario?.biome?.id); renderPrompts();
     } else if (act === 'ocular') {
       const check = scene.isStationValid();
       if (!check.valid) { showToast(check.reason); return; }
       scene.setMode('ocular');
       if (!st.ocularAimInitialized) { scene.initOcularAim(); st.ocularAimInitialized = true; }
-      ui.ocularOverlay.hidden = false;
-      renderEquipmentUI();
-      renderPrompts();
-      if (!scene.isMiraHeldByIntern()) {
-        showToast('Chame o estagiário com [Q] para segurar a mira no ponto desejado.');
-      }
+      ui.ocularOverlay.hidden = false; renderEquipmentUI(); renderPrompts();
+      if (!scene.isMiraHeldByIntern()) showToast('Chame o estagiário com [Q] para segurar a mira no ponto desejado.');
     } else if (act === 'exit-ocular') {
-      ui.ocularOverlay.hidden = true;
-      scene.setMode('walk');
-      renderPrompts();
+      ui.ocularOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
     } else if (act === 'pickup') {
-      st.leveled = false;
-      st.ocularAimInitialized = false;
-      scene.pickupTripod();
-      showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.');
-      renderPrompts();
+      st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
+      scene.pickupTripod(); showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.'); renderPrompts();
     } else if (act === 'v-tape') {
       const res = scene.toggleVerticalTape();
       if (!res.ok) return;
       if (res.active) {
-        notebook.setMeasuredHi(res.hi);
+        st.measuredHi = res.hi; notebook.setMeasuredHi(res.hi);
         showToast(`📏 Trena vertical: hᵢ = ${res.hi.toFixed(2).replace('.', ',')} m (anotado na Caderneta!)`);
-      } else {
-        showToast('Trena vertical recolhida.');
-      }
+      } else showToast('Trena vertical recolhida.');
       renderPrompts();
+    } else if (act === 'sketch-3d') {
+      if (scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
+        scene.releasePointerLock(); sketchMode?.toggle();
+      }
     }
   }
 
   function startNewMission(terrainKind = null, biomeId = null) {
     const id = ALTIMETRY_TERRAIN_IDS.includes(terrainKind) ? terrainKind : pickRand(ALTIMETRY_TERRAIN_IDS, lastTerrainId);
     const chosenBiome = biomeId || pickRand(BIOME_IDS, lastBiomeId);
-    lastTerrainId = id;
-    lastBiomeId = chosenBiome;
+    lastTerrainId = id; lastBiomeId = chosenBiome;
     st.scenario = createPracticeScenario(id, chosenBiome);
     st.mission = createAltimetryMission(st.scenario);
-    st.leveled = false;
-    st.ocularAimInitialized = false;
-    ui.levelOverlay.hidden = true;
-    ui.ocularOverlay.hidden = true;
-    leveling.stop();
-    leveling.setBiome(st.scenario.biome?.id);
+    st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
+    ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true;
+    leveling.stop(); leveling.setBiome(st.scenario.biome?.id);
 
     scene.setupMission(st.scenario, st.mission);
     notebook.resetForMission(st.mission);
@@ -239,11 +221,26 @@ function initAltimetryApp() {
     },
   });
 
+  sketchMode = createAltimetrySketchMode3d({
+    scene: scene.scene, camera: scene.camera, renderer: scene.renderer, container: shell,
+    worldGroup: scene.worldGroup, buildingGroup: scene.buildingGroup, theoGroup: scene.theo.group,
+    playerGroup: scene.player.group, internGroup: scene.intern.char.group, miraGroup: scene.mira.root,
+    getContext: () => ({
+      station: scene.station, hi: scene.hi, equipment: scene.equipment,
+      hasAimed: st.ocularAimInitialized, aimZ: scene.zenithDeg, aimHz: scene.hzDeg,
+      miraHeld: scene.isMiraHeldByIntern(), miraPos: scene.mira.getPosition(),
+      targetBoxes: scene.staticBoxes, stakes: st.mission?.stakes || null,
+      measuredHi: st.measuredHi, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
+    }),
+    onStateChange: () => renderPrompts(),
+  });
+  scene.setSketchController(sketchMode);
+
   pauseMenu = createPracticePauseMenu({
     container: shell, escPillBtn: $('btn-hud-esc'), scene, exercisesUrl: 'altimetria-exercicios.html',
     controls: [
       ['WASD', 'Andar'], ['Espaço', 'Pular degraus'], ['Esq/Dir', 'Girar câmera'], ['Scroll', 'Zoom'],
-      ['Q', 'Estagiário: Mira'], ['N', 'Estagiário: Nivelar'], ['T', 'Medir hᵢ (Trena)'], ['G', 'Gritar na ocular'],
+      ['Q', 'Estagiário: Mira'], ['N', 'Estagiário: Nivelar'], ['T', 'Medir hᵢ (Trena)'], ['B', 'Modo Croqui 3D'], ['G', 'Gritar na ocular'],
     ],
     adminTools: {
       maps: [{ id: 'hills', label: 'Colinas' }, { id: 'mid', label: 'Dois Platôs' }, { id: 'below', label: 'Acrópole' }, { id: 'above', label: 'Mirante' }],
@@ -286,9 +283,8 @@ function initAltimetryApp() {
 
   ui.equipBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      scene.setEquipment(btn.dataset.equip);
-      renderEquipmentUI();
-      renderPrompts();
+      st.ocularAimInitialized = false; sketchMode?.exit(true);
+      scene.setEquipment(btn.dataset.equip); renderEquipmentUI(); renderPrompts();
       showToast(btn.dataset.equip === 'level'
         ? 'Nível Óptico acoplado (luneta horizontal travada em Z = 90°).'
         : 'Teodolito acoplado (leitura angular livre + taqueometria K = 100).');
@@ -324,17 +320,22 @@ function initAltimetryApp() {
     if (isAuthModalOpen()) return;
 
     if (k === 'escape') {
+      if (notebook.isOpen()) { notebook.close(); return; }
+      if (sketchMode?.isActive()) { sketchMode.exit(false); return; }
       if (pauseMenu?.isOpen()) { pauseMenu.close(false); return; }
       if (walkie?.isOpen()) { walkie.handleKey(e); return; }
-      if (notebook.isOpen()) { notebook.close(); return; }
       if (scene.mode === 'ocular') { handleAction('exit-ocular'); return; }
       if (scene.mode === 'level') { ui.btnCancelLevel.click(); return; }
       pauseMenu?.open();
       return;
     }
     if (pauseMenu?.isOpen() || isTypingInField()) return;
-    if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
     if (k === 'c' || k === 'tab') { e.preventDefault(); notebook.toggle(); return; }
+    if (k === 'b' && scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
+      e.preventDefault(); handleAction('sketch-3d'); return;
+    }
+    if (sketchMode?.isActive()) return;
+    if (scene.mode !== 'level' && walkie?.handleKey(e)) return;
     if (k === 'f' && scene.mode === 'ocular') {
       e.preventDefault();
       notebook.addOcularNote(st.liveOcular.z, st.liveOcular.hz, scene.equipment);

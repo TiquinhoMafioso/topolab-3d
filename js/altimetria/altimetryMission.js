@@ -5,7 +5,7 @@
  * Cota A variada e Briefings obrigatórios no Walkie-Talkie.
  */
 
-export const ALTIMETRY_TERRAIN_IDS = ['hills', 'mid', 'below', 'above'];
+export const ALTIMETRY_TERRAIN_IDS = ['hills'];
 export const COTA_A_OPTIONS = [50, 85, 100, 120, 150, 250];
 export const COTA_A_REF = 100.0;
 
@@ -155,24 +155,20 @@ function pickLevelingStakes(scenario) {
 
 function buildBriefing(mode, scenario, levelInfo) {
   const sender = pickSender();
-  const isElevatedLocked = scenario.id === 'mid' || scenario.id === 'above';
 
   if (mode === 'taqueometria') {
-    const mapNote = isElevatedLocked
-      ? 'O pátio inferior está interditado pro tripé, então arme o Teodolito no platô superior.'
-      : 'Escolha uma boa estação com visada limpa da torre na falésia.';
     const texts = {
-      boss: `Alô, campo! Sem trena hoje — em terreno com desnível a gente vai de TAQUEOMETRIA! ${mapNote} A Mira Falante já tá na base da edificação: leia FS, FM, FI e Z pra calcular D_H = 100·(FS−FI)·sen²(Z) e feche a altura total H!`,
-      client: `Oi, topógrafo! Precisamos da altura total H daquela construção branca usando a Mira Falante! ${mapNote} Use o Teodolito na ocular pra ler os 3 fios (FS, FM, FI), achar a distância horizontal D_H e fechar a altura H!`,
-      intern: `Chefia, já deixei a Mira Falante plantada lá na base do prédio! ${mapNote} Hoje é taqueometria pura: lê FS, FM, FI e o ângulo zenital Z na mira pra achar D_H, e depois lê topo e base pra entregar o H na caderneta!`,
+      boss: 'Alô, campo! Sem trena hoje — precisamos da altura total H daquele FAROL distante no rochedo! Arme o Teodolito em um terraço de Colinas, mande o Estagiário segurar a Mira Falante na base do Farol ([Q]), leia FS, FI e Z para achar Dₕ = 100·(FS−FI)·sen²(Z) e feche os 2 triângulos (topo Z₁ e base Z₂)!',
+      client: 'Oi, topógrafo! Queremos saber a altura exata H do Farol costeiro lá no mar! Como não dá pra esticar trena até o rochedo, mande o estagiário com a Mira Falante pra base do Farol ([Q]), calcule Dₕ pela taqueometria e feche H com as visadas de topo e base!',
+      intern: 'Chefia, já separei o bote pra ir segurar a Mira Falante lá na estaca da base do Farol! É só apertar [Q], ler FS, FM, FI e Z na ocular (use o zoom até 12×!), achar Dₕ e medir Z₁ no topo e Z₂ na base!',
     };
     return {
-      id: `alt_brief_taq_${scenario.id}_${sender.key}`,
+      id: `alt_brief_taq_hills_${sender.key}`,
       caller: sender.caller, icon: sender.icon, pitch: sender.pitch,
       text: texts[sender.key],
       options: [
-        { label: 'Pode deixar! Teodolito no tripé e olho nos 3 fios.', reply: 'Isso aí! D_H = 100·(FS−FI)·sen²(Z) resolve o desnível sem trena. Câmbio!' },
-        { label: 'Entendido — se uma árvore tampar, chamo o estagiário com [Q].', reply: 'Perfeito! Boa leitura na régua e capricho na caderneta!' },
+        { label: 'Pode deixar! Teodolito no terraço e Mira na base do Farol.', reply: 'Isso aí! Dₕ = 100·(FS−FI)·sen²(Z) + 2 triângulos resolve o Farol sem trena. Câmbio!' },
+        { label: 'Entendido — vou usar o zoom 12× na ocular para ler os 3 fios.', reply: 'Perfeito! Capricha nas leituras de FS, FI, Z₁ e Z₂!' },
       ],
       mandatory: true,
     };
@@ -203,26 +199,25 @@ function buildBriefing(mode, scenario, levelInfo) {
   };
 }
 
-/** Cria uma missão completa de Fase 02 (Taqueometria ou Nivelamento Geométrico) para o cenário atual. */
+/** Cria uma missão completa de Fase 02 em Colinas (50/50 entre 2 Triângulos no Farol e Nivelamento). */
 export function createAltimetryMission(scenario, forcedMode = null) {
-  const mode = scenario.id === 'hills'
-    ? 'nivelamento'
-    : (forcedMode === 'taqueometria' || forcedMode === 'nivelamento'
-      ? forcedMode
-      : (lastMode ? (Math.random() < 0.72 ? (lastMode === 'taqueometria' ? 'nivelamento' : 'taqueometria') : lastMode) : (Math.random() < 0.5 ? 'taqueometria' : 'nivelamento')));
+  const mode = (forcedMode === 'taqueometria' || forcedMode === 'nivelamento')
+    ? forcedMode
+    : (lastMode ? (Math.random() < 0.72 ? (lastMode === 'taqueometria' ? 'nivelamento' : 'taqueometria') : lastMode) : (Math.random() < 0.5 ? 'taqueometria' : 'nivelamento'));
   lastMode = mode;
 
   if (mode === 'taqueometria') {
-    const miraY = scenario.getGroundHeight(-0.6, 0);
-    const initialMira = { x: -0.6, y: miraY > 0.4 ? miraY : scenario.buildingBaseY, z: 0 };
+    const lh = scenario.lighthouse;
+    const initialMira = lh ? { ...lh.miraPos } : { x: 45.6, y: 2.1, z: -11.4 };
     return {
       mode: 'taqueometria',
-      badge: 'TAQUEOMETRIA',
-      title: `Taqueometria · ${scenario.title}`,
-      shortDesc: 'Leia FS, FM, FI e Z na Mira Falante (K = 100) para calcular D_H e determine a altura total H da edificação branca.',
+      badge: '2 TRIÂNGULOS · FAROL',
+      title: `Farol Distante · ${scenario.title}`,
+      shortDesc: 'Envie o Estagiário com a Mira Falante para a base do Farol ([Q]), leia FS, FI e Z no Teodolito para calcular Dₕ e feche a altura total H com Z₁ (topo) e Z₂ (base).',
       recommendedEquip: 'theodolite',
-      enforceStationZone: true,
-      targetH: scenario.targetH,
+      enforceStationZone: false,
+      targetH: lh ? lh.targetH : scenario.targetH,
+      lighthouse: lh || null,
       initialMira,
       stakes: null,
       briefing: buildBriefing('taqueometria', scenario, null),

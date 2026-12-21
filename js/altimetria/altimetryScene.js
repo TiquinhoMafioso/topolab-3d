@@ -31,7 +31,7 @@ export class AltimetryScene {
     this.camLook = new THREE.Vector3(-34, 2, 2);
     this.keys = new Set();
     this.lastTime = performance.now();
-    this.scenario = createPracticeScenario('mid', 'chalk');
+    this.scenario = createPracticeScenario('hills', 'chalk');
 
     this._initThree();
     this.worldGroup = new THREE.Group();
@@ -66,10 +66,10 @@ export class AltimetryScene {
   _initThree() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.scenario.biome.fogHex);
-    this.scene.fog = new THREE.Fog(this.scenario.biome.fogHex, 44, 145);
+    this.scene.fog = new THREE.Fog(this.scenario.biome.fogHex, 95, 240);
 
     const w = this.mountEl.clientWidth || 800, h = this.mountEl.clientHeight || 500;
-    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.2, 280);
+    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.2, 360);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -113,7 +113,7 @@ export class AltimetryScene {
     this.keys.clear();
 
     this.scene.background = new THREE.Color(scenario.biome.fogHex);
-    this.scene.fog = new THREE.Fog(scenario.biome.fogHex, 44, 145);
+    this.scene.fog = new THREE.Fog(scenario.biome.fogHex, 95, 240);
 
     const treeExcludePoints = mission.stakes
       ? [{ x: mission.stakes.a.x, z: mission.stakes.a.z, r: 2.6 }, { x: mission.stakes.b.x, z: mission.stakes.b.z, r: 2.6 }]
@@ -225,6 +225,9 @@ export class AltimetryScene {
   setInstrumentHeight(hi) { this.hi = hi; if (this.station) this._updateInstrumentPose(); }
 
   _resolveMiraTarget() {
+    if (this.mission?.mode === 'taqueometria' && this.mission.lighthouse) {
+      return { pos: { ...this.mission.lighthouse.miraPos }, snappedTo: 'base do Farol' };
+    }
     let tx = this.player.x + Math.sin(this.player.facingYaw) * 0.9;
     let tz = this.player.z + Math.cos(this.player.facingYaw) * 0.9;
     let ty = this.scenario.getGroundY(tx, tz);
@@ -235,8 +238,6 @@ export class AltimetryScene {
       const cA = Number(this.mission.cotaA ?? 100).toFixed(2).replace('.', ',');
       if (Math.hypot(this.player.x - a.x, this.player.z - a.z) < 2.1) { tx = a.x; ty = a.y; tz = a.z; snappedTo = `Estaca A (${cA} m)`; }
       else if (Math.hypot(this.player.x - b.x, this.player.z - b.z) < 2.1) { tx = b.x; ty = b.y; tz = b.z; snappedTo = 'Estaca B'; }
-    } else if (tx > -1.8 && tx < 0.8 && Math.abs(tz) <= 4.0) {
-      tx = -0.6; ty = this.scenario.getGroundY(tx, tz); snappedTo = 'base da fachada';
     }
     return { pos: { x: tx, y: ty, z: tz }, snappedTo };
   }
@@ -245,7 +246,7 @@ export class AltimetryScene {
 
   commandInternHoldMira() {
     const { pos, snappedTo } = this._resolveMiraTarget();
-    this.intern.commandHoldMira(pos, snappedTo);
+    this.intern.commandHoldMira(pos, snappedTo, this.station, this.mira);
     return snappedTo;
   }
   commandInternLevel(isAlreadyLeveled) { return this.intern.commandLevelTripod(this.station, isAlreadyLeveled, this.mira); }

@@ -9,6 +9,7 @@ import {
 } from '../fase1/islandMeshBuilder.js';
 import { populateMapTrees } from '../field3d/treeGenerator.js';
 import { populateHillsDetails } from './hillsProps.js';
+import { createLighthouseConfig, buildDistantLighthouse } from './distantLighthouse3d.js';
 
 /**
  * GentleHillsTerrain — Mapa "Colinas" (`id: 'hills'`) no estilo Bad North de baixa altitude:
@@ -78,14 +79,16 @@ export function createGentleHillsScenario(biomeId = null) {
     return { valid: true, reason: '' };
   };
 
+  const lighthouse = createLighthouseConfig();
   return {
     id: 'hills',
     biome,
     title: `Ilha Colinas · ${biome.name}`,
-    shortTag: 'Terraços Baixos',
-    desc: 'Ilha costeira estilo Bad North com 3 terraços baixos escaláveis com Espaço (Δh máx 1,56 m), calibrada para Nivelamento Geométrico com Nível Óptico.',
-    targetH: 8.0,
-    buildingBaseY: Y_MID,
+    shortTag: 'Terraços Baixos + Farol',
+    desc: 'Ilha costeira estilo Bad North com 3 terraços baixos e Farol distante no rochedo para Taqueometria (2 Triângulos) e Nivelamento Geométrico.',
+    targetH: lighthouse.targetH,
+    buildingBaseY: lighthouse.baseY,
+    lighthouse,
     hideTargetBuilding: true,
     isSmoothTerrain: false,
     cottagePos: COTTAGE_POS,
@@ -133,14 +136,15 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
     worldGroup.add(buildTerraceBlock(t.pts, 0.05, t.topY, cBiome, stoneTex, grassTex, t.cornerR).group);
   });
 
-  // 4. Ruínas costeiras, 2 casinhas brancas, vegetação nas quinas e ondulações na água
+  // 4. Ruínas costeiras, 2 casinhas brancas, vegetação nas quinas e Farol distante no rochedo
   const details = populateHillsDetails(worldGroup, scenario, cBiome, options.treeExcludePoints || []);
+  const lh = scenario.lighthouse ? buildDistantLighthouse(worldGroup, cBiome, scenario.lighthouse) : null;
 
-  // 5. Máximo 3–4 árvores só nas bordas externas (mantendo visada do Nível Óptico 100% limpa)
+  // 5. Máximo 3–4 árvores só nas bordas externas (mantendo visada do Farol e do Nível 100% limpa)
   const trees = populateMapTrees(worldGroup, {
     scenario,
     biome: scenario.biome,
-    excludePoints: [...(options.treeExcludePoints || []), { x: COTTAGE_POS.x, z: COTTAGE_POS.z, r: 7.5 }],
+    excludePoints: [...(options.treeExcludePoints || []), { x: COTTAGE_POS.x, z: COTTAGE_POS.z, r: 7.5 }, { x: 10, z: -4, r: 10 }],
     skipFront: true,
     maxTrees: 3 + Math.floor(Math.random() * 2),
     preferEdges: true,
@@ -172,6 +176,7 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
         b.mesh.rotation.z = Math.sin(tSec * 1.1 + b.phase) * 0.045;
       }
       details.update(tSec);
+      if (lh) lh.update(tSec);
     },
   };
 }

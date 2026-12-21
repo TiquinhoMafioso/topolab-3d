@@ -93,10 +93,19 @@ export class InternAI {
   }
 
   /** Comando [Q]: Estagiário apressa o passo e vem segurar a Mira Falante no ponto indicado. */
-  commandHoldMira(targetPos, snappedLabel = null) {
+  commandHoldMira(targetPos, snappedLabel = null, station = null, mira = null) {
     this.prank = null; this.cb.onPrankChange?.(null);
     this.miraAnchor = { ...targetPos, snappedLabel };
     this.target = { x: targetPos.x, z: targetPos.z };
+    if (snappedLabel === 'base do Farol' && Math.hypot(targetPos.x - this.x, targetPos.z - this.z) > 22) {
+      this.state = 'holding_mira'; this.stuckTimer = 0; this.prankTimer = rand(18, 28);
+      this._snapBehindMira(this.miraAnchor, station);
+      this.char.group.position.set(this.x, this.y, this.z);
+      this.char.group.rotation.y = this.yaw;
+      if (mira) { mira.setPosition(targetPos.x, targetPos.y, targetPos.z); mira.setVisible(true); mira.setTilt(0, 0); if (station) mira.facePoint(station.x, station.z); }
+      this.say('Cruzei de bote pro Farol! Mira firme aqui na base!', 3.6);
+      return;
+    }
     this.state = 'goto_mira'; this.stuckTimer = 0;
     this.say(pick(['Tô indo!', 'Chegando com a mira!', 'Já vou segurar aí!']), 2.6);
   }

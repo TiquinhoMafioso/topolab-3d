@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `614b5b5` — Backup antes de corrigir conflito de Pointer Lock no Modo Croqui 3D)
+> Última atualização: 21/12/2026 (Último commit Git: `27319fd` — Backup antes de fixar Colinas na Fase 02 e adicionar Farol distante)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -137,18 +137,19 @@ Terreno interativo/
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
-    │   ├── altimetryMission.js          (250 linhas)
-    │   ├── altimetryNotebook.js         (283 linhas)
+    │   ├── altimetryMission.js          (245 linhas)
+    │   ├── altimetryNotebook.js         (291 linhas)
     │   ├── altimetryReviewApp.js        (369 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
-    │   ├── altimetryScene.js            (399 linhas)
+    │   ├── altimetryScene.js            (400 linhas)
     │   ├── altimetrySketchHighlights.js (180 linhas)
     │   ├── altimetrySketchLabels.js     (116 linhas)
     │   ├── altimetrySketchMode3d.js     (341 linhas)
     │   ├── altimetryTape.js             (124 linhas)
-    │   ├── gentleHillsTerrain.js        (177 linhas)
+    │   ├── distantLighthouse3d.js       (135 linhas)
+    │   ├── gentleHillsTerrain.js        (182 linhas)
     │   ├── hillsProps.js                (198 linhas)
-    │   ├── internAi.js                  (320 linhas)
+    │   ├── internAi.js                  (329 linhas)
     │   ├── internCharacter3d.js         (256 linhas)
     │   └── miraRod3d.js                 (282 linhas)
     ├── fase2/
@@ -238,9 +239,10 @@ Terreno interativo/
 - `js/field3d/treeGenerator.js`: Gerador procedural de árvores low-poly estilizadas (tronco facetado + galhos + copa generosa de 3–5 icosaedros com cache de geometrias/materiais por bioma), com suporte a `skipFront`, `maxTrees` e `preferEdges` (para bordas de `Colinas`), posicionando 2–3 árvores grandes à frente do prédio alvo nos mapas com torre e colisores leves apenas no tronco.
 - `js/altimetria/miraRod3d.js`: Mira Falante 3D de `4,00 m` com textura procedural de alta nitidez (padrão clássico "E" vermelho/preto em decímetros e 1 cm, `rodGroup` + `setTilt`), Estacas A/B sinalizadas com placa da `Cota A` atualizada dinamicamente e cabeçote 3D do Nível Óptico automático com pivô horizontal móvel (`setAim`/`updateAim` em `Hz`, travado em `Z = 90°`).
 - `js/altimetria/altimetryTape.js`: Trena vertical graduada 3D (`AltimetryVerticalTape`) para medir a altura real do instrumento (`hᵢ`, do solo sob o eixo do tripé até o centro óptico da luneta do Nível Óptico ou Teodolito) com extensão animada via `[T]`.
-- `js/altimetria/gentleHillsTerrain.js`: Gerador do mapa **`Colinas`** (`id: 'hills'`) no estilo *Bad North* de baixa altitude: ilha costeira assimétrica com 3 enseadas, espuma branca dupla e 3 terraços limpos com borda de pedra (Orla `0,58 m` → Central `1,32 m` → Norte `2,08 m` / Leste `2,14 m`, degraus de `0,74–0,82 m` sem rampas, 100% transponíveis com 1 pulo `[Espaço]`, `Δh` máx `1,56 m`), calibrado para Nível Óptico e Mira Falante de 4 m.
+- `js/altimetria/distantLighthouse3d.js`: Farol costeiro distante no estilo *Bad North* (`createLighthouseConfig` + `buildDistantLighthouse`) sobre rochedo no mar (`x = 50, z = -12`, ~`55–75 m` dos terraços de `Colinas`), com topo calibrado exatamente em `y = baseY + targetH` (`14–32 m`), faixa de referência na base (`baseY = 2,10 m`), lanterna pulsante e estaca visível para o Estagiário segurar a Mira Falante.
+- `js/altimetria/gentleHillsTerrain.js`: Gerador do mapa único **`Colinas`** (`id: 'hills'`) da Fase 02 no estilo *Bad North* de baixa altitude: ilha costeira assimétrica com 3 enseadas, 3 terraços limpos sem rampas (`0,58 m → 1,32 m → 2,08/2,14 m`) e Farol distante no horizonte com linha de visada 100% limpa.
 - `js/altimetria/hillsProps.js`: Composição costeira de `Colinas` estilo *Bad North*: muretas baixas de pedra escura, pilares quebrados e 2 arcos de ruína nas bordas externas, 2 casinhas nórdicas caiadas de branco no Terraço Central, vegetação rasteira com pontinhos creme/amarelos agrupada nas quinas e anéis sutis de ondulação na água.
-- `js/altimetria/altimetryMission.js`: Sorteador das missões da Fase 02 (`taqueometria` e `nivelamento`) nos 4 mapas (`hills` Colinas, `mid` Dois Platôs, `below` Acrópole, `above` Mirante — forçando `Nivelamento Geométrico` + `Nível Óptico` em `Colinas`), com sorteio variado das Estacas A e B (aclive/declive, distância `14–35 m` e `|Δh|` `0,7–2,8 m` em `Colinas`, sem repetir quadrante), `Cota A` variada (`50–250 m`) e Briefings obrigatórios no Walkie-Talkie.
+- `js/altimetria/altimetryMission.js`: Sorteador 50/50 dos **2 desafios da Fase 02 exclusivamente em `Colinas`** (`taqueometria`: 2 Triângulos + Mira Falante no Farol Distante; `nivelamento`: Nivelamento Geométrico entre Estacas A e B), com `Cota A` variada (`50–250 m`) e Briefings obrigatórios no Walkie-Talkie.
 - `js/altimetria/altimetryScene.js`: Cena Three.js da Fase 02 integrando os 4 mapas, árvores procedurais, troca de equipamento no tripé (`Teodolito` vs `Nível Óptico` com `Z = 90°` travado e rotação real da alidade/luneta), Mira Falante exclusiva nas mãos do Estagiário (`[Q]`), Trena Vertical `hᵢ` (`[T]`), gancho de pausa para o Modo Croqui 3D (`[B]`) e ocular estadimétrica fisicamente calibrada (`K = 100`, zoom até `12×`).
 - `js/altimetria/altimetrySketchMode3d.js`: Controlador do **Modo Croqui 3D (`[B]`)** na Fase 02 reutilizando `sketchWaveShader.js` (contaminando ilha, props, topógrafo e Estagiário Lucas em croqui a lápis com contornos suaves), pausando jogador/Estagiário/Walkie-Talkie e desenhando a geometria real da última visada: apenas Zênite + Plano Horizontal tracejado antes da 1ª visada; Plano Horizontal + barra `FM (Ré/Vante)` + fios `FS`/`FI` no Nível Óptico; Cone Estadimétrico 3D (`FS`/`FM`/`FI` `K = 100`) + arcos `Z`/`α` + `D_H`/`Δh` no Teodolito (ou cone tracejado âmbar de `20 m` se fora da mira/alvo).
 - `js/altimetria/altimetrySketchLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas e faixa HUD do Modo Croqui 3D da Fase 02 (reutilizando `css/sketchMode3d.css`), sem etiquetas antes da 1ª visada e sem spoilers de leitura (`FS`/`FM`/`FI`, `D_H = ?`, `Δh = ?`, `Cota B = ?`, `hᵢ` medido ou `?`, `Z` e `α` reais).

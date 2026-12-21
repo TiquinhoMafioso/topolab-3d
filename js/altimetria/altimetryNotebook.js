@@ -189,18 +189,26 @@ export class AltimetryNotebook {
     const sinZ = Math.sin(zDeg * DEG);
 
     if (err <= 0.45) {
-      return { ok: true, code: 'aprovado', msg: `Precisão excelente! Altura real H = ${targetH.toFixed(2)} m (erro de ${(err * 100).toFixed(0)} cm).` };
+      return { ok: true, code: 'aprovado', msg: `Precisão excelente! Altura real do Farol H = ${targetH.toFixed(2)} m (erro de ${(err * 100).toFixed(0)} cm).` };
     }
     // Esqueceu de elevar sen(Z) ao quadrado ou omitiu sen²(Z)
     if (sinZ > 0.2 && sinZ < 0.96) {
       const hNoSin2 = targetH / (sinZ * sinZ);
       const hOnlySin = targetH / sinZ;
       if (Math.abs(submittedH - hNoSin2) <= 0.65) {
-        return { ok: false, code: 'sem_sen2', msg: 'Esqueceu de multiplicar por sen²(Z) na fórmula da distância horizontal: D_H = 100 · (FS − FI) · sen²(Z).' };
+        return { ok: false, code: 'sem_sen2', msg: 'Esqueceu de multiplicar por sen²(Z) na fórmula da distância horizontal: Dₕ = 100 · (FS − FI) · sen²(Z).' };
       }
       if (Math.abs(submittedH - hOnlySin) <= 0.65) {
         return { ok: false, code: 'sem_quadrado_sen', msg: 'Você usou sen(Z) simples — na taqueometria lembre de elevar ao quadrado: sen²(Z)!' };
       }
+    }
+    // Somou em vez de subtrair (ou vice-versa) os 2 triângulos
+    const baseY = truth.mission.lighthouse?.baseY ?? 2.1;
+    const eyeY = truth.station ? truth.station.y + truth.hi : baseY + 1.0;
+    const hTop = Math.abs((baseY + targetH) - eyeY), hBot = Math.abs(baseY - eyeY);
+    const wrongTri = eyeY >= baseY ? Math.abs(hTop - hBot) : (hTop + hBot);
+    if (hBot > 0.45 && Math.abs(submittedH - wrongTri) <= 0.65) {
+      return { ok: false, code: 'triangulos_invertidos', msg: eyeY >= baseY ? 'Você subtraiu os 2 triângulos em vez de somar! Como o teodolito está entre a base e o topo do Farol (Z₁ < 90° e Z₂ > 90°), use H = h₁ + h₂.' : 'Você somou os 2 triângulos em vez de subtrair! Como o teodolito está abaixo da base do Farol (Z₁ < 90° e Z₂ < 90°), use H = h₁ − h₂.' };
     }
     // Esqueceu constante K = 100
     if (Math.abs(submittedH * 100 - targetH) <= 0.8 || Math.abs(submittedH / 100 - targetH) <= 0.8) {
@@ -211,7 +219,7 @@ export class AltimetryNotebook {
     }
     return {
       ok: false, code: 'erro_taqueometria',
-      msg: `Diferença de ${err.toFixed(2)} m. Confira na ocular o zoom (até 12×) para ler FS e FI na Mira, calcule D_H = 100·(FS−FI)·sen²(Z) e use topo (Z₁) e base (Z₂) para H.`,
+      msg: `Diferença de ${err.toFixed(2)} m. Envie o Estagiário à base do Farol ([Q]), use zoom até 12× para ler FS e FI na Mira, calcule Dₕ = 100·(FS−FI)·sen²(Z) e feche H com topo (Z₁) e base (Z₂) do Farol.`,
     };
   }
 

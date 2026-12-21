@@ -13,7 +13,7 @@ import { createAltimetrySketchLabels } from './altimetrySketchLabels.js';
 const PAPER_BG = new THREE.Color(0xefe7d6);
 const ENTER_SEC = 1.1;
 const EXIT_SEC = 0.75;
-const MAX_RADIUS = 96;
+const MAX_RADIUS = 135;
 const FLY_SPEED = 14.5;
 const STADIA_HALF_RAD = Math.atan(0.005); // K = 100 -> Δtan = 1/(2K) = 0.005
 

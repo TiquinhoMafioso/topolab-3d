@@ -216,7 +216,7 @@ function initHubPage() {
   initAuthUi({
     mountEl: document.getElementById('hub-auth-slot'),
     theme: 'dark',
-    onProfileSync: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession()); },
+    onProfileSync: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession() === true); },
   });
 
   initHubRanking({
@@ -224,7 +224,7 @@ function initHubPage() {
     onOpenModal: (tab) => openAuthModal(tab),
   });
 
-  mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() });
+  mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() === true });
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));

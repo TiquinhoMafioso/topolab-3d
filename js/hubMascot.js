@@ -113,8 +113,8 @@ const formatLine = (tpl, streak, absent) =>
 export function initHubMascot({ container = document.body, isAdmin = false } = {}) {
   if (!container) return null;
 
-  let adminMode = Boolean(isAdmin);
-  let devBarOpen = adminMode;
+  let canDebug = isAdmin === true;
+  let devBarOpen = canDebug;
   let evalData = evaluateVisit();
   let currentMood = evalData.mood;
   let lineIdx = 0;
@@ -139,7 +139,6 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
       <div class="mascot-stage" id="mascot-stage" data-mood="neutro" role="button" tabindex="0" title="Clique no Prof. Netúlio!">
         <img id="mascot-img" alt="Prof. Netúlio (Nenê)" draggable="false" />
       </div>
-      <div class="mascot-dev-bar" id="mascot-dev-bar" hidden></div>
     </div>
     <button type="button" class="mascot-fab" id="mascot-fab" title="Chamar o Prof. Netúlio" hidden>
       <img id="mascot-fab-img" alt="Prof. Netúlio" draggable="false" />
@@ -151,12 +150,31 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
   const $ = (s) => root.querySelector(s);
   const elExpanded = $('#mascot-expanded'), elStage = $('#mascot-stage'), elImg = $('#mascot-img');
   const elSpeech = $('#mascot-speech'), elCta = $('#mascot-cta'), elStreak = $('#mascot-streak-pill');
-  const elBest = $('#mascot-best'), elDevBar = $('#mascot-dev-bar');
+  const elBest = $('#mascot-best');
   const elFab = $('#mascot-fab'), elFabImg = $('#mascot-fab-img'), elFabStreak = $('#mascot-fab-streak');
+  let elDevBar = null;
 
-  elDevBar.innerHTML = MOOD_ORDER.map((m) =>
-    `<button type="button" class="mascot-dev-btn" data-mood-pick="${m}">${MOOD_CONFIG[m].label}</button>`
-  ).join('');
+  function syncDevBar() {
+    if (!canDebug || !devBarOpen) {
+      if (elDevBar) { elDevBar.remove(); elDevBar = null; }
+      return;
+    }
+    if (!elDevBar) {
+      elDevBar = document.createElement('div');
+      elDevBar.className = 'mascot-dev-bar';
+      elDevBar.id = 'mascot-dev-bar';
+      elDevBar.innerHTML = MOOD_ORDER.map((m) =>
+        `<button type="button" class="mascot-dev-btn" data-mood-pick="${m}">${MOOD_CONFIG[m].label}</button>`
+      ).join('');
+      elDevBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mood-pick]');
+        if (!btn) return;
+        currentMood = btn.dataset.moodPick; lineIdx = 0; render();
+      });
+      elExpanded.appendChild(elDevBar);
+    }
+    elDevBar.querySelectorAll('.mascot-dev-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.moodPick === currentMood));
+  }
 
   function render() {
     const cfg = MOOD_CONFIG[currentMood] || MOOD_CONFIG.neutro;
@@ -167,8 +185,8 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
     elCta.textContent = cfg.cta;
     elStreak.textContent = `🔥 ${streakCount}`; elFabStreak.textContent = `🔥 ${streakCount}`;
     elBest.textContent = `Recorde: ${bestStreak} ${bestStreak === 1 ? 'dia' : 'dias'}`;
-    elExpanded.hidden = minimized; elFab.hidden = !minimized; elDevBar.hidden = !devBarOpen;
-    elDevBar.querySelectorAll('.mascot-dev-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.moodPick === currentMood));
+    elExpanded.hidden = minimized; elFab.hidden = !minimized;
+    syncDevBar();
   }
 
   function triggerPoke() {
@@ -184,20 +202,19 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
   elStage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerPoke(); } });
   elCta.addEventListener('click', () => { minimized = true; evalData.state.dismissedDate = evalData.today; writeScopedJson(STREAK_STORAGE_BASE, evalData.state); render(); });
   elFab.addEventListener('click', () => { minimized = false; render(); });
-  elDevBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-mood-pick]');
-    if (!btn) return;
-    currentMood = btn.dataset.moodPick; lineIdx = 0; render();
-  });
   window.addEventListener('keydown', (e) => {
-    if (e.altKey && e.key.toLowerCase() === 'm') { e.preventDefault(); devBarOpen = !devBarOpen; if (devBarOpen) minimized = false; render(); }
+    if (e.altKey && e.key.toLowerCase() === 'm') {
+      if (!canDebug) return;
+      e.preventDefault(); devBarOpen = !devBarOpen; if (devBarOpen) minimized = false; render();
+    }
   });
 
   render();
   return {
     setMood(mood) { if (!MOOD_CONFIG[mood]) return; currentMood = mood; lineIdx = 0; minimized = false; render(); },
     syncProfile(nextIsAdmin) {
-      adminMode = Boolean(nextIsAdmin); if (adminMode) devBarOpen = true;
+      canDebug = nextIsAdmin === true;
+      devBarOpen = canDebug;
       evalData = evaluateVisit(); currentMood = evalData.mood; lineIdx = 0;
       minimized = evalData.state.dismissedDate === evalData.today; render();
     },

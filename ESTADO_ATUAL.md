@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `6291754` — Backup antes de trocar transição por mapa topográfico dobrado em cima do caderno)
+> Última atualização: 21/12/2026 (Último commit Git: `c120d01` — Backup antes de restringir debug do mascote apenas para ADM)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -58,7 +58,7 @@ Terreno interativo/
     ├── croqui3dViewer.js         (315 linhas)
     ├── fieldTransition.js        (297 linhas)
     ├── hub.js                    (270 linhas)
-    ├── hubMascot.js              (205 linhas)
+    ├── hubMascot.js              (222 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)

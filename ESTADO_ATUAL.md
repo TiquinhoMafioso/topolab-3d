@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `e3657d6` — Backup antes de ajustar fluxo em 2 etapas da ajuda na Fase 02)
+> Última atualização: 21/12/2026 (Último commit Git: `3ca61d8` — Backup antes de adicionar comemoração do Netúlio, vinheta e troca de terreno com mapa)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -9,11 +9,11 @@ Terreno interativo/
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
 ├── altimetria-exercicios.html    (176 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Passo a Passo colorido inline + atalho TopoLab 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
-├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
+├── altimetria-pratica.html       (249 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa e vinheta)
 ├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
+├── fase1-pratica.html            (241 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa e vinheta)
 ├── fase1-revisao.html            (179 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -34,6 +34,7 @@ Terreno interativo/
 │   ├── fase1Lab.css              (160 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fases 01/02 com `[hidden]` defensivo)
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
+│   ├── fieldCompletionFx.css     (158 linhas — comemoração animada do Prof. Netúlio, botões finais da caderneta e overlay de vinheta fechando)
 │   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
 │   ├── fieldTransition.css       (178 linhas — moldura de folha `.field-transition-map-frame` sobre a mesa/caderno + etiquetas opacas no rodapé)
 │   ├── helpModal.css             (108 linhas — layout didático espaçado em 4 blocos dos modais "Preciso de ajuda?" nas 3 revisões)
@@ -59,7 +60,8 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
     ├── croqui3dViewer.js         (305 linhas)
-    ├── fieldTransition.js        (214 linhas)
+    ├── fieldCompletionFx.js      (147 linhas)
+    ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
     ├── helpModalRenderer.js      (35 linhas)
     ├── hub.js                    (270 linhas)
@@ -92,7 +94,7 @@ Terreno interativo/
     │   ├── pocketCalc.js         (72 linhas)
     │   ├── practiceApp.js        (392 linhas)
     │   ├── practiceLeveling.js   (379 linhas)
-    │   ├── practiceNotebook.js   (392 linhas)
+    │   ├── practiceNotebook.js   (400 linhas)
     │   ├── practicePauseMenu.js  (335 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (364 linhas)
@@ -135,7 +137,7 @@ Terreno interativo/
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
-    │   ├── altimetryNotebook.js         (270 linhas)
+    │   ├── altimetryNotebook.js         (283 linhas)
     │   ├── altimetryReviewApp.js        (369 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (399 linhas)
@@ -182,7 +184,8 @@ Terreno interativo/
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/croqui3dSketchProps.js`: Gerador procedural de texturas de papel com hachura a lápis (`terrain`, `wall`, `shade`, `tree` e sombras diagonais hachuradas), terreno contínuo cor de papel creme (`#EFE7D6`, sem grid), 4 árvores estilizadas de escala fora do plano de visada, teodolito e os 7 alvos arquitetônicos com contornos em grafite (`#3A3A3A`).
 - `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler e transição suave perfil ↔ perspectiva 3D).
-- `js/fieldTransition.js`: Transição em moldura de folha sobre a mesa/caderno usando `assets/transition/mapa-fazenda-didatica.jpeg` (`2688×1512`) entrando da direita (`750 ms`), caminhonete percorrendo a estrada (~`2,5 s` com aceleração/freada) e pausa de `2,05 s` no desfecho 50/50 (barro + `nene-debochado.png` / árvore + `nene-bravo.png` + `*POF!*` + folhas) antes do fade-out (`450 ms`), sincronizada com `fieldTransitionAudio.js` e corte imediato via `Espaço / Clique`.
+- `js/fieldCompletionFx.js`: Comemoração animada do **Prof. Netúlio** ao aprovar o relatório nas Práticas de Campo 3D (`showFieldCompletionMascot` com humor por Rank S/A/B, balão em papel creme, estrelinhas douradas e voz sintetizada), troca de terreno sobre o mapa sem flash (`transitionToNextTerrain`) e saída com efeito de vinheta fechando em direção ao centro (`navigateWithVignette`, respeitando `prefers-reduced-motion`).
+- `js/fieldTransition.js`: Transição em moldura de folha sobre a mesa/caderno usando `assets/transition/mapa-fazenda-didatica.jpeg` (`2688×1512`) entrando da direita (`750 ms`), callback opcional `onMapCovered()` para trocar o cenário 3D sem flash por baixo do mapa, caminhonete percorrendo a estrada (~`2,5 s`) e pausa de `2,05 s` no desfecho 50/50 antes do fade-out (`450 ms`).
 - `js/fieldTransitionAudio.js`: Sintetizador Web Audio API dedicado à transição do mapa (`playMapUnfold`, `startEngine`/`updateEngine`/`stopEngine` com cascalho, `playMudStuck`, `playTreeCrash` + folhas, `playMascotComment` estilo *Animal Crossing* e `stopAll()` imediato ao pular/concluir).
 - `js/helpModalRenderer.js`: Renderizador compartilhado (`renderHelpModalContent`) dos 4 blocos didáticos espaçados (`.help-lead`, `.help-formula-card`, `.help-steps` numerado e `.help-example-card`) para os modais *"Preciso de ajuda?"* das 3 páginas de revisão, com suporte a overrides dinâmicos.
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.

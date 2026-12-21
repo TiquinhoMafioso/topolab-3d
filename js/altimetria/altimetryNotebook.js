@@ -1,5 +1,6 @@
 import { mountPocketCalculator } from '../fase1/pocketCalc.js';
 import { playWriteSound, playCrossOutSound, playPageFlipSound, playRewardSound } from '../fase1/paperAudio.js';
+import { showFieldCompletionMascot, hideFieldCompletionMascot, transitionToNextTerrain, navigateWithVignette } from '../fieldCompletionFx.js';
 
 /**
  * AltimetryNotebook — Caderneta espiral manuscrita da Fase 02 (Altimetria & Mira Falante).
@@ -40,8 +41,10 @@ export class AltimetryNotebook {
     });
     e.btnAddLance.addEventListener('click', () => this._addLanceRow());
     e.btnSubmit.addEventListener('click', () => this._submit());
-    e.btnNewMission.addEventListener('click', () => { this.close(); this.cb.onNewMission(); });
-    e.btnGuideNew.addEventListener('click', () => { this.close(); this.cb.onNewMission(); });
+    const goNext = () => { this.close(); transitionToNextTerrain(() => this.cb.onNewMission()); };
+    e.btnNewMission.addEventListener('click', goNext);
+    e.btnGuideNew.addEventListener('click', goNext);
+    document.getElementById('btn-nb-to-menu')?.addEventListener('click', () => navigateWithVignette('index.html'));
     e.btnBackField.addEventListener('click', () => this.close());
 
     e.notesList.addEventListener('click', (ev) => {
@@ -94,6 +97,9 @@ export class AltimetryNotebook {
     this.notes = [];
     this.attemptCount = 0;
     this.startedAt = performance.now();
+    hideFieldCompletionMascot();
+    const btnMenu = document.getElementById('btn-nb-to-menu');
+    if (btnMenu) btnMenu.hidden = true;
 
     const isTaq = mission.mode === 'taqueometria';
     const cotaATxt = Number(mission.cotaA ?? 100).toFixed(2).replace('.', ',');
@@ -254,8 +260,15 @@ export class AltimetryNotebook {
     this.els.feedbackMsg.textContent = res.ok ? '✓ Relatório de Altimetria Aprovado!' : '✗ Revisão necessária no levantamento';
     this.els.feedbackDiag.textContent = res.msg;
     this.els.btnNewMission.hidden = !res.ok;
+    const btnMenu = document.getElementById('btn-nb-to-menu');
+    if (btnMenu) btnMenu.hidden = !res.ok;
 
-    if (res.ok) playRewardSound();
+    if (res.ok) {
+      playRewardSound();
+      const tol = this.mission.mode === 'taqueometria' ? 0.45 : 0.12;
+      const rank = errM <= tol * 0.2 ? 'S' : errM <= tol * 0.55 ? 'A' : 'B';
+      showFieldCompletionMascot({ rank, errorCm: Math.round(errM * 100) });
+    }
     this.cb.onSubmitted({
       scenario: `alt_${this.mission.mode}_${truth.mission.title.slice(0, 18)}`,
       attemptNumber: this.attemptCount,

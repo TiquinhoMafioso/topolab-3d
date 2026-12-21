@@ -1,0 +1,158 @@
+/* ============================================================================
+ * FieldCompletionFx — Comemoração do Prof. Netúlio, botões finais na Caderneta
+ * e efeito de vinheta fechando ao voltar ao Menu (Fase 01 & Fase 02).
+ * ============================================================================ */
+
+.fc-mascot {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9990;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  animation: fcPopIn 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+.fc-mascot.is-leaving {
+  opacity: 0;
+  transform: translateY(16px) scale(0.94);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fc-bubble {
+  position: relative;
+  max-width: 270px;
+  padding: 11px 14px 10px;
+  background: #faf5e8;
+  color: #2d2622;
+  border: 1.5px solid #2d2622;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 rgba(45, 38, 34, 0.28);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.fc-bubble::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  bottom: 18px;
+  width: 13px;
+  height: 13px;
+  background: #faf5e8;
+  border-right: 1.5px solid #2d2622;
+  border-bottom: 1.5px solid #2d2622;
+  transform: rotate(-45deg);
+}
+.fc-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.fc-name { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #2e7d5b; }
+.fc-rank-pill {
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #f4ecd8;
+  border: 1px solid rgba(45, 38, 34, 0.35);
+  color: #2d2622;
+}
+.fc-rank-pill.is-s { background: #dcfce7; border-color: #15803d; color: #14532d; }
+.fc-rank-pill.is-b { background: #fef3c7; border-color: #b45309; color: #92400e; }
+.fc-speech { font-family: 'Patrick Hand', 'Segoe Print', cursive; font-size: 17px; line-height: 1.28; color: #1e293b; }
+.fc-dismiss { display: block; margin-top: 5px; font-size: 10px; color: #64584c; }
+
+.fc-avatar-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.fc-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(15, 29, 25, 0.36));
+  animation: fcHop 2.1s ease-in-out infinite 0.55s;
+}
+.fc-star {
+  position: absolute;
+  color: #d99b26;
+  font-size: 15px;
+  font-weight: 900;
+  pointer-events: none;
+  text-shadow: 0 1px 0 #2d2622;
+  animation: fcStarFloat 1.5s ease-out forwards;
+}
+
+/* Botões finais na Caderneta de Campo (sem emojis, ícones SVG lineares) */
+.nb-btn-terrain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #243f38 !important;
+  color: #faf5e8 !important;
+  border: 1.5px solid #2d2622 !important;
+  box-shadow: 2px 2px 0 #2d2622;
+}
+.nb-btn-terrain:hover { background: #2e7d5b !important; }
+.nb-btn-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #faf5e8 !important;
+  color: #2d2622 !important;
+  border: 1.5px solid #2d2622 !important;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.22);
+}
+.nb-btn-menu:hover { background: #efe6d2 !important; }
+
+/* Overlay de vinheta fechando ao voltar para o Menu Principal */
+.fc-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: all;
+  overflow: hidden;
+  background: transparent;
+}
+.fc-vignette::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260vmax;
+  height: 260vmax;
+  transform: translate(-50%, -50%) scale(1.15);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 0%, transparent 40%, rgba(15, 29, 25, 0.94) 56%, #0f1d19 66%);
+  transition: transform 550ms cubic-bezier(0.4, 0, 0.2, 1), background-color 550ms ease;
+}
+.fc-vignette.is-closing::before {
+  transform: translate(-50%, -50%) scale(0.001);
+}
+.fc-vignette.is-solid {
+  background: #0f1d19;
+  transition: background-color 180ms ease;
+}
+
+@keyframes fcPopIn {
+  0%   { opacity: 0; transform: translateY(34px) scale(0.76); }
+  70%  { opacity: 1; transform: translateY(-6px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fcHop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-5px) rotate(-1.8deg); }
+}
+@keyframes fcStarFloat {
+  0%   { opacity: 0; transform: translate(0, 8px) scale(0.5) rotate(-15deg); }
+  30%  { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(1.1) rotate(8deg); }
+  100% { opacity: 0; transform: translate(calc(var(--sx) * 1.4), calc(var(--sy) - 22px)) scale(0.75) rotate(22deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-mascot, .fc-avatar, .fc-star { animation: none !important; }
+  .fc-vignette::before { display: none; }
+  .fc-vignette { background: rgba(15, 29, 25, 0); transition: background-color 150ms ease; }
+  .fc-vignette.is-closing { background: #0f1d19; }
+}

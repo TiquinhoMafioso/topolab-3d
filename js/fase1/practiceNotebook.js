@@ -1,4 +1,5 @@
 import { playWriteSound, playCrossOutSound, playPageFlipSound, playRewardSound } from './paperAudio.js';
+import { showFieldCompletionMascot, hideFieldCompletionMascot, transitionToNextTerrain, navigateWithVignette } from '../fieldCompletionFx.js';
 import { completeContract, hasItem } from '../company.js';
 import { mountPocketCalculator } from './pocketCalc.js';
 
@@ -206,6 +207,9 @@ export class PracticeNotebook {
     this.els.feedbackBox.hidden = true;
     this.els.feedbackBox.className = 'nb-feedback';
     if (this.els.receipt) this.els.receipt.hidden = true;
+    const btnMenu = document.getElementById('btn-nb-to-menu');
+    if (btnMenu) btnMenu.hidden = true;
+    hideFieldCompletionMascot();
     this._renderEntries();
   }
 
@@ -235,9 +239,10 @@ export class PracticeNotebook {
     this.els.inTotal.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._evaluateReport(); });
     this.els.btnBackField.addEventListener('click', () => this.close());
 
-    const startNext = () => { this.resetForNewBuilding(); this.close(); this.callbacks.onNewBuilding(); };
+    const startNext = () => { this.close(); transitionToNextTerrain(() => { this.resetForNewBuilding(); this.callbacks.onNewBuilding(); }); };
     this.els.btnNewBuilding.addEventListener('click', startNext);
     this.els.btnGuideNew.addEventListener('click', startNext);
+    document.getElementById('btn-nb-to-menu')?.addEventListener('click', () => navigateWithVignette('index.html'));
     if (this.els.btnBackOffice) this.els.btnBackOffice.addEventListener('click', () => { this.close(); this.callbacks.onReturnToOffice?.(); });
   }
 
@@ -316,6 +321,9 @@ export class PracticeNotebook {
         const stars = absErr <= 0.05 ? '⭐⭐⭐⭐⭐' : absErr <= 0.15 ? '⭐⭐⭐⭐' : '⭐⭐⭐';
         const rank = absErr <= 0.05 ? 'S' : absErr <= 0.15 ? 'A' : 'B';
         playRewardSound();
+        showFieldCompletionMascot({ rank, errorCm: errCm });
+        const btnMenu = document.getElementById('btn-nb-to-menu');
+        if (btnMenu) btnMenu.hidden = false;
         if (this.els.receipt) {
           this.els.receipt.innerHTML = `<div class="nb-rec-head"><span class="nb-rec-rank"><span class="nb-rec-rank-badge">PRECISÃO ${rank}</span> ${stars}</span><span class="nb-rec-err">H real: ${fmtBR(Hreal)} m · Erro: ${errCm} cm</span></div>`;
           this.els.receipt.hidden = false;

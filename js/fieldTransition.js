@@ -43,7 +43,7 @@ function buildOverlaySvg() {
   </svg>`;
 }
 
-export function playFieldTransition(overlay, { standalone = true, onComplete = null } = {}) {
+export function playFieldTransition(overlay, { standalone = true, onMapCovered = null, onComplete = null } = {}) {
   if (!overlay) return;
   overlay.className = standalone ? 'ft-overlay field-transition is-standalone' : 'ft-overlay field-transition';
   overlay.innerHTML = `
@@ -79,14 +79,20 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
   // 0.78 para exatamente sobre a poça de barro da ilustração; 0.96 encosta na árvore da direita
   const stopRatio = outcome === 'mud' ? 0.78 : 0.96;
 
-  let rafId = 0, done = false, timers = [], lastDust = 0;
+  let rafId = 0, done = false, coveredFired = false, timers = [], lastDust = 0;
   const after = (ms, fn) => { const id = setTimeout(fn, ms); timers.push(id); };
+  const fireCovered = () => {
+    if (coveredFired) return;
+    coveredFired = true;
+    if (typeof onMapCovered === 'function') onMapCovered();
+  };
 
   function finish(instant = false) {
     if (done) return;
     done = true; cancelAnimationFrame(rafId); timers.forEach(clearTimeout);
     window.removeEventListener('keydown', onKey);
     audio.stopAll();
+    fireCovered();
     if (onComplete) {
       if (instant) { onComplete(); return; }
       overlay.classList.add('is-fading');
@@ -178,6 +184,7 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
   const startDrive = () => {
     if (startedDrive || done) return;
     startedDrive = true;
+    fireCovered();
     truckPos.setAttribute('opacity', '1');
     audio.startEngine();
     rafId = requestAnimationFrame(tick);

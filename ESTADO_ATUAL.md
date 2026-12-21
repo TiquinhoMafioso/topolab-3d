@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `4672c49` — Backup antes de alinhar triângulo 3D à face frontal das edificações)
+> Última atualização: 21/12/2026 (Último commit Git: `f399c63` — Backup antes de adicionar Croqui 3D inline para Nivelamento Geométrico)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -135,9 +135,10 @@ Terreno interativo/
     │   ├── altimetryCroqui3d.js         (315 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (341 linhas)
-    │   ├── altimetryExercisesApp.js     (379 linhas)
+    │   ├── altimetryExercisesApp.js     (388 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
+    │   ├── altimetryLevelingCroqui3d.js (258 linhas)
     │   ├── altimetryLighthouseExercise.js (183 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)

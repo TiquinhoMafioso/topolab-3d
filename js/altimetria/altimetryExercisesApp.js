@@ -5,6 +5,7 @@ import {
   clearAltimetrySvgHighlights,
 } from './altimetrySketchHighlights.js';
 import { createAltimetryCroqui3d } from './altimetryCroqui3d.js';
+import { createAltimetryLevelingCroqui3d } from './altimetryLevelingCroqui3d.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playPageFlipSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
@@ -67,6 +68,12 @@ function initApp() {
   let activeInput = ui.inputAns;
 
   const viewer3d = createAltimetryCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
+  const leveling3d = createAltimetryLevelingCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
+  const sync3dViewers = (ex) => {
+    const isLev = Boolean(ex && !ex.isBreather && (ex.type === 'nivelamento_simples' || ex.type === 'nivelamento_composto'));
+    viewer3d.setExercise(isLev ? null : ex);
+    leveling3d.setExercise(isLev ? ex : null);
+  };
   const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
   const flowUi = createStudyFlowUi({
     headRowEl: document.querySelector('.ex-head-row'),
@@ -123,8 +130,10 @@ function initApp() {
     if (show && currentEx && !currentEx.isBreather) {
       ui.solutionBox.innerHTML = buildAltimetryStepsHtml(currentEx);
       applyAltimetrySvgHighlights(ui.svgContent, currentEx);
+      leveling3d.setStepsHighlight(true);
     } else {
       clearAltimetrySvgHighlights(ui.svgContent);
+      leveling3d.setStepsHighlight(false);
     }
   }
 
@@ -168,7 +177,7 @@ function initApp() {
       ui.unit.textContent = currentEx.unit || '';
       applyChallengeEffects(false);
       flowUi.setMode('breather', currentEx);
-      viewer3d.setExercise(null);
+      sync3dViewers(null);
     } else {
       const numStr = String(currentEx.number).padStart(2, '0');
       ui.title.textContent = `Exercício #${numStr} — ${currentEx.title}`;
@@ -181,7 +190,7 @@ function initApp() {
       ui.askLabel.innerHTML = currentEx.askHtml || currentEx.askLabel;
       ui.unit.textContent = currentEx.unit;
       syncLabLink(currentEx);
-      viewer3d.setExercise(currentEx);
+      sync3dViewers(currentEx);
       flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
       const isChal = Boolean(currentEx.isChallenge);
       if (!isChal) applyChallengeEffects(false);

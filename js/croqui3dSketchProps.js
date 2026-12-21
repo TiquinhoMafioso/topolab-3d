@@ -162,10 +162,18 @@ export function buildSketchEnvironment(parent, L) {
   }
 }
 
-export function buildSketchTarget(parent, typeId, x, baseY, H) {
+export function buildSketchTarget(parent, typeId, frontX, baseY, H) {
   const tex = getSketchTextures();
-  const g = new THREE.Group(); g.position.set(x, baseY, 0);
   const w = Math.max(3.2, Math.min(6.4, H * 0.24));
+  const halfX = typeId === 'fortress_wall' ? w * 0.675
+    : typeId === 'castle' ? w * 0.45
+    : typeId === 'water_tower' ? w * 0.46
+    : typeId === 'wind_turbine' ? 0.85
+    : typeId === 'lighthouse' ? w * 0.48
+    : typeId === 'windmill' ? w * 0.54
+    : (w + 0.06) * 0.5;
+  const centerX = frontX + halfX;
+  const g = new THREE.Group(); g.position.set(centerX, baseY, 0);
 
   if (typeId === 'water_tower') {
     const legH = H * 0.78, cabH = H * 0.22, s = w * 0.44;
@@ -203,6 +211,6 @@ export function buildSketchTarget(parent, typeId, x, baseY, H) {
   }
 
   parent.add(g);
-  addHatchedShadow(parent, tex.shadow, x + w * 0.35, baseY, w * 0.3, w * 1.05, w * 0.88);
-  return w;
+  addHatchedShadow(parent, tex.shadow, centerX + w * 0.35, baseY, w * 0.3, w * 1.05, w * 0.88);
+  return halfX * 2;
 }

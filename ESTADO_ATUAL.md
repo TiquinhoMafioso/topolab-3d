@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `023f508` — Backup antes de bloquear menu de contexto globalmente)
+> Última atualização: 21/12/2026 (Último commit Git: `4672c49` — Backup antes de alinhar triângulo 3D à face frontal das edificações)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -58,8 +58,8 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── croqui3dSketchProps.js    (208 linhas)
-    ├── croqui3dViewer.js         (306 linhas)
+    ├── croqui3dSketchProps.js    (216 linhas)
+    ├── croqui3dViewer.js         (313 linhas)
     ├── fieldCompletionFx.js      (147 linhas)
     ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
@@ -132,7 +132,7 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
-    │   ├── altimetryCroqui3d.js         (310 linhas)
+    │   ├── altimetryCroqui3d.js         (315 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (341 linhas)
     │   ├── altimetryExercisesApp.js     (379 linhas)

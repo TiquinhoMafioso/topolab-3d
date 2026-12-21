@@ -120,12 +120,14 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     scene.fog.far = Math.max(130, span * 4.4);
 
     buildSketchEnvironment(contentGroup, L);
-    const bw = buildSketchTarget(contentGroup, ex.target?.id || 'building', L.tgtX, L.baseY, L.H);
+    const fullW = buildSketchTarget(contentGroup, ex.target?.id || 'building', L.tgtX, L.baseY, L.H);
 
+    // Triângulo encosta rigorosamente na face frontal da edificação (x = L.tgtX - 0.02 p/ evitar z-fighting)
+    const lineX = L.tgtX - 0.02;
     const O = new THREE.Vector3(L.stX, L.eyeY, 0);
-    const P_hor = new THREE.Vector3(L.tgtX, L.eyeY, 0);
-    const P_top = new THREE.Vector3(L.tgtX, L.topY, 0);
-    const P_bot = new THREE.Vector3(L.tgtX, L.baseY, 0);
+    const P_hor = new THREE.Vector3(lineX, L.eyeY, 0);
+    const P_top = new THREE.Vector3(lineX, L.topY, 0);
+    const P_bot = new THREE.Vector3(lineX, L.baseY, 0);
     const dirUp = new THREE.Vector3(0, 1, 0);
     const zenithH = Math.max(7.2, L.D * 0.26, L.H * 0.38);
     const zenithTop = O.clone().add(new THREE.Vector3(0, zenithH, 0));
@@ -134,16 +136,21 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     if (Math.abs(L.topY - L.eyeY) > 0.25) addTriFill(contentGroup, O, P_hor, P_top);
     if (ex.Z2 !== null && ex.Z2 !== undefined && Math.abs(L.baseY - L.eyeY) > 0.25) addTriFill(contentGroup, O, P_hor, P_bot);
 
-    // Eixo do Zênite (0°), Distância Horizontal D (vermelha tracejada), Visadas Z₁/Z₂ (azuis)
-    contentGroup.add(makeSketchLine([O, zenithTop], 0x2e5a88, true), makeSketchLine([O, P_hor], 0xc93b2b, true), makeSketchLine([O, P_top], 0x2e5a88, false));
+    // Eixo do Zênite (0°), Distância Horizontal D (vermelha tracejada), Visadas Z₁/Z₂ (azuis) e cateto frontal
+    contentGroup.add(
+      makeSketchLine([O, zenithTop], 0x2e5a88, true),
+      makeSketchLine([O, P_hor], 0xc93b2b, true),
+      makeSketchLine([O, P_top], 0x2e5a88, false),
+      makeSketchLine([new THREE.Vector3(lineX, Math.min(L.baseY, L.eyeY), 0), new THREE.Vector3(lineX, Math.max(L.topY, L.eyeY), 0)], 0xc93b2b, false)
+    );
     if (ex.Z2 !== null && ex.Z2 !== undefined) contentGroup.add(makeSketchLine([O, P_bot], 0x2e5a88, false));
     if (ex.situation === 'flat_rect_triangle') contentGroup.add(makeSketchLine([new THREE.Vector3(L.stX, L.stG, 0), O], 0xb45309, false));
 
-    // Símbolo de 90° ancorado exatamente no encontro da horizontal D com o eixo vertical do alvo
+    // Símbolo de 90° ancorado exatamente no encontro da horizontal D com a face frontal da edificação
     const sq = Math.min(1.6, L.D * 0.055);
     const sqS = Math.abs(L.topY - L.eyeY) > 0.25 ? (L.topY >= L.eyeY ? 1 : -1) : (L.baseY >= L.eyeY ? 1 : -1);
     contentGroup.add(makeSketchLine([
-      new THREE.Vector3(L.tgtX - sq, L.eyeY, 0), new THREE.Vector3(L.tgtX - sq, L.eyeY + sq * sqS, 0), new THREE.Vector3(L.tgtX, L.eyeY + sq * sqS, 0),
+      new THREE.Vector3(lineX - sq, L.eyeY, 0), new THREE.Vector3(lineX - sq, L.eyeY + sq * sqS, 0), new THREE.Vector3(lineX, L.eyeY + sq * sqS, 0),
     ], 0xc93b2b, false));
 
     // Arcos com raios claramente distintos para Z₁ (interno) e Z₂ (externo) sem sobreposição
@@ -162,8 +169,8 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
       addTag(`hᵢ = ${fmtBR(ex.hi, 2)} m`, 'is-amber', new THREE.Vector3(L.stX - 2.0, (L.stG + L.eyeY) * 0.5, 0));
     }
 
-    // Cota externa H = ? (sem spoiler)
-    const hx = L.tgtX + bw * 0.5 + 2.2;
+    // Cota externa H = ? com folga além da face traseira da edificação (sem atravessar o volume)
+    const hx = L.tgtX + fullW + 2.2;
     contentGroup.add(
       makeSketchLine([new THREE.Vector3(hx, L.baseY, 0), new THREE.Vector3(hx, L.topY, 0)], 0x991b1b, false),
       makeSketchLine([new THREE.Vector3(hx - 0.5, L.baseY, 0), new THREE.Vector3(hx + 0.5, L.baseY, 0)], 0x991b1b, false),

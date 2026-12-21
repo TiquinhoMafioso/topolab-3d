@@ -149,49 +149,54 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
     const D = Math.max(22, Math.min(54, m.dh || 38));
     const shift = Math.min(m.stG, m.baseY) - 1.2;
     const stG = m.stG - shift, eyeY = m.eyeY - shift, baseY = m.baseY - shift, topY = baseY + m.targetH;
-    const stX = -D * 0.5, lhX = D * 0.5;
+    const stX = -D * 0.5, frontX = D * 0.5, baseTowerR = 1.7, lhCenterX = frontX + baseTowerR;
 
-    // 1. Mar suave + Colina da estação + Rochedo do Farol
+    // 1. Mar suave + Colina da estação + Rochedo do Farol (centrado sob o farol)
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(D * 4.5, D * 3.2),
       new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
     );
     sea.rotation.x = -Math.PI / 2; sea.position.y = 0.02; contentGroup.add(sea);
     addEdgedMesh(contentGroup, new THREE.CylinderGeometry(8.5, 11.5, stG + 0.5, 8), 0xe6decb, stX, (stG - 0.5) * 0.5, 0);
-    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(5.6, 7.6, baseY + 0.5, 8), 0xd8cfc0, lhX, (baseY - 0.5) * 0.5, 0);
+    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(6.0, 8.0, baseY + 0.5, 8), 0xd8cfc0, lhCenterX, (baseY - 0.5) * 0.5, 0);
 
-    // 2. Teodolito simplificado + Farol listrado + Mira Falante
+    // 2. Teodolito + Farol listrado deslocado p/ trás (face frontal em x = frontX) + Mira alinhada em x = frontX
     const O = new THREE.Vector3(stX, eyeY, 0);
     contentGroup.add(makeSketchLine([new THREE.Vector3(stX, stG, 0), O], 0xb45309, false));
     addEdgedMesh(contentGroup, new THREE.BoxGeometry(0.9, 0.7, 0.7), 0xd97706, stX, eyeY, 0);
 
     const h = m.targetH, segH = h * 0.72;
-    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(1.15, 1.7, segH * 0.5, 8), 0xf8f5ee, lhX, baseY + segH * 0.25, 0);
-    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(0.95, 1.15, segH * 0.5, 8), 0xc93b2b, lhX, baseY + segH * 0.75, 0);
-    addEdgedMesh(contentGroup, new THREE.ConeGeometry(1.25, h * 0.28, 8), 0xc93b2b, lhX, baseY + segH + h * 0.14, 0);
+    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(1.15, baseTowerR, segH * 0.5, 8), 0xf8f5ee, lhCenterX, baseY + segH * 0.25, 0);
+    addEdgedMesh(contentGroup, new THREE.CylinderGeometry(0.95, 1.15, segH * 0.5, 8), 0xc93b2b, lhCenterX, baseY + segH * 0.75, 0);
+    addEdgedMesh(contentGroup, new THREE.ConeGeometry(1.25, h * 0.28, 8), 0xc93b2b, lhCenterX, baseY + segH + h * 0.14, 0);
 
-    const miraX = lhX - 4.0, miraZ = 0.55;
+    const miraX = frontX, miraZ = baseTowerR + 0.9;
     for (let i = 0; i < 8; i++) {
       addEdgedMesh(contentGroup, new THREE.BoxGeometry(0.36, 0.45, 0.18), i % 2 === 0 ? 0xfaf5e8 : 0xc93b2b, miraX, baseY + 0.225 + i * 0.45, miraZ, 0x3a3a3a);
     }
 
-    // 3. Triângulos translúcidos + 90° + Linhas de visada limpas + Cota A / hᵢ / Cota = ?
-    const P_hor = new THREE.Vector3(lhX, eyeY, 0), P_top = new THREE.Vector3(lhX, topY, 0), P_bot = new THREE.Vector3(lhX, baseY, 0);
+    // 3. Triângulos translúcidos + 90° rente à face frontal (x = frontX - 0.02) + Cota A / hᵢ / Cota = ?
+    const lineX = frontX - 0.02;
+    const P_hor = new THREE.Vector3(lineX, eyeY, 0), P_top = new THREE.Vector3(lineX, topY, 0), P_bot = new THREE.Vector3(lineX, baseY, 0);
     const dirUp = new THREE.Vector3(0, 1, 0), zTop = O.clone().add(new THREE.Vector3(0, Math.max(6, D * 0.22), 0));
-    contentGroup.add(makeSketchLine([O, zTop], 0x2e5a88, true), makeSketchLine([O, P_hor], 0x2e7d5b, true));
+    contentGroup.add(
+      makeSketchLine([O, zTop], 0x2e5a88, true),
+      makeSketchLine([O, P_hor], 0x2e7d5b, true),
+      makeSketchLine([new THREE.Vector3(lineX, Math.min(baseY, eyeY), 0), new THREE.Vector3(lineX, Math.max(m.askHeight ? topY : baseY, eyeY), 0)], 0x2e7d5b, false)
+    );
     addTag('Zênite (0°)', 'is-blue', zTop.clone().add(new THREE.Vector3(0, 1.1, 0)));
     addTag('D<sub>H</sub> = ?', 'is-blue', O.clone().lerp(P_hor, 0.48).add(new THREE.Vector3(0, -1.35, 0)));
     addTag(`Cota A = ${fmtBR(m.cotaA, 2)} m`, 'is-green', new THREE.Vector3(stX, stG - 1.3, 0.6));
     addTag(`h<sub>i</sub> = ${fmtBR(m.hi, 2)} m`, 'is-amber', new THREE.Vector3(stX - 3.2, (stG + eyeY) * 0.5, 0));
-    addTag('Mira', 'is-red', new THREE.Vector3(miraX - 1.9, baseY + 1.9, miraZ + 0.3));
-    addTag('Cota = ?', 'is-total', new THREE.Vector3(lhX + 2.8, baseY - 1.0, 0.5));
+    addTag('Mira', 'is-red', new THREE.Vector3(miraX, baseY + 4.1, miraZ + 0.4));
+    addTag('Cota = ?', 'is-total', new THREE.Vector3(frontX + 0.5, baseY - 1.35, -1.4));
 
     const sq = Math.min(1.9, D * 0.055);
     const r1 = Math.min(5.0, D * 0.14);
     addTriFill(contentGroup, O, P_hor, P_bot, 0xd97706);
     contentGroup.add(makeSketchLine([O, P_bot], 0xd97706, false));
     const sqS = (m.askHeight ? topY : baseY) >= eyeY ? 1 : -1;
-    contentGroup.add(makeSketchLine([new THREE.Vector3(lhX - sq, eyeY, 0), new THREE.Vector3(lhX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(lhX, eyeY + sq * sqS, 0)], 0x2e7d5b, false));
+    contentGroup.add(makeSketchLine([new THREE.Vector3(lineX - sq, eyeY, 0), new THREE.Vector3(lineX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(lineX, eyeY + sq * sqS, 0)], 0x2e7d5b, false));
 
     if (m.askHeight) {
       addTriFill(contentGroup, O, P_hor, P_top, 0x2e7d5b);
@@ -201,7 +206,7 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
       if (a1.line) contentGroup.add(a1.line); if (a2.line) contentGroup.add(a2.line);
       addTag(`Z<sub>1</sub> = ${fmtBR(m.z1, 1)}°`, 'is-blue', a1.mid);
       addTag(`Z<sub>2</sub> = ${fmtBR(m.z2, 1)}°`, 'is-amber', a2.mid);
-      const hx = lhX + 3.4;
+      const hx = lhCenterX + baseTowerR + 2.4;
       contentGroup.add(makeSketchLine([new THREE.Vector3(hx, baseY, 0), new THREE.Vector3(hx, topY, 0)], 0x991b1b, false));
       addTag('H = ?', 'is-total', new THREE.Vector3(hx + 2.1, (baseY + topY) * 0.5, 0));
     } else {

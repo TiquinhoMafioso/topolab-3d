@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `f3910ab` — Backup antes de redesenhar Hub no estilo Caderneta de Campo e remover card Modo Carreira)
+> Última atualização: 20/12/2026 (Último commit Git: `242d38a` — Backup antes de remover curvas do Hub, aplicar fundo verde e corrigir espiral do caderno)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -34,7 +34,7 @@ Terreno interativo/
 │   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
-│   ├── hubNotebook.css           (307 linhas — tema Caderneta de Campo pautada #FAF5E8, espiral lateral, Ranking carimbo/post-it e fichas das 4 Fases)
+│   ├── hubNotebook.css           (354 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
@@ -52,7 +52,7 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (274 linhas)
+    ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)

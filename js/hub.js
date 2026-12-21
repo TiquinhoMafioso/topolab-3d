@@ -3,7 +3,6 @@ import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
-import { initTopoBackground } from './topoBg.js';
 import { F1_EXERCISES_BASE, F2_ALT_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
 
 /**
@@ -210,13 +209,12 @@ function initHubPage() {
   const root = document.getElementById('hub-root');
   if (!root) return;
 
-  initTopoBackground('hub-topo-bg');
   renderHubState();
 
   let mascot = null;
   initAuthUi({
     mountEl: document.getElementById('hub-auth-slot'),
-    theme: 'light',
+    theme: 'dark',
     onProfileSync: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession()); },
   });
 

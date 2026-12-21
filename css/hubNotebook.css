@@ -3,58 +3,103 @@
    Paleta: papel #FAF5E8, nanquim #2D2622, cáqui #B8A37E, ardósia #3B4854, baliza #C93B2B
    ============================================================ */
 
-body { background: #f3f0e6; color: #2d2622; }
+:root {
+  --mat-bg: #2F4D47;
+  --mat-grid-minor: rgba(244, 241, 234, 0.05);
+  --mat-grid-major: rgba(244, 241, 234, 0.11);
+  --topbar-bg: #1B312C;
+  --topbar-border: rgba(255, 255, 255, 0.1);
+  --topbar-text: #F4F1EA;
+}
+
+html, body {
+  min-height: 100%;
+  background-color: var(--mat-bg) !important;
+  background-image:
+    radial-gradient(ellipse at 50% 40%, transparent 42%, rgba(15, 28, 25, 0.25) 100%),
+    linear-gradient(to right, var(--mat-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--mat-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-grid-minor) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100px 100px, 100px 100px, 20px 20px, 20px 20px !important;
+  background-attachment: fixed;
+  color: var(--topbar-text);
+}
 
 .hub-shell {
   max-width: 1220px;
-  padding: 20px 24px 128px;
+  padding: 24px 24px 128px;
 }
 
-/* Cabeçalho superior leve sobre as curvas de nível */
-.hub-header { margin-bottom: 18px; }
-.hub-brand h1 { color: #2d2622; }
-.hub-brand p { color: #5c5047; }
-.hub-brand-icon { box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.22); }
+/* Barra superior verde-escuro consistente com os Cadernos de Exercícios */
+.hub-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  width: 100%;
+  margin: 0;
+  padding: 10px 24px;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--topbar-border);
+  box-shadow: 0 4px 18px rgba(10, 22, 20, 0.30);
+}
+.hub-header-inner {
+  max-width: 1172px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hub-brand h1 { color: #f4f1ea; }
+.hub-brand p { color: rgba(244, 241, 234, 0.72); }
+.hub-brand-icon { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
+.auth-research-link {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f4f1ea !important;
+  border: 1px solid rgba(244, 241, 234, 0.24) !important;
+}
+.auth-research-link:hover { background: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important; }
 .auth-office-link {
-  background: #fdfaf2 !important;
-  color: #2d2622 !important;
-  border: 1.5px solid #2d2622 !important;
-  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.16);
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
 }
-.auth-office-link:hover { background: #f2ead7 !important; }
+.auth-office-link:hover { background: rgba(245, 158, 11, 0.28) !important; }
 
-/* ---- CADERNETA ABERTA (Container principal) ---- */
+/* ---- CADERNETA ABERTA (Container principal sobre o fundo verde) ---- */
 .hub-notebook-sheet {
   position: relative;
-  background-color: #faf5e8;
+  background-color: #faf6ee;
+  color: #2d2622;
   background-image:
-    linear-gradient(90deg, transparent 54px, rgba(201, 59, 43, 0.25) 54px, rgba(201, 59, 43, 0.25) 56px, transparent 56px),
-    repeating-linear-gradient(180deg, transparent 0 23px, rgba(74, 111, 165, 0.14) 23px 24px);
-  border: 1.5px solid #2d2622;
-  border-radius: 12px;
-  padding: 24px 28px 28px 74px;
+    linear-gradient(to right, transparent 0, transparent 52px, rgba(220, 38, 38, 0.32) 52px, rgba(220, 38, 38, 0.32) 53.5px, transparent 53.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(59, 130, 246, 0.20) 27px, rgba(59, 130, 246, 0.20) 28px);
+  border: 1px solid #d6cbb8;
+  border-radius: 4px 14px 14px 4px;
+  padding: 24px 28px 28px 72px;
+  overflow: visible;
   box-shadow:
-    0 4px 0 #ede4ce,
-    0 5px 0 #2d2622,
-    0 9px 0 #e4d8bd,
-    0 10px 0 rgba(45, 38, 34, 0.45),
-    0 22px 44px rgba(45, 38, 34, 0.14);
+    -4px 5px 0 #e6ddc9,
+    -8px 10px 0 #d5cab2,
+    0 18px 42px rgba(10, 22, 20, 0.42);
 }
+/* Espiral metálica idêntica à do Caderno de Exercícios (SVG repeat-y alinhado aos furos) */
 .hub-notebook-sheet::before {
   content: '';
   position: absolute;
-  left: 14px;
-  top: 22px;
-  bottom: 22px;
-  width: 24px;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38px;
+  z-index: 4;
   pointer-events: none;
-  background-image:
-    radial-gradient(circle at 12px 14px, #3b4854 5px, rgba(45, 38, 34, 0.3) 6px, transparent 7px),
-    linear-gradient(90deg, transparent 0 2px, #2d2622 2px 14px, transparent 14px);
-  background-size: 24px 36px, 24px 36px;
-  background-position: 0 0, 0 12px;
+  border-radius: 4px 0 0 4px;
+  background-color: #efe8d8;
+  border-right: 1px solid rgba(148, 163, 184, 0.45);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='28' viewBox='0 0 38 28'%3E%3Ccircle cx='25' cy='14' r='4.6' fill='%23334155'/%3E%3Ccircle cx='25' cy='14' r='3' fill='%230f172a'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%2394a3b8' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M2 10 C10 3, 24 4, 26 12' fill='none' stroke='%23f1f5f9' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M4 19 C11 23, 21 22, 25 16' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: repeat-y;
-  opacity: 0.72;
 }
 
 /* Cabeçalho interno da caderneta + checklist de progresso */
@@ -294,13 +339,15 @@ body { background: #f3f0e6; color: #2d2622; }
   border: 1.5px solid #2d2622;
   box-shadow: 4px 4px 0 rgba(45, 38, 34, 0.25);
 }
-.hub-footer { color: #6e6055; margin-top: 22px; }
+.hub-footer { color: rgba(244, 241, 234, 0.72); border-top-color: rgba(244, 241, 234, 0.14); margin-top: 26px; }
 
 @media (max-width: 760px) {
-  .hub-shell { padding: 14px 12px 136px; }
+  .hub-header { padding: 10px 14px; }
+  .hub-shell { padding: 16px 12px 136px; }
   .hub-notebook-sheet {
+    border-radius: 12px;
     padding: 18px 14px 20px;
-    background-image: repeating-linear-gradient(180deg, transparent 0 23px, rgba(74, 111, 165, 0.14) 23px 24px);
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(59, 130, 246, 0.20) 27px, rgba(59, 130, 246, 0.20) 28px);
   }
   .hub-notebook-sheet::before { display: none; }
   .nb-progress-box { width: 100%; justify-content: space-between; }

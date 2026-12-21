@@ -1,8 +1,10 @@
+import { createFieldTransitionAudio } from './fieldTransitionAudio.js';
+
 /**
- * FieldTransition — Transição em tela cheia (100vw x 100vh) usando a ilustração real
- * `assets/transition/mapa-fazenda-didatica.jpeg` entrando da extremidade direita,
- * com camada SVG alinhada (`xMidYMid slice`), caminhonete entrando da esquerda após a abertura
- * e sorteio 50/50 (atola no barro / encosta na árvore) com o Prof. Netúlio.
+ * FieldTransition — Transição em moldura de folha sobre a mesa/caderno usando a ilustração real
+ * `assets/transition/mapa-fazenda-didatica.jpeg` entrando da extremidade direita (750 ms),
+ * caminhonete percorrendo a estrada (~2,5 s) com áudio sincronizado (Web Audio API) e sorteio
+ * 50/50 (barro / árvore) com fala do Prof. Netúlio (~2,05 s) antes do fade-out.
  */
 
 const MAP_IMG_SRC = 'assets/transition/mapa-fazenda-didatica.jpeg';
@@ -71,6 +73,7 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
   const capTxt = overlay.querySelector('#ft-caption-txt');
   const neneFace = overlay.querySelector('#ft-nene-face');
 
+  const audio = createFieldTransitionAudio();
   const outcome = Math.random() < 0.5 ? 'mud' : 'tree';
   const totalLen = road.getTotalLength();
   // 0.78 para exatamente sobre a poça de barro da ilustração; 0.96 encosta na árvore da direita
@@ -83,15 +86,16 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
     if (done) return;
     done = true; cancelAnimationFrame(rafId); timers.forEach(clearTimeout);
     window.removeEventListener('keydown', onKey);
+    audio.stopAll();
     if (onComplete) {
       if (instant) { onComplete(); return; }
       overlay.classList.add('is-fading');
-      setTimeout(() => onComplete(), 380);
+      setTimeout(() => onComplete(), 450);
       return;
     }
     if (instant) { overlay.remove(); return; }
     overlay.classList.add('is-fading');
-    setTimeout(() => overlay.remove(), 440);
+    setTimeout(() => overlay.remove(), 460);
   }
 
   const onKey = (e) => { if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); finish(true); } };
@@ -102,6 +106,8 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
     after(750, () => finish(false));
     return;
   }
+
+  audio.playMapUnfold();
 
   function spawnDust(x, y) {
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -123,6 +129,8 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
       ).join('');
       neneFace.src = 'assets/mascot/nene-debochado.png';
       capTxt.textContent = 'Atolou no barro... o resto vai a pé!';
+      audio.playMudStuck();
+      after(360, () => { if (!done) audio.playMascotComment('debochado'); });
     } else {
       truckPos.setAttribute('transform', `translate(${(pt.x + 12).toFixed(1)}, ${(pt.y + 10).toFixed(1)}) rotate(-18)`);
       mapFrame.classList.add('is-shake');
@@ -132,18 +140,25 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
       ).join('');
       neneFace.src = 'assets/mascot/nene-bravo.png';
       capTxt.textContent = 'Curva fechada demais... chegamos no terreno!';
+      audio.playTreeCrash();
+      after(260, () => { if (!done) audio.playMascotComment('bravo'); });
     }
     capPill.classList.add('is-pop');
-    after(980, () => finish(false));
+    after(2050, () => finish(false));
   }
 
-  const DRIVE_MS = 1650;
+  const DRIVE_MS = 2500;
   let t0 = null;
   function tick(now) {
     if (done) return;
     if (t0 === null) t0 = now;
     const raw = Math.min(1, (now - t0) / DRIVE_MS);
-    const eased = raw < 0.85 ? raw : 0.85 + (1 - Math.pow(1 - (raw - 0.85) / 0.15, 2)) * 0.15;
+    // Aceleração suave no início + freada/derrapagem perto do final
+    const eased = raw < 0.16
+      ? (raw / 0.16) * (raw / 0.16) * 0.12
+      : raw < 0.84
+        ? 0.12 + ((raw - 0.16) / 0.68) * 0.76
+        : 0.88 + (1 - Math.pow(1 - (raw - 0.84) / 0.16, 2)) * 0.12;
     const dist = totalLen * stopRatio * eased;
     const pt = road.getPointAtLength(dist);
     const ptNext = road.getPointAtLength(Math.min(totalLen, dist + 8));
@@ -151,22 +166,24 @@ export function playFieldTransition(overlay, { standalone = true, onComplete = n
     const sway = Math.sin(raw * Math.PI * 5) * 3.2 * (1 - raw * 0.4);
 
     truckPos.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${(deg + sway).toFixed(1)})`);
+    audio.updateEngine(raw);
     if (pt.x > 10 && now - lastDust > 90) { lastDust = now; spawnDust(pt.x, pt.y); }
 
     if (raw < 1) rafId = requestAnimationFrame(tick);
     else triggerOutcome(pt, deg);
   }
 
-  // Carro só entra pela extrema esquerda depois que a moldura do mapa parar no lugar (~650ms)
+  // Carro só entra pela extrema esquerda depois que a moldura do mapa parar no lugar (~750ms)
   let startedDrive = false;
   const startDrive = () => {
     if (startedDrive || done) return;
     startedDrive = true;
     truckPos.setAttribute('opacity', '1');
+    audio.startEngine();
     rafId = requestAnimationFrame(tick);
   };
   mapFrame.addEventListener('animationend', startDrive, { once: true });
-  after(680, startDrive);
+  after(780, startDrive);
 }
 
 /** Dispara o mapa emoldurado entrando da direita sobre o Hub e navega ao concluir. */

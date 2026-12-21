@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `27319fd` — Backup antes de fixar Colinas na Fase 02 e adicionar Farol distante)
+> Última atualização: 21/12/2026 (Último commit Git: `5b49e4c` — Backup antes de ajustar retravamento de Pointer Lock ao sair do Menu ESC)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -46,7 +46,7 @@ Terreno interativo/
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
-│   ├── pauseNotebook.css         (212 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista e bloco ADM)
+│   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── sketchMode3d.css          (109 linhas — etiquetas manuscritas projetadas, aviso fora do alvo e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
@@ -95,7 +95,7 @@ Terreno interativo/
     │   ├── practiceApp.js        (394 linhas)
     │   ├── practiceLeveling.js   (379 linhas)
     │   ├── practiceNotebook.js   (400 linhas)
-    │   ├── practicePauseMenu.js  (336 linhas)
+    │   ├── practicePauseMenu.js  (370 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (364 linhas)
     │   ├── practiceScene.js      (383 linhas)

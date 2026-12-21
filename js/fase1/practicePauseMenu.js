@@ -113,6 +113,18 @@ export function createPracticePauseMenu({
   `;
   container.appendChild(overlay);
 
+  const relockPill = document.createElement('div');
+  relockPill.className = 'pm-relock-pill';
+  relockPill.textContent = 'Clique na tela para travar o cursor';
+  relockPill.hidden = true;
+  container.appendChild(relockPill);
+
+  const syncRelockPill = () => {
+    const dom = scene?.renderer?.domElement;
+    const locked = Boolean(dom && document.pointerLockElement === dom);
+    if (locked || !prefs.pointerLock || openState) relockPill.hidden = true;
+  };
+
   const el = {
     btnClose: overlay.querySelector('#pm-btn-close'),
     btnResume: overlay.querySelector('#pm-btn-resume'),
@@ -191,6 +203,7 @@ export function createPracticePauseMenu({
   function open() {
     if (openState) return;
     openState = true;
+    relockPill.hidden = true;
     scene?.releasePointerLock?.();
     scene?.keys?.clear();
     syncFullscreenUi();
@@ -199,12 +212,31 @@ export function createPracticePauseMenu({
     onOpenChange?.(true);
   }
 
+  function tryRequestLockSync() {
+    const dom = scene?.renderer?.domElement;
+    if (!dom || document.pointerLockElement === dom || scene?.mode === 'level') return;
+    try {
+      const p = dom.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { if (!openState && prefs.pointerLock) relockPill.hidden = false; });
+      }
+    } catch {
+      if (!openState && prefs.pointerLock) relockPill.hidden = false;
+    }
+  }
+
   function close(tryLock = false) {
     if (!openState) return;
     openState = false;
     overlay.hidden = true;
     onOpenChange?.(false);
-    if (tryLock && prefs.pointerLock) scene?.requestPointerLock?.();
+    if (!prefs.pointerLock || scene?.mode === 'level') { relockPill.hidden = true; return; }
+    if (tryLock) {
+      relockPill.hidden = true;
+      tryRequestLockSync();
+    } else {
+      relockPill.hidden = false;
+    }
   }
 
   function toggle() {
@@ -222,7 +254,7 @@ export function createPracticePauseMenu({
     prefs.pointerLock = el.chkLock.checked;
     saveCamPrefs(prefs);
     applyPrefsToScene();
-    if (!prefs.pointerLock) scene?.releasePointerLock?.();
+    if (!prefs.pointerLock) { relockPill.hidden = true; scene?.releasePointerLock?.(); }
   });
 
   el.sliderSens.addEventListener('input', () => {
@@ -234,6 +266,7 @@ export function createPracticePauseMenu({
   el.btnFull.addEventListener('click', toggleFullscreen);
   if (topFullscreenBtn) topFullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenUi);
+  document.addEventListener('pointerlockchange', syncRelockPill);
   onAuthChange(() => renderAdminTools());
 
   applyPrefsToScene();
@@ -277,7 +310,8 @@ export function bindSceneCameraInput(sc) {
   dom.addEventListener('pointerdown', (e) => {
     if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level' || isSketch()) return;
     if (sc.pointerLockEnabled && document.pointerLockElement !== dom && e.button === 0) {
-      sc.requestPointerLock();
+      e.preventDefault();
+      try { const p = dom.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* cooldown */ }
       return;
     }
     sc.dragState = { x: e.clientX, y: e.clientY, yaw: sc.camYaw, pitch: sc.camPitch, hz: sc.hzDeg, z: sc.zenithDeg };

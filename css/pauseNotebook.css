@@ -210,3 +210,22 @@
   padding-top: 6px; border-top: 1px solid rgba(47, 77, 71, 0.16);
 }
 @media (max-width: 520px) { .pm-controls-grid, .pm-nav-grid { grid-template-columns: 1fr; } }
+
+.pm-relock-pill {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(250, 245, 232, 0.94);
+  color: #2d2622;
+  border: 1.5px solid #2d2622;
+  box-shadow: 2px 3px 0 rgba(45, 38, 34, 0.25);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pm-relock-pill[hidden] { display: none !important; }

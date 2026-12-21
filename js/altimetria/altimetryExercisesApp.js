@@ -75,6 +75,8 @@ function initApp() {
     leveling3d.setExercise(isLev ? ex : null);
   };
   const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
+  studyFlow.skipSkill('mira_reading');
+  studyFlow.skipSkill('taqueometria_dh');
   const flowUi = createStudyFlowUi({
     headRowEl: document.querySelector('.ex-head-row'),
     promptEl: ui.prompt,

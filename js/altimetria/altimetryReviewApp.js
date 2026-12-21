@@ -1,4 +1,5 @@
 import { generateAltimetryDrill, fmtBR } from './altimetryDrillGenerator.js';
+import { createAltimetryTacheoCroqui3d } from './altimetryTacheoCroqui3d.js';
 import { ALT_HELP_TABS } from './altimetryReviewData.js';
 import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
@@ -41,7 +42,7 @@ const ui = {
   statStreak: $('alt-stat-streak'), statScore: $('alt-stat-score'), title: $('alt-title'),
   prompt: $('alt-prompt'), svgContent: $('alt-svg-content'), btnSkip: $('btn-alt-skip'),
   btnHelp: $('btn-alt-help'), numRow: $('alt-num-row'), choiceRow: $('alt-choice-row'),
-  inputAns: $('alt-input-ans'), unit: $('alt-unit'), btnCheck: $('btn-alt-check'),
+  askLabel: $('alt-ask-label'), inputAns: $('alt-input-ans'), unit: $('alt-unit'), btnCheck: $('btn-alt-check'),
   feedback: $('alt-feedback'), fbTitle: $('alt-fb-title'), fbDetail: $('alt-fb-detail'),
   btnNext: $('btn-alt-next'), helpBackdrop: $('alt-help-backdrop'), btnHelpClose: $('btn-alt-help-close'),
   helpTabs: $('alt-help-tabs'), helpSvg: $('alt-help-svg'), helpTitle: $('alt-help-title'), helpRules: $('alt-help-rules'),
@@ -56,6 +57,7 @@ let drillSolved = initProgress.solved;
 let totalScore = readSharedScore();
 let activeHelpIdx = 0;
 
+const tacheo3d = createAltimetryTacheoCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
 const studyFlow = createStudyFlow('topolab_recall_f2_alt_rev');
 const flowUi = createStudyFlowUi({ headRowEl: document.querySelector('.ex-head-row'), promptEl: ui.prompt, stageEl: $('alt-svg-wrap') });
 const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
@@ -136,13 +138,17 @@ function startDrill(withErase = false, excludeType = null) {
   if (isBreather) {
     ui.title.textContent = currentDrill.title;
     ui.prompt.textContent = currentDrill.promptText;
+    if (ui.askLabel) ui.askLabel.innerHTML = currentDrill.askLabel || '? =';
     ui.unit.textContent = currentDrill.unit || '';
     applyChallengeEffects(false);
+    tacheo3d.setExercise(null);
     flowUi.setMode('breather', currentDrill);
   } else {
     ui.title.textContent = `Treino #${String(currentDrill.number).padStart(2, '0')} — ${currentDrill.title}`;
     ui.prompt.textContent = currentDrill.prompt;
+    if (ui.askLabel) ui.askLabel.innerHTML = currentDrill.askHtml || '? =';
     ui.unit.textContent = currentDrill.unit || '';
+    tacheo3d.setExercise(currentDrill);
     flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
     const isChal = Boolean(currentDrill.isChallenge);
 
@@ -252,7 +258,9 @@ function checkNumericAnswer() {
     ? 'Tente novamente de cabeça — confira a operação e o sinal!'
     : currentDrill.type === 'mira_reading'
       ? 'Confira o decímetro inteiro abaixo do FM e conte cada dente do "E" (1 cm = 0,01 m).'
-      : currentDrill.isChallenge
+      : currentDrill.type === 'tacheo_inclined'
+        ? 'Em terreno inclinado, use Dₕ = 100 · (FS − FI) · sen²(Z) com a TopoCalc FX em modo DEG.'
+        : currentDrill.isChallenge
         ? 'Revise o passo a passo na aba 06 ("Preciso de ajuda?") e confira o sinal (+/−).'
         : 'Revise a fórmula na folha de ajuda ("Preciso de ajuda?") e tente novamente.';
   registerMiss(hint);

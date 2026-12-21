@@ -74,29 +74,75 @@ function genSlopeDirection() {
   };
 }
 
-// 3) Checagem de Fios (FS, FM, FI)
+// 3) Ocular — Fios da Mira (FS, FM, FI)
 function genStadiaCheck() {
   const halfCm = rndInt(12, 46);
   const fmCm = rndInt(80 + halfCm, 290 - halfCm);
-  const fs = Number(((fmCm + halfCm) / 100).toFixed(3));
-  const fm = Number((fmCm / 100).toFixed(3));
-  const fi = Number(((fmCm - halfCm) / 100).toFixed(3));
+  const fs = Number(((fmCm + halfCm) / 100).toFixed(2));
+  const fm = Number((fmCm / 100).toFixed(2));
+  const fi = Number(((fmCm - halfCm) / 100).toFixed(2));
   const ask = pick(['FM', 'FS', 'FI']);
   const ans = ask === 'FM' ? fm : ask === 'FS' ? fs : fi;
 
   return {
-    type: 'stadia_check', helpTab: 2, title: `Checagem de Fios (${ask})`,
-    prompt: `Pela relação de conferência dos fios estadimétricos, calcule o valor de ${ask} = ? em metros.`,
-    unit: 'm', answer: ans, tol: 0.005, decs: 3,
-    svg: `<svg viewBox="0 0 540 265" aria-label="Checagem de fios estadimétricos">
-      <rect x="210" y="24" width="54" height="218" rx="4" fill="#fffdf9" stroke="#1e293b" stroke-width="2.4"/>
-      <line x1="150" y1="62" x2="325" y2="62" stroke="#1d4ed8" stroke-width="2.4"/>
-      <line x1="130" y1="132" x2="345" y2="132" stroke="#dc2626" stroke-width="2.8"/>
-      <line x1="150" y1="202" x2="325" y2="202" stroke="#b45309" stroke-width="2.4"/>
-      <text x="336" y="68" fill="${ask === 'FS' ? '#dc2626' : '#1d4ed8'}" font-size="22" font-weight="700">FS = ${ask === 'FS' ? '?' : `${fmtBR(fs, 3)} m`}</text>
-      <text x="354" y="139" fill="#dc2626" font-size="23" font-weight="700">FM = ${ask === 'FM' ? '?' : `${fmtBR(fm, 3)} m`}</text>
-      <text x="336" y="208" fill="${ask === 'FI' ? '#dc2626' : '#b45309'}" font-size="22" font-weight="700">FI = ${ask === 'FI' ? '?' : `${fmtBR(fi, 3)} m`}</text>
-      <text x="115" y="138" text-anchor="end" fill="#475569" font-size="16" font-weight="700">Equidistantes</text>
+    type: 'stadia_check', helpTab: 2, title: `Ocular — Fios da Mira (${ask})`,
+    prompt: `Na ocular da luneta (K = 100), use FM = (FS + FI) ÷ 2 para encontrar o fio faltante ${ask} = ? em metros.`,
+    askHtml: `${ask} =`, unit: 'm', answer: ans, tol: 0.01, decs: 2,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Ocular da luneta com fios FS, FM e FI">
+      <circle cx="195" cy="132" r="96" fill="rgba(226,232,240,0.45)" stroke="#1e293b" stroke-width="2.6"/>
+      <rect x="172" y="42" width="46" height="180" rx="2" fill="#fffdf9" stroke="#1e293b" stroke-width="2"/>
+      <line x1="195" y1="36" x2="195" y2="228" stroke="#64748b" stroke-width="1.2"/>
+      <line x1="126" y1="84" x2="264" y2="84" stroke="#1d4ed8" stroke-width="2.4"/>
+      <line x1="106" y1="132" x2="284" y2="132" stroke="#dc2626" stroke-width="2.8"/>
+      <line x1="126" y1="180" x2="264" y2="180" stroke="#b45309" stroke-width="2.4"/>
+      <text x="195" y="248" text-anchor="middle" fill="#475569" font-size="14" font-weight="700">Ocular · K = 100</text>
+      <text x="314" y="90" fill="${ask === 'FS' ? '#dc2626' : '#1d4ed8'}" font-size="22" font-weight="700">FS = ${ask === 'FS' ? '?' : `${fmtBR(fs, 2)} m`}</text>
+      <text x="314" y="139" fill="#dc2626" font-size="23" font-weight="700">FM = ${ask === 'FM' ? '?' : `${fmtBR(fm, 2)} m`}</text>
+      <text x="314" y="186" fill="${ask === 'FI' ? '#dc2626' : '#b45309'}" font-size="22" font-weight="700">FI = ${ask === 'FI' ? '?' : `${fmtBR(fi, 2)} m`}</text>
+    </svg>`,
+  };
+}
+
+// 4b) Taqueometria em Terreno Inclinado (Dₕ = 100 · (FS − FI) · sen²(Z)) com Ver em 3D
+function genTacheoInclined() {
+  const half = rndInt(18, 42) / 100;
+  const fm = rndInt(140, 260) / 100;
+  const fs = Number((fm + half).toFixed(2));
+  const fi = Number((fm - half).toFixed(2));
+  const isUp = Math.random() < 0.5;
+  const zDeg = isUp ? rndInt(74, 84) : rndInt(96, 108);
+  const sinZ = Math.sin((zDeg * Math.PI) / 180);
+  const dh = Number((100 * (fs - fi) * sinZ * sinZ).toFixed(2));
+  const tX = 96, tY = isUp ? 168 : 96, mX = 406;
+  const mBaseY = isUp ? 124 : 210, mTopY = mBaseY - 78, mMidY = mBaseY - 39;
+
+  return {
+    type: 'tacheo_inclined', helpTab: 3, has3dViewer: true,
+    title: 'Taqueometria em Terreno Inclinado',
+    prompt: `Com Z = ${zDeg}° (K = 100) e leituras FS = ${fmtBR(fs, 2)} m, FM = ${fmtBR(fm, 2)} m e FI = ${fmtBR(fi, 2)} m, calcule Dₕ = ? em metros.`,
+    askHtml: 'D<sub>H</sub> =', unit: 'm', answer: dh, tol: 0.15, decs: 2,
+    meta: { fs, fm, fi, zDeg, dh },
+    svg: `<svg viewBox="0 0 540 265" aria-label="Croqui taqueometria em terreno inclinado">
+      <path d="M 38 ${tY + 38} L 185 ${tY + 38} L 285 ${mBaseY} L 495 ${mBaseY}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="${tX}" y1="${tY}" x2="${tX - 12}" y2="${tY + 38}" stroke="#1e293b" stroke-width="2.2"/>
+      <line x1="${tX}" y1="${tY}" x2="${tX + 12}" y2="${tY + 38}" stroke="#1e293b" stroke-width="2.2"/>
+      <circle cx="${tX}" cy="${tY}" r="5.5" fill="#d97706" stroke="#0f172a" stroke-width="1.6"/>
+      <line x1="${tX}" y1="${tY}" x2="${tX}" y2="${tY - 44}" stroke="#0f172a" stroke-width="1.7" stroke-dasharray="4 3"/>
+      <text x="${tX}" y="${tY - 50}" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">Zênite (0°)</text>
+      <rect x="${mX - 8}" y="${mTopY}" width="16" height="78" fill="#fffdf9" stroke="#1e293b" stroke-width="2"/>
+      <line x1="${mX - 8}" y1="${mTopY + 26}" x2="${mX + 8}" y2="${mTopY + 26}" stroke="#dc2626" stroke-width="3"/>
+      <line x1="${mX - 8}" y1="${mTopY + 52}" x2="${mX + 8}" y2="${mTopY + 52}" stroke="#dc2626" stroke-width="3"/>
+      <line x1="${tX}" y1="${tY}" x2="${mX - 8}" y2="${mMidY}" stroke="#1d4ed8" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <line x1="${tX}" y1="${tY}" x2="${mX - 8}" y2="${mTopY + 12}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>
+      <line x1="${tX}" y1="${tY}" x2="${mX - 8}" y2="${mBaseY - 12}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>
+      <text x="${tX + 30}" y="${tY - 10}" fill="#1d4ed8" font-size="17" font-weight="700">Z = ${zDeg}°</text>
+      <line x1="${tX}" y1="242" x2="${mX - 8}" y2="242" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <line x1="${tX}" y1="234" x2="${tX}" y2="249" stroke="#dc2626" stroke-width="2"/>
+      <line x1="${mX - 8}" y1="234" x2="${mX - 8}" y2="249" stroke="#dc2626" stroke-width="2"/>
+      <text x="248" y="236" text-anchor="middle" fill="#dc2626" font-size="21" font-weight="700">D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ?</tspan></text>
+      <text x="424" y="${mTopY + 14}" fill="#1d4ed8" font-size="16" font-weight="700">FS=${fmtBR(fs, 2)}</text>
+      <text x="424" y="${mMidY + 5}" fill="#0f172a" font-size="16" font-weight="700">FM=${fmtBR(fm, 2)}</text>
+      <text x="424" y="${mBaseY - 6}" fill="#b45309" font-size="16" font-weight="700">FI=${fmtBR(fi, 2)}</text>
     </svg>`,
   };
 }
@@ -212,6 +258,7 @@ const GENERATORS = [
   { type: 'slope_direction', fn: genSlopeDirection },
   { type: 'stadia_check', fn: genStadiaCheck },
   { type: 'stadia_dist', fn: genStadiaDist },
+  { type: 'tacheo_inclined', fn: genTacheoInclined },
   { type: 'grade_percent', fn: genGradePercent },
   { type: 'challenge_mira_dh', isChallenge: true, fn: genChallengeMiraDh },
   { type: 'challenge_grade_cota', isChallenge: true, fn: genChallengeGradeCota },

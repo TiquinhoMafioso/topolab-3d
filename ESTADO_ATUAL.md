@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `f399c63` — Backup antes de adicionar Croqui 3D inline para Nivelamento Geométrico)
+> Última atualização: 21/12/2026 (Último commit Git: `8562815` — Backup antes de mover Fios da Mira e Taqueometria para Revisão com 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -10,7 +10,7 @@ Terreno interativo/
 ├── altimetria-exercicios.html    (191 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H e Ver em 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
-├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
+├── altimetria-revisao.html       (184 linhas — Fase 02: Treino Rápido — Mira "E", Ré/Vante, Ocular FS/FM/FI, K=100, Taqueometria Inclinada 3D, i% e 2 Desafios)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (241 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa e vinheta)
@@ -133,9 +133,9 @@ Terreno interativo/
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
     │   ├── altimetryCroqui3d.js         (315 linhas)
-    │   ├── altimetryDrillGenerator.js   (237 linhas)
-    │   ├── altimetryExerciseGenerator.js (341 linhas)
-    │   ├── altimetryExercisesApp.js     (388 linhas)
+    │   ├── altimetryDrillGenerator.js   (284 linhas)
+    │   ├── altimetryExerciseGenerator.js (193 linhas)
+    │   ├── altimetryExercisesApp.js     (390 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryLevelingCroqui3d.js (258 linhas)
@@ -143,13 +143,14 @@ Terreno interativo/
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)
     │   ├── altimetryNotebook.js         (250 linhas)
-    │   ├── altimetryReviewApp.js        (369 linhas)
+    │   ├── altimetryReviewApp.js        (377 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
     │   ├── altimetrySketchGeometry.js   (234 linhas)
     │   ├── altimetrySketchHighlights.js (183 linhas)
     │   ├── altimetrySketchLabels.js     (148 linhas)
     │   ├── altimetrySketchMode3d.js     (192 linhas)
+    │   ├── altimetryTacheoCroqui3d.js   (217 linhas)
     │   ├── altimetryTape.js             (124 linhas)
     │   ├── altimetryValidation.js       (134 linhas)
     │   ├── distantLighthouse3d.js       (205 linhas)

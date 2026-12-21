@@ -11,10 +11,19 @@
   <link rel="stylesheet" href="css/fase1Exercises.css" />
   <link rel="stylesheet" href="css/exDeskTools.css" />
   <link rel="stylesheet" href="css/trigReview.css" />
+  <link rel="stylesheet" href="css/croqui3dViewer.css" />
   <link rel="stylesheet" href="css/helpModal.css" />
   <link rel="stylesheet" href="css/studyFlow.css" />
   <link rel="stylesheet" href="css/streakFeedback.css" />
   <link rel="stylesheet" href="css/missionTracker.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <script src="js/noContextMenu.js"></script>
 </head>
 <body>
@@ -66,7 +75,7 @@
 
           <section class="ex-answer-box" aria-label="Entrega da resposta">
             <div class="ex-answer-row" id="alt-num-row">
-              <label for="alt-input-ans">? =</label>
+              <label for="alt-input-ans" id="alt-ask-label">? =</label>
               <input type="text" inputmode="text" id="alt-input-ans" class="ex-answer-input" placeholder="____" autocomplete="off" />
               <span id="alt-unit">m</span>
               <button type="button" class="ex-stamp-btn" id="btn-alt-check">Corrigir</button>

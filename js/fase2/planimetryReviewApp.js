@@ -1,5 +1,6 @@
 import { generatePlanimetryDrill, fmtBR } from './planimetryDrillGenerator.js';
 import { PLANIMETRY_HELP_TABS } from './planimetryReviewData.js';
+import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
@@ -262,7 +263,7 @@ function renderHelpTab(idx) {
   });
   ui.helpSvg.innerHTML = tab.svg;
   ui.helpTitle.textContent = tab.title;
-  ui.helpRules.innerHTML = tab.rules.map((r) => `<li>${r}</li>`).join('');
+  renderHelpModalContent(ui.helpRules, tab);
 }
 
 function openHelpModal() {

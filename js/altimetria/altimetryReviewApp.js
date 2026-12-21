@@ -1,5 +1,6 @@
 import { generateAltimetryDrill, fmtBR } from './altimetryDrillGenerator.js';
 import { ALT_HELP_TABS } from './altimetryReviewData.js';
+import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playWriteSound, playPageFlipSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
@@ -269,24 +270,34 @@ function checkChoiceAnswer(choiceVal, clickedBtn) {
   }
 }
 
-function buildDynamicChallengeRules() {
+function buildDynamicChallengeOverrides() {
   const m = currentDrill?.helpMeta;
   if (!m) return null;
   if (m.mode === 'mira_dh') {
     const alvo = m.miraIsRe ? 'Ré (Ponto A)' : 'Vante (Ponto B)';
     const knownLbl = m.miraIsRe ? `Vante = ${fmtBR(m.otherVal, 3)} m` : `Ré = ${fmtBR(m.otherVal, 3)} m`;
-    return [
-      `<strong>Passo 1:</strong> Leia o fio médio (FM) na ocular para descobrir a <strong>${alvo}</strong>.`,
-      `<strong>Passo 2:</strong> Substitua em <strong>Δh = Ré − Vante</strong> usando <strong>${knownLbl}</strong>.`,
-      '<strong>Atenção ao sinal:</strong> Se Vante > Ré, o terreno desceu e <strong>Δh é negativo (−)</strong>.',
-    ];
+    return {
+      formulas: [{ label: 'Neste exercício', expr: '<span class="help-var is-violet">Δh</span> = <span class="help-var is-blue">Ré</span> − <span class="help-var is-green">Vante</span>' }],
+      steps: [
+        `Leia o Fio Médio (<span class="help-var is-red">FM</span>) na ocular para descobrir a <strong>${alvo}</strong>.`,
+        `Substitua em <strong>Δh = Ré − Vante</strong> usando <strong>${knownLbl}</strong>.`,
+        'Se Vante for maior que Ré, o terreno desceu — mantenha o <strong>sinal negativo (−)</strong>.',
+      ],
+    };
   }
   if (m.mode === 'grade_cota') {
-    return [
-      `<strong>Passo 1:</strong> Calcule o desnível em módulo: <strong>|Δh| = (${m.iPct} ÷ 100) × ${m.dh} m</strong>.`,
-      `<strong>Passo 2:</strong> Como a rampa ${m.isUp ? 'SOBE (aclive)' : 'DESCE (declive)'}, você <strong>${m.isUp ? 'SOMA (+)' : 'SUBTRAI (−)'}</strong> o desnível na Cota A (${fmtBR(m.cotaA, 2)} m).`,
-      '<strong>Dica:</strong> Confira o resultado na <strong>TopoCalc FX</strong> ao lado antes de corrigir.',
-    ];
+    const op = m.isUp ? 'SOMA (+)' : 'SUBTRAI (−)';
+    return {
+      formulas: [
+        { label: '1. Desnível', expr: `<span class="help-var is-red">|Δh|</span> = (${m.iPct} ÷ 100) × ${m.dh} m` },
+        { label: '2. Cota B', expr: `Cota B = ${fmtBR(m.cotaA, 2)} ${m.isUp ? '+' : '−'} <span class="help-var is-red">|Δh|</span>` },
+      ],
+      steps: [
+        `Calcule o desnível em módulo multiplicando <strong>${m.iPct}%</strong> pela distância horizontal (<span class="help-var is-blue">D<sub>H</sub></span> = ${m.dh} m).`,
+        `Como a rampa ${m.isUp ? 'sobe (aclive)' : 'desce (declive)'}, você <strong>${op}</strong> esse valor na Cota A (${fmtBR(m.cotaA, 2)} m).`,
+        'Confira o resultado na <strong>TopoCalc FX</strong> ao lado antes de corrigir.',
+      ],
+    };
   }
   return null;
 }
@@ -297,8 +308,8 @@ function renderHelpTab(idx) {
   ui.helpTabs.querySelectorAll('.dr-help-tab').forEach((b) => b.classList.toggle('active', Number(b.dataset.idx) === idx));
   ui.helpSvg.innerHTML = tab.svg;
   ui.helpTitle.textContent = tab.title;
-  const rules = (tab.id === 'challenges' && buildDynamicChallengeRules()) || tab.rules;
-  ui.helpRules.innerHTML = rules.map((r) => `<li>${r}</li>`).join('');
+  const overrides = tab.id === 'challenges' ? buildDynamicChallengeOverrides() : null;
+  renderHelpModalContent(ui.helpRules, tab, overrides);
 }
 
 function openHelpModal() {

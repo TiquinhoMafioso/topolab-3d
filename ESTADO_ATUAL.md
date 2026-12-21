@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `24efb3c` — Backup antes de corrigir reset e alternância de input na Revisão de Altimetria)
+> Última atualização: 21/12/2026 (Último commit Git: `d143daf` — Backup antes de melhorar didática e espaçamento de todos os modais de ajuda)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -9,14 +9,14 @@ Terreno interativo/
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
-├── altimetria-revisao.html       (173 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
+├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
-├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
+├── fase1-revisao.html            (179 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
-├── fase2-revisao.html            (171 linhas — Fase 03 (visual): Treino Rápido + Ordens de Serviço + Desafios Senos/Cossenos + Consulta 6 abas)
+├── fase2-revisao.html            (172 linhas — Fase 03 (visual): Treino Rápido + Ordens de Serviço + Desafios Senos/Cossenos + Consulta 6 abas)
 ├── fase3-planialtimetria.html    (618 linhas — Fase 04 (visual): Planialtimetria 3D; arquivo mantido sem renomear)
 ├── pesquisa.html                 (157 linhas — Painel do Professor / Pesquisa ADM com KPIs, Chart.js, tabela e exportação CSV)
 ├── server.ps1                    (83 linhas)
@@ -35,6 +35,7 @@ Terreno interativo/
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
 │   ├── fieldTransition.css       (178 linhas — moldura de folha `.field-transition-map-frame` sobre a mesa/caderno + etiquetas opacas no rodapé)
+│   ├── helpModal.css             (108 linhas — layout didático espaçado em 4 blocos dos modais "Preciso de ajuda?" nas 3 revisões)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
 │   ├── hubNotebook.css           (356 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
@@ -59,6 +60,7 @@ Terreno interativo/
     ├── croqui3dViewer.js         (315 linhas)
     ├── fieldTransition.js        (214 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
+    ├── helpModalRenderer.js      (35 linhas)
     ├── hub.js                    (270 linhas)
     ├── hubMascot.js              (222 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -115,8 +117,8 @@ Terreno interativo/
     │   ├── trigConversionDrills.js (178 linhas)
     │   ├── trigDrillGenerator.js (398 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (378 linhas)
-    │   ├── trigReviewData.js     (204 linhas)
+    │   ├── trigReviewApp.js      (382 linhas)
+    │   ├── trigReviewData.js     (271 linhas)
     │   ├── walkieBriefings.js    (144 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (392 linhas)
@@ -131,8 +133,8 @@ Terreno interativo/
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)
-    │   ├── altimetryReviewApp.js        (358 linhas)
-    │   ├── altimetryReviewData.js       (132 linhas)
+    │   ├── altimetryReviewApp.js        (369 linhas)
+    │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (399 linhas)
     │   ├── altimetrySketchLabels.js     (116 linhas)
     │   ├── altimetrySketchMode3d.js     (352 linhas)
@@ -149,8 +151,8 @@ Terreno interativo/
     │   ├── planimetryDrillGenerator.js (304 linhas)
     │   ├── planimetryLawDrills.js     (256 linhas)
     │   ├── planimetryMath.js          (168 linhas)
-    │   ├── planimetryReviewApp.js     (322 linhas)
-    │   └── planimetryReviewData.js    (135 linhas)
+    │   ├── planimetryReviewApp.js     (323 linhas)
+    │   └── planimetryReviewData.js    (193 linhas)
     ├── buildingEditor.js         (385 linhas)
     ├── buildings.js              (393 linhas)
     ├── challenges.js             (181 linhas)
@@ -178,6 +180,7 @@ Terreno interativo/
 - `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler, animação de perfil → perspectiva 3D e 3 presets de câmera).
 - `js/fieldTransition.js`: Transição em moldura de folha sobre a mesa/caderno usando `assets/transition/mapa-fazenda-didatica.jpeg` (`2688×1512`) entrando da direita (`750 ms`), caminhonete percorrendo a estrada (~`2,5 s` com aceleração/freada) e pausa de `2,05 s` no desfecho 50/50 (barro + `nene-debochado.png` / árvore + `nene-bravo.png` + `*POF!*` + folhas) antes do fade-out (`450 ms`), sincronizada com `fieldTransitionAudio.js` e corte imediato via `Espaço / Clique`.
 - `js/fieldTransitionAudio.js`: Sintetizador Web Audio API dedicado à transição do mapa (`playMapUnfold`, `startEngine`/`updateEngine`/`stopEngine` com cascalho, `playMudStuck`, `playTreeCrash` + folhas, `playMascotComment` estilo *Animal Crossing* e `stopAll()` imediato ao pular/concluir).
+- `js/helpModalRenderer.js`: Renderizador compartilhado (`renderHelpModalContent`) dos 4 blocos didáticos espaçados (`.help-lead`, `.help-formula-card`, `.help-steps` numerado e `.help-example-card`) para os modais *"Preciso de ajuda?"* das 3 páginas de revisão, com suporte a overrides dinâmicos.
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).

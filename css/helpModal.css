@@ -1,0 +1,108 @@
+/* ============================================================================
+ * HelpModal — Layout didático espaçado para "Preciso de ajuda?"
+ * Compartilhado por fase1-revisao.html, altimetria-revisao.html e fase2-revisao.html.
+ * ============================================================================ */
+
+.dr-help-modal {
+  max-width: 680px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dr-help-body {
+  overflow-y: auto;
+  max-height: 75vh;
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dr-help-body h4 { margin: 0; font-size: 23px; line-height: 1.25; color: #1f2937; }
+
+.dr-help-svg {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px dashed rgba(45, 38, 34, 0.22);
+}
+.dr-help-svg svg { display: block; width: 100%; max-height: 175px; height: auto; overflow: visible; }
+
+/* Container estruturado (substitui lista corrida) */
+.dr-help-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #2d2622;
+}
+
+.help-var { font-weight: 700; white-space: nowrap; }
+.help-var.is-blue   { color: #1d4ed8; }
+.help-var.is-red    { color: #dc2626; }
+.help-var.is-green  { color: #047857; }
+.help-var.is-violet { color: #6d28d9; }
+.help-var.is-amber  { color: #b45309; }
+.help-var sub, .help-formula-expr sub { font-size: 0.74em; line-height: 0; }
+
+/* 1. Conceito em 1 frase */
+.help-lead { margin: 0; font-size: 14.5px; line-height: 1.6; color: #334155; }
+
+/* 2. Cartão de Fórmulas */
+.help-formula-card {
+  background: #f4ecd8;
+  border: 1.5px solid rgba(45, 38, 34, 0.25);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.help-formula-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 2px 0;
+}
+.help-formula-row + .help-formula-row { border-top: 1px dashed rgba(45, 38, 34, 0.16); padding-top: 8px; }
+.help-formula-lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64584c; }
+.help-formula-expr { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700; color: #1e293b; letter-spacing: 0.01em; }
+
+/* 3. Passo a Passo Numerado */
+.help-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.help-step { display: flex; align-items: flex-start; gap: 10px; }
+.help-step-num {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #2f4d47;
+  color: #faf5e8;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.help-step-txt { flex: 1; font-size: 14px; line-height: 1.6; color: #2d2622; }
+
+/* 4. Exemplo Rápido */
+.help-example-card {
+  border-left: 3px solid #2e7d5b;
+  background: rgba(46, 125, 91, 0.07);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.help-example-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #2e7d5b; margin-bottom: 2px; }
+.help-example-line { font-size: 13.5px; line-height: 1.55; color: #1e293b; }

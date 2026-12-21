@@ -111,7 +111,7 @@ function genStadiaDist() {
 
   return {
     type: 'stadia_dist', helpTab: 3, title: 'Distância Rápida (K = 100)',
-    prompt: 'Com a luneta perfeitamente nivelada (Z = 90°), calcule a distância horizontal D_H = ? até a mira.',
+    prompt: 'Com a luneta perfeitamente nivelada (Z = 90°), calcule a distância horizontal Dₕ = ? até a mira.',
     unit: 'm', answer: dh, tol: 0.1, decs: 1,
     svg: `<svg viewBox="0 0 540 265" aria-label="Distância estadimétrica rápida">
       <line x1="88" y1="146" x2="412" y2="54" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 4"/>
@@ -121,7 +121,7 @@ function genStadiaDist() {
       <line x1="88" y1="146" x2="104" y2="226" stroke="#334155" stroke-width="2.2"/>
       <rect x="78" y="139" width="20" height="12" rx="2" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>
       <rect x="412" y="34" width="16" height="202" fill="#fffdf9" stroke="#1e293b" stroke-width="2.2"/>
-      <text x="245" y="136" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">D_H = ?  (Z = 90° · K = 100)</text>
+      <text x="245" y="136" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ?  (Z = 90° · K = 100)</tspan></text>
       <text x="436" y="60" fill="#1d4ed8" font-size="20" font-weight="700">FS = ${fmtBR(fs, 3)} m</text>
       <text x="436" y="226" fill="#b45309" font-size="20" font-weight="700">FI = ${fmtBR(fi, 3)} m</text>
     </svg>`,
@@ -144,7 +144,7 @@ function genGradePercent() {
     svg: `<svg viewBox="0 0 540 265" aria-label="Triângulo de rampa e declividade">
       <polygon points="96,214 434,214 434,76" fill="rgba(109,40,217,0.11)" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M 416 214 L 416 196 L 434 196" fill="none" stroke="#475569" stroke-width="1.8"/>
-      <text x="265" y="242" text-anchor="middle" fill="#1d4ed8" font-size="21" font-weight="700">D_H = ${dh} m</text>
+      <text x="265" y="242" text-anchor="middle" fill="#1d4ed8" font-size="21" font-weight="700">D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ${dh} m</tspan></text>
       <text x="446" y="152" fill="${askPercent ? '#1e293b' : '#dc2626'}" font-size="21" font-weight="700">Δh = ${askPercent ? `${fmtBR(deltaH, 2)} m` : '?'}</text>
       <text x="228" y="128" text-anchor="middle" fill="${askPercent ? '#dc2626' : '#6d28d9'}" font-size="22" font-weight="700">i = ${askPercent ? '?' : `${iPct}%`}</text>
     </svg>`,
@@ -191,7 +191,7 @@ function genChallengeGradeCota() {
   return {
     type: 'challenge_grade_cota', helpTab: 5, isChallenge: true,
     title: 'Rampa & Transporte de Cota',
-    prompt: `Partindo de A (Cota ${fmtBR(cotaA, 2)} m), uma rampa de ${iPct}% ${isUp ? 'SOBE (aclive)' : 'DESCE (declive)'} por D_H = ${dh} m. Calcule a Cota B.`,
+    prompt: `Partindo de A (Cota ${fmtBR(cotaA, 2)} m), uma rampa de ${iPct}% ${isUp ? 'SOBE (aclive)' : 'DESCE (declive)'} por Dₕ = ${dh} m. Calcule a Cota B.`,
     unit: 'm', answer: cotaB, tol: 0.05, decs: 2,
     helpMeta: { mode: 'grade_cota', cotaA, dh, iPct, isUp },
     svg: `<svg viewBox="0 0 540 265" aria-label="Rampa e transporte de cota">
@@ -201,7 +201,7 @@ function genChallengeGradeCota() {
       <circle cx="88" cy="${yA}" r="5" fill="#1d4ed8"/><circle cx="438" cy="${yB}" r="5" fill="#dc2626"/>
       <text x="88" y="${yA + 26}" text-anchor="middle" fill="#1d4ed8" font-size="18" font-weight="700">A = ${fmtBR(cotaA, 2)} m</text>
       <text x="438" y="${isUp ? yB - 14 : yB + 26}" text-anchor="middle" fill="#dc2626" font-size="19" font-weight="700">Cota B = ?</text>
-      <text x="263" y="${yA + (isUp ? 22 : -10)}" text-anchor="middle" fill="#475569" font-size="18" font-weight="700">D_H = ${dh} m</text>
+      <text x="263" y="${yA + (isUp ? 22 : -10)}" text-anchor="middle" fill="#475569" font-size="18" font-weight="700">D<tspan dy="3" font-size="0.72em">H</tspan><tspan dy="-3"> = ${dh} m</tspan></text>
       <text x="263" y="${(yA + yB) / 2 - 12}" text-anchor="middle" fill="#6d28d9" font-size="20" font-weight="700">i = ${iPct}% (${isUp ? '↗ sobe' : '↘ desce'})</text>
     </svg>`,
   };

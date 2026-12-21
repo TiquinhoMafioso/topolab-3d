@@ -1,5 +1,6 @@
 import { generateTrigDrill, fmtBR } from './trigDrillGenerator.js';
 import { HELP_TABS } from './trigReviewData.js';
+import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from './sciCalc.js';
 import { playWriteSound, playPageFlipSound, playRewardSound, playChallengeStampSound } from './paperAudio.js';
 import { animateSvgSketch } from './svgSketchAnimator.js';
@@ -297,17 +298,20 @@ function renderHelpTab(idx) {
   });
   ui.helpSvg.innerHTML = tab.svg;
   ui.helpTitle.textContent = tab.title;
-  let rules = tab.rules;
+  let overrides = null;
   if (tab.id === 'overlap' && currentDrill?.type === 'overlap' && currentDrill.helpMeta) {
     const { total, arcA, arcB } = currentDrill.helpMeta;
     const baseTxt = total === 180 ? 'A reta rasa inteira vale 180°.' : 'O ângulo reto inteiro vale 90°.';
-    rules = [
-      `Passo 1 (Conceito): ${baseTxt}`,
-      `Passo 2 (Por que passa de ${total}°?): Ao somar os dois arcos (${arcA}° + ${arcB}°), a região central (?) acaba somada duas vezes pela sobreposição.`,
-      `Passo 3 (Fórmula no seu exercício): Subtraia ${total}° da soma → ? = (${arcA}° + ${arcB}°) − ${total}°`,
-    ];
+    overrides = {
+      formulas: [{ label: 'Neste exercício', expr: `<span class="help-var is-red">?</span> = (${arcA}° + ${arcB}°) − ${total}°` }],
+      steps: [
+        baseTxt,
+        `Ao somar os dois arcos (<strong>${arcA}° + ${arcB}°</strong>), a região central (<span class="help-var is-red">?</span>) é contada duas vezes pela sobreposição.`,
+        `Subtraia <strong>${total}°</strong> dessa soma para descobrir o valor exato de <span class="help-var is-red">?</span>.`,
+      ],
+    };
   }
-  ui.helpRules.innerHTML = rules.map((r) => `<li>${r}</li>`).join('');
+  renderHelpModalContent(ui.helpRules, tab, overrides);
 }
 
 function openHelpModal() {

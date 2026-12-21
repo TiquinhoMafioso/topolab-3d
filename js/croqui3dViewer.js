@@ -86,6 +86,7 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(stage.clientWidth || 640, stage.clientHeight || 360, false);
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
     canvasWrap.appendChild(renderer.domElement);
     scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd8cdb8, 1.12));
     const sun = new THREE.DirectionalLight(0xffffff, 0.65); sun.position.set(-28, 52, 36); scene.add(sun);

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `6dd1ca8` — Backup antes de adicionar Cota da estação, hi e cálculo da Cota do Farol na Fase 02)
+> Última atualização: 21/12/2026 (Último commit Git: `023f508` — Backup antes de bloquear menu de contexto globalmente)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -59,7 +59,7 @@ Terreno interativo/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
-    ├── croqui3dViewer.js         (305 linhas)
+    ├── croqui3dViewer.js         (306 linhas)
     ├── fieldCompletionFx.js      (147 linhas)
     ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
@@ -69,6 +69,7 @@ Terreno interativo/
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
+    ├── noContextMenu.js          (26 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── streakFeedback.js         (188 linhas)
@@ -131,7 +132,7 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
-    │   ├── altimetryCroqui3d.js         (309 linhas)
+    │   ├── altimetryCroqui3d.js         (310 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (341 linhas)
     │   ├── altimetryExercisesApp.js     (379 linhas)

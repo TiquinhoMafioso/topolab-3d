@@ -1,5 +1,6 @@
 import { generateAltimetryDrill, fmtBR } from './altimetryDrillGenerator.js';
 import { createAltimetryTacheoCroqui3d } from './altimetryTacheoCroqui3d.js';
+import { diagnoseTacheoQuota, buildTacheoQuotaHelpOverrides } from './altimetryTacheoQuotaReview.js';
 import { ALT_HELP_TABS } from './altimetryReviewData.js';
 import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
@@ -260,7 +261,9 @@ function checkNumericAnswer() {
       ? 'Confira o decímetro inteiro abaixo do FM e conte cada dente do "E" (1 cm = 0,01 m).'
       : currentDrill.type === 'tacheo_inclined'
         ? 'Em terreno inclinado, use Dₕ = 100 · (FS − FI) · sen²(Z) com a TopoCalc FX em modo DEG.'
-        : currentDrill.isChallenge
+        : String(currentDrill.type || '').startsWith('tacheo_cota_')
+          ? diagnoseTacheoQuota(currentDrill, val)
+          : currentDrill.isChallenge
         ? 'Revise o passo a passo na aba 06 ("Preciso de ajuda?") e confira o sinal (+/−).'
         : 'Revise a fórmula na folha de ajuda ("Preciso de ajuda?") e tente novamente.';
   registerMiss(hint);
@@ -317,7 +320,11 @@ function renderHelpTab(idx) {
   ui.helpTabs.querySelectorAll('.dr-help-tab').forEach((b) => b.classList.toggle('active', Number(b.dataset.idx) === idx));
   ui.helpSvg.innerHTML = tab.svg;
   ui.helpTitle.textContent = tab.title;
-  const overrides = tab.id === 'challenges' ? buildDynamicChallengeOverrides() : null;
+  const overrides = tab.id === 'challenges'
+    ? buildDynamicChallengeOverrides()
+    : (idx === 3 && String(currentDrill?.type || '').startsWith('tacheo_cota_'))
+      ? buildTacheoQuotaHelpOverrides(currentDrill)
+      : null;
   renderHelpModalContent(ui.helpRules, tab, overrides);
 }
 

@@ -1,4 +1,5 @@
 import { buildMiraReadingSvg } from './altimetryMiraSvg.js';
+import { genTacheoQuotaUp, genTacheoQuotaFlat, genTacheoQuotaDown } from './altimetryTacheoQuotaReview.js';
 
 /**
  * AltimetryDrillGenerator — Gerador procedural 100% aleatório para a Revisão de Altimetria
@@ -287,6 +288,9 @@ const GENERATORS = [
   { type: 'stadia_check', fn: genStadiaCheck },
   { type: 'stadia_dist', fn: genStadiaDist },
   { type: 'tacheo_inclined', fn: genTacheoInclined },
+  { type: 'tacheo_cota_up', fn: genTacheoQuotaUp },
+  { type: 'tacheo_cota_flat', fn: genTacheoQuotaFlat },
+  { type: 'tacheo_cota_down', fn: genTacheoQuotaDown },
   { type: 'grade_percent', fn: genGradePercent },
   { type: 'challenge_mira_dh', isChallenge: true, fn: genChallengeMiraDh },
   { type: 'challenge_grade_cota', isChallenge: true, fn: genChallengeGradeCota },

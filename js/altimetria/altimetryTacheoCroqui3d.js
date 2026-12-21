@@ -82,10 +82,12 @@ export function createAltimetryTacheoCroqui3d({ wrapEl, svgEl }) {
   function buildScene(ex) {
     ensureThree(); clearContent();
     contentGroup = new THREE.Group(); scene.add(contentGroup);
-    const { fs, fm, fi, zDeg, dh } = ex.meta;
-    const D = Math.max(16, Math.min(34, dh * 0.45)), dyFM = D * Math.tan((90 - zDeg) * DEG);
-    const miraGraw = 1.55 + dyFM - fm, shift = Math.min(0, miraGraw) - 0.6;
-    const stG = -shift, eyeY = 1.55 - shift, miraG = miraGraw - shift;
+    const { fs, fm, fi, zDeg, dh, isCota, cotaA, hi, mode } = ex.meta;
+    const isFlat = isCota && mode === 'flat';
+    const eyeH = hi || 1.55;
+    const D = Math.max(16, Math.min(34, dh * 0.45)), dyFM = isFlat ? 0 : D * Math.tan((90 - zDeg) * DEG);
+    const miraGraw = eyeH + dyFM - fm, shift = Math.min(0, miraGraw) - 0.6;
+    const stG = -shift, eyeY = eyeH - shift, miraG = miraGraw - shift;
     const stX = -D * 0.5, frontX = D * 0.5, halfM = 0.18, lineX = frontX - 0.02;
 
     // 1. Terreno com platô do teodolito + rampa proporcional + platô da Mira
@@ -116,16 +118,19 @@ export function createAltimetryTacheoCroqui3d({ wrapEl, svgEl }) {
     const pHor = new THREE.Vector3(lineX, eyeY, 0), pFS = new THREE.Vector3(lineX, miraG + fs, 0);
     const pFM = new THREE.Vector3(lineX, miraG + fm, 0), pFI = new THREE.Vector3(lineX, miraG + fi, 0);
     const zTop = O.clone().add(new THREE.Vector3(0, Math.max(4.5, D * 0.22), 0));
-    const tri = new THREE.Mesh(
-      new THREE.BufferGeometry().setFromPoints([O, pHor, pFM]),
-      new THREE.MeshBasicMaterial({ color: 0x2e7d5b, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
-    );
-    tri.renderOrder = 4; contentGroup.add(tri);
     const dhY = Math.min(stG, miraG) - 0.55;
+    if (!isFlat) {
+      const tri = new THREE.Mesh(
+        new THREE.BufferGeometry().setFromPoints([O, pHor, pFM]),
+        new THREE.MeshBasicMaterial({ color: 0x2e7d5b, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+      );
+      tri.renderOrder = 4; contentGroup.add(tri, makeSketchLine([pHor, pFM], 0xd97706, false));
+    }
     contentGroup.add(
-      makeSketchLine([O, zTop], 0x2e5a88, true), makeSketchLine([O, pHor], 0xc93b2b, true),
-      makeSketchLine([O, pFM], 0x1d4ed8, false), makeSketchLine([O, pFS], 0x64748b, true),
-      makeSketchLine([O, pFI], 0x64748b, true), makeSketchLine([pHor, pFM], 0x2e7d5b, false),
+      makeSketchLine([O, zTop], 0x2e5a88, true),
+      makeSketchLine([O, pHor], isFlat ? 0x2e7d5b : 0xc93b2b, !isFlat),
+      makeSketchLine([O, pFM], isFlat ? 0x2e7d5b : 0x1d4ed8, false),
+      makeSketchLine([O, pFS], 0x64748b, true), makeSketchLine([O, pFI], 0x64748b, true),
       makeSketchLine([new THREE.Vector3(stX, dhY, 0.3), new THREE.Vector3(lineX, dhY, 0.3)], 0xc93b2b, true),
       makeSketchLine([new THREE.Vector3(stX, dhY - 0.35, 0.3), new THREE.Vector3(stX, dhY + 0.35, 0.3)], 0xc93b2b, false),
       makeSketchLine([new THREE.Vector3(lineX, dhY - 0.35, 0.3), new THREE.Vector3(lineX, dhY + 0.35, 0.3)], 0xc93b2b, false)
@@ -134,11 +139,17 @@ export function createAltimetryTacheoCroqui3d({ wrapEl, svgEl }) {
     if (arcZ.line) contentGroup.add(arcZ.line);
 
     addTag('Zênite (0°)', 'is-blue', zTop.clone().add(new THREE.Vector3(0, 0.85, 0)));
-    addTag(`Z = ${zDeg}°`, 'is-blue', arcZ.mid);
+    addTag(isFlat ? 'Z = 90° (Δh = 0)' : `Z = ${zDeg}°`, isFlat ? 'is-green' : 'is-blue', isFlat ? O.clone().lerp(pHor, 0.45).add(new THREE.Vector3(0, 0.9, 0)) : arcZ.mid);
     addTag(`FS = ${fmtBR(fs)}`, 'is-blue', new THREE.Vector3(frontX + 2.2, miraG + fs + 0.2, 0));
     addTag(`FM = ${fmtBR(fm)}`, 'is-amber', new THREE.Vector3(frontX + 2.2, miraG + fm, 0));
     addTag(`FI = ${fmtBR(fi)}`, 'is-blue', new THREE.Vector3(frontX + 2.2, miraG + fi - 0.2, 0));
-    addTag('D<sub>H</sub> = ?', 'is-total', new THREE.Vector3(0, dhY - 0.5, 0.3));
+    addTag(isCota ? 'D<sub>H</sub>' : 'D<sub>H</sub> = ?', isCota ? 'is-red' : 'is-total', new THREE.Vector3(0, dhY - 0.5, 0.3));
+    if (isCota) {
+      addTag(`Cota A = ${fmtBR(cotaA)} m`, 'is-green', new THREE.Vector3(stX, stG - 0.85, 0.5));
+      addTag(`h<sub>i</sub> = ${fmtBR(eyeH)} m`, 'is-amber', new THREE.Vector3(stX - 2.3, (stG + eyeY) * 0.5, 0));
+      addTag('Cota B = ?', 'is-total', new THREE.Vector3(frontX + 0.5, miraG - 0.95, 0.5));
+      if (!isFlat) addTag('Δh', 'is-amber', new THREE.Vector3(lineX - 1.1, (eyeY + miraG + fm) * 0.5, 0.2));
+    }
 
     const midY = (Math.min(stG, miraG) + Math.max(eyeY + 3, miraG + 4)) * 0.5, dist = Math.max(22, D * 1.25), c = new THREE.Vector3(0, midY, 0);
     controls.minDistance = 6; controls.maxDistance = 56;
@@ -207,7 +218,7 @@ export function createAltimetryTacheoCroqui3d({ wrapEl, svgEl }) {
   new ResizeObserver(() => resize()).observe(wrapEl);
   return {
     setExercise(ex) {
-      const ok = Boolean(ex && !ex.isBreather && ex.type === 'tacheo_inclined' && ex.has3dViewer);
+      const ok = Boolean(ex && !ex.isBreather && ex.has3dViewer && String(ex.type || '').startsWith('tacheo_'));
       currentEx = ok ? ex : null; toggleBtn.hidden = !ok;
       if (!ok) { hide(true); return; }
       if (isOpen && !isTrans) { buildScene(ex); resize(); goPreset('perspective', 650, true); }

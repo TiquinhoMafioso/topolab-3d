@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `d118fd9` — Backup antes de remover spoiler do treino Sobe ou Desce e plantar tripé no chão)
+> Última atualização: 21/12/2026 (Último commit Git: `95f1ef4` — Backup antes de adicionar 3 variações de Transporte de Cota Taqueométrico na Revisão)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -133,7 +133,7 @@ Terreno interativo/
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
     │   ├── altimetryCroqui3d.js         (315 linhas)
-    │   ├── altimetryDrillGenerator.js   (312 linhas)
+    │   ├── altimetryDrillGenerator.js   (316 linhas)
     │   ├── altimetryExerciseGenerator.js (201 linhas)
     │   ├── altimetryExercisesApp.js     (390 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
@@ -143,14 +143,15 @@ Terreno interativo/
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)
     │   ├── altimetryNotebook.js         (250 linhas)
-    │   ├── altimetryReviewApp.js        (378 linhas)
+    │   ├── altimetryReviewApp.js        (385 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
     │   ├── altimetrySketchGeometry.js   (234 linhas)
     │   ├── altimetrySketchHighlights.js (183 linhas)
     │   ├── altimetrySketchLabels.js     (148 linhas)
     │   ├── altimetrySketchMode3d.js     (192 linhas)
-    │   ├── altimetryTacheoCroqui3d.js   (217 linhas)
+    │   ├── altimetryTacheoCroqui3d.js   (228 linhas)
+    │   ├── altimetryTacheoQuotaReview.js (140 linhas)
     │   ├── altimetryTape.js             (124 linhas)
     │   ├── altimetryValidation.js       (134 linhas)
     │   ├── distantLighthouse3d.js       (205 linhas)

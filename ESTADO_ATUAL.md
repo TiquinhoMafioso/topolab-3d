@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `1029257` — Backup antes de corrigir abas da caderneta, animação e rótulos do altimetria-lab)
+> Última atualização: 21/12/2026 (Último commit Git: `e3657d6` — Backup antes de ajustar fluxo em 2 etapas da ajuda na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -130,7 +130,7 @@ Terreno interativo/
     │   ├── altimetryApp.js              (388 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (335 linhas)
-    │   ├── altimetryExercisesApp.js     (326 linhas)
+    │   ├── altimetryExercisesApp.js     (331 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)

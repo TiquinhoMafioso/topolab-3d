@@ -115,7 +115,7 @@ function initApp() {
     stepsVisible = show;
     ui.solutionBox.hidden = !show;
     const span = ui.btnSteps?.querySelector('span');
-    if (span) span.textContent = show ? 'Ocultar Passo a Passo' : 'Mostrar Passo a Passo';
+    if (span) span.textContent = show ? 'Ocultar Passo a Passo' : 'Ver Passo a Passo';
     if (show && currentEx && !currentEx.isBreather) {
       ui.solutionBox.innerHTML = buildAltimetryStepsHtml(currentEx);
       applyAltimetrySvgHighlights(ui.svgContent, currentEx);
@@ -153,6 +153,8 @@ function initApp() {
     ui.helpPanel.hidden = true;
     ui.solutionBox.hidden = true;
     ui.solutionBox.innerHTML = '';
+    const stepsSpan = ui.btnSteps?.querySelector('span');
+    if (stepsSpan) stepsSpan.textContent = 'Ver Passo a Passo';
 
     if (isBreather) {
       ui.title.textContent = currentEx.title;
@@ -270,9 +272,15 @@ function initApp() {
     playPageFlipSound();
     ui.btnHelp.hidden = true;
     ui.helpPanel.hidden = false;
-    setStepsVisibility(true);
+  }
 
-    if (!revealedSteps && !finishedCurrent) {
+  function toggleSteps() {
+    if (!currentEx || currentEx.isBreather) return;
+    playPageFlipSound();
+    const willShow = !stepsVisible;
+    setStepsVisibility(willShow);
+
+    if (willShow && !revealedSteps && !finishedCurrent) {
       revealedSteps = true;
       finishedCurrent = true;
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true, isChallenge: Boolean(currentEx.isChallenge) });
@@ -288,10 +296,7 @@ function initApp() {
   }
 
   ui.btnHelp.addEventListener('click', openInlineHelp);
-  ui.btnSteps.addEventListener('click', () => {
-    playPageFlipSound();
-    setStepsVisibility(!stepsVisible);
-  });
+  ui.btnSteps.addEventListener('click', toggleSteps);
 
   ui.btnSkip.addEventListener('click', () => {
     const prevType = currentEx && !currentEx.isBreather ? currentEx.type : null;

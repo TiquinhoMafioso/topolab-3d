@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `f4d638c` — Backup antes de adicionar variações de colinas e 3 níveis de leitura do farol)
+> Última atualização: 21/12/2026 (Último commit Git: `953f400` — Backup antes de melhorar clareza didática do Modo Croqui 3D na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -48,7 +48,7 @@ Terreno interativo/
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
-│   ├── sketchMode3d.css          (109 linhas — etiquetas manuscritas projetadas, aviso fora do alvo e faixa HUD do Modo Croqui 3D)
+│   ├── sketchMode3d.css          (122 linhas — etiquetas manuscritas projetadas, cartão compacto Mira K=100, subscritos e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
 │   ├── trigReview.css            (338 linhas — Treino Rápido, input GMS 3 campos, botões de escolha rápida caderneta, carimbo de Desafio e Modal Ajuda)
@@ -130,7 +130,7 @@ Terreno interativo/
     │   ├── fieldLoadingScreen.js (337 linhas)
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
-    │   ├── altimetryApp.js              (399 linhas)
+    │   ├── altimetryApp.js              (394 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (335 linhas)
     │   ├── altimetryExercisesApp.js     (331 linhas)
@@ -142,9 +142,10 @@ Terreno interativo/
     │   ├── altimetryReviewApp.js        (369 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
+    │   ├── altimetrySketchGeometry.js   (228 linhas)
     │   ├── altimetrySketchHighlights.js (180 linhas)
-    │   ├── altimetrySketchLabels.js     (116 linhas)
-    │   ├── altimetrySketchMode3d.js     (341 linhas)
+    │   ├── altimetrySketchLabels.js     (144 linhas)
+    │   ├── altimetrySketchMode3d.js     (192 linhas)
     │   ├── altimetryTape.js             (124 linhas)
     │   ├── distantLighthouse3d.js       (173 linhas)
     │   ├── gentleHillsTerrain.js        (226 linhas)
@@ -245,8 +246,9 @@ Terreno interativo/
 - `js/altimetria/hillsProps.js`: Composição costeira de `Colinas` estilo *Bad North*: muretas baixas de pedra escura, pilares quebrados e 2 arcos de ruína nas bordas externas, 2 casinhas nórdicas caiadas de branco no Terraço Central, vegetação rasteira com pontinhos creme/amarelos agrupada nas quinas e anéis sutis de ondulação na água.
 - `js/altimetria/altimetryMission.js`: Sorteador 50/50 dos **2 desafios da Fase 02 exclusivamente em `Colinas`** (`taqueometria`: 2 Triângulos + Mira Falante no Farol Distante; `nivelamento`: Nivelamento Geométrico entre Estacas A e B), com `Cota A` variada (`50–250 m`) e Briefings obrigatórios no Walkie-Talkie.
 - `js/altimetria/altimetryScene.js`: Cena Three.js da Fase 02 integrando os 4 mapas, árvores procedurais, troca de equipamento no tripé (`Teodolito` vs `Nível Óptico` com `Z = 90°` travado e rotação real da alidade/luneta), Mira Falante exclusiva nas mãos do Estagiário (`[Q]`), Trena Vertical `hᵢ` (`[T]`), gancho de pausa para o Modo Croqui 3D (`[B]`) e ocular estadimétrica fisicamente calibrada (`K = 100`, zoom até `12×`).
-- `js/altimetria/altimetrySketchMode3d.js`: Controlador do **Modo Croqui 3D (`[B]`)** na Fase 02 reutilizando `sketchWaveShader.js` (contaminando ilha, props, topógrafo e Estagiário Lucas em croqui a lápis com contornos suaves), pausando jogador/Estagiário/Walkie-Talkie e desenhando a geometria real da última visada: apenas Zênite + Plano Horizontal tracejado antes da 1ª visada; Plano Horizontal + barra `FM (Ré/Vante)` + fios `FS`/`FI` no Nível Óptico; Cone Estadimétrico 3D (`FS`/`FM`/`FI` `K = 100`) + arcos `Z`/`α` + `D_H`/`Δh` no Teodolito (ou cone tracejado âmbar de `20 m` se fora da mira/alvo).
-- `js/altimetria/altimetrySketchLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas e faixa HUD do Modo Croqui 3D da Fase 02 (reutilizando `css/sketchMode3d.css`), sem etiquetas antes da 1ª visada e sem spoilers de leitura (`FS`/`FM`/`FI`, `D_H = ?`, `Δh = ?`, `Cota B = ?`, `hᵢ` medido ou `?`, `Z` e `α` reais).
+- `js/altimetria/altimetrySketchGeometry.js`: Construtor geométrico do Modo Croqui 3D da Fase 02 (`buildAltimetryRig` + `createLighthouseSightMemory`): memória automática das visadas `Z₁` (topo) e `Z₂` (base) do Farol, triângulos retângulos com planos translúcidos (Verde `#2E7D5B` / Âmbar `#D97706`), símbolo `90°`, colchete `H = ?`, feixe verde da Mira, plano horizontal translúcido (`Z = 90°`) + barras `Ré`/`Vante`/`Δh` no Nivelamento e câmera automática de corte lateral (perfil perpendicular).
+- `js/altimetria/altimetrySketchMode3d.js`: Controlador do **Modo Croqui 3D (`[B]`)** na Fase 02 reutilizando `sketchWaveShader.js` e `sketchCameraInput.js`, com abertura suave em corte lateral (`0,68 s`), voo livre completo e retorno animado exato.
+- `js/altimetria/altimetrySketchLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas com anticolisão 2D iterativa (sem sobreposição entre `hᵢ`, `Z₁`, `Z₂` e `Mira`), cartão compacto único `Mira (K = 100) · FS · FM · FI`, notação limpa `D<sub>H</sub> = ?` e zero spoilers.
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), campo `hᵢ` medido via `[T]` com nota didática, calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
 - `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.
 - `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, ajuda inline na folha com Passo a Passo colorido sincronizado ao croqui (`altimetrySketchHighlights.js`), botão `Abrir TopoLab 3D` (enviando os dados da questão via query string para `altimetria-lab.html`), `Revisar Altimetria`, toggle `Ocultar/Mostrar Passo a Passo`, travamento `Bloqueado`, Micromissões + estrelinhas, Active Recall, Respiro Mental e `TopoCalc FX` + Bloco de Notas.

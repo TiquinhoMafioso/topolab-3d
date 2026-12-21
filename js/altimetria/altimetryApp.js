@@ -143,6 +143,7 @@ function initAltimetryApp() {
       ui.ocularOverlay.hidden = true; scene.setMode('walk'); renderPrompts();
     } else if (act === 'pickup') {
       st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
+      sketchMode?.resetSightMemory?.();
       scene.pickupTripod(); showToast('Tripé recolhido. Caminhe até outra estação e pressione [E] para montar.'); renderPrompts();
     } else if (act === 'v-tape') {
       const res = scene.toggleVerticalTape();
@@ -164,25 +165,18 @@ function initAltimetryApp() {
     lastTerrainId = 'hills'; lastBiomeId = chosenBiome;
     const isSelTaq = selection === 'taq_below' || selection === 'taq_mid' || selection === 'taq_above';
     const forcedMode = isSelTaq ? 'taqueometria' : (selection === 'nivelamento' ? 'nivelamento' : null);
-    const hillsVariant = isSelTaq
-      ? selection.slice(4)
-      : (forcedMode === 'nivelamento' ? pickRand(['below', 'mid']) : pickRand(['below', 'mid', 'above']));
+    const hillsVariant = isSelTaq ? selection.slice(4) : pickRand(forcedMode === 'nivelamento' ? ['below', 'mid'] : ['below', 'mid', 'above']);
     st.scenario = createPracticeScenario('hills', chosenBiome, { hillsVariant });
     st.mission = createAltimetryMission(st.scenario, forcedMode);
     st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true;
     leveling.stop(); leveling.setBiome(st.scenario.biome?.id);
-
-    scene.setupMission(st.scenario, st.mission);
-    notebook.resetForMission(st.mission);
+    scene.setupMission(st.scenario, st.mission); sketchMode?.resetSightMemory?.(); notebook.resetForMission(st.mission);
     ui.scenTitle.textContent = st.scenario.title;
     ui.missionPill.textContent = st.mission.mode === 'nivelamento' ? 'NIVELAMENTO' : st.mission.badge;
     ui.missionPill.classList.toggle('is-niv', st.mission.mode === 'nivelamento');
     if (ui.btnInternMira) ui.btnInternMira.innerHTML = st.mission.mode === 'taqueometria' ? '<kbd>Q</kbd> Estagiário: Mira no Farol' : '<kbd>Q</kbd> Estagiário: Mira aqui';
-    pauseMenu?.refreshAdminTools?.();
-
-    renderEquipmentUI();
-    renderPrompts();
+    pauseMenu?.refreshAdminTools?.(); renderEquipmentUI(); renderPrompts();
     walkie?.triggerMissionBriefing(st.scenario.id, st.mission.briefing);
     showToast(`${st.mission.badge}: ${st.mission.shortDesc}`);
   }
@@ -202,6 +196,7 @@ function initAltimetryApp() {
         ui.hairFs.style.top = `calc(50% - ${clamped.toFixed(3)}%)`;
         ui.hairFi.style.top = `calc(50% + ${clamped.toFixed(3)}%)`;
       }
+      sketchMode?.recordAim?.({ station: scene.station, hi: scene.hi, aimHz: hzDeg, aimZ: zenithDeg, lighthouse: st.scenario?.lighthouse, miraHeld: scene.isMiraHeldByIntern(), miraPos: scene.mira.getPosition() });
     },
     onPointerLockEsc: () => {
       if (!notebook?.isOpen() && ui.levelOverlay.hidden && !walkie?.isOpen()) pauseMenu?.open();
@@ -233,7 +228,7 @@ function initAltimetryApp() {
     getContext: () => ({
       station: scene.station, hi: scene.hi, equipment: scene.equipment,
       hasAimed: st.ocularAimInitialized, aimZ: scene.zenithDeg, aimHz: scene.hzDeg,
-      miraHeld: scene.isMiraHeldByIntern(), miraPos: scene.mira.getPosition(),
+      miraHeld: scene.isMiraHeldByIntern(), miraPos: scene.mira.getPosition(), lighthouse: st.scenario?.lighthouse,
       targetBoxes: scene.staticBoxes, stakes: st.mission?.stakes || null,
       measuredHi: st.measuredHi, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),

@@ -43,6 +43,19 @@
   border-color: #d97706;
   font-size: 15px;
 }
+.sk3d-tag sub { font-size: 0.72em; line-height: 0; }
+.sk3d-tag.sk3d-mira-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 10px;
+  color: #065f46;
+  border-color: rgba(46, 125, 91, 0.65);
+  background: rgba(246, 253, 249, 0.95);
+}
+.sk3d-mc-title { font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 0.03em; }
+.sk3d-mc-wires { font-size: 15px; font-weight: 700; color: #1e293b; }
 
 /* Faixa HUD minimalista durante o Modo Croqui 3D */
 .sk3d-hud-bar {

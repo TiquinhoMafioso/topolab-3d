@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 
 /**
- * AltimetrySketchLabels — Projeção 3D -> 2D das etiquetas manuscritas e faixa HUD
- * do Modo Croqui 3D na Fase 02 (Altimetria & Mira Falante), reutilizando `css/sketchMode3d.css`
- * e sempre sem revelar o gabarito das leituras/cotas.
+ * AltimetrySketchLabels — Projeção 3D -> 2D das etiquetas manuscritas com anticolisão 2D,
+ * cartão compacto agrupado para a Mira (K = 100), notação limpa (`D<sub>H</sub>`) e zero spoilers.
  */
 
 const fmtNum = (v, dec = 2) => Number(v).toFixed(dec).replace('.', ',');
 
 const TAG_DEFS = [
-  { key: 'hi',        cls: 'is-amber' },
-  { key: 'Z',         cls: 'is-blue' },
-  { key: 'alpha',     cls: 'is-green' },
-  { key: 'FS',        cls: 'is-blue' },
-  { key: 'FM',        cls: 'is-red' },
-  { key: 'FI',        cls: 'is-amber' },
-  { key: 'DH',        cls: 'is-red' },
-  { key: 'dh',        cls: 'is-red' },
-  { key: 'cotaB',     cls: 'is-total' },
-  { key: 'offTarget', cls: 'is-warn' },
+  { key: 'hi',       cls: 'is-amber' },
+  { key: 'Z',        cls: 'is-blue' },
+  { key: 'Z1',       cls: 'is-green' },
+  { key: 'Z2',       cls: 'is-amber' },
+  { key: 'miraCard', cls: 'sk3d-mira-card' },
+  { key: 'DH',       cls: 'is-green' },
+  { key: 'H',        cls: 'is-total' },
+  { key: 're',       cls: 'is-green' },
+  { key: 'vante',    cls: 'is-amber' },
+  { key: 'dh',       cls: 'is-red' },
+  { key: 'cotaB',    cls: 'is-total' },
 ];
 
 export function createAltimetrySketchLabels({ container, onRequestExit }) {
@@ -40,7 +40,7 @@ export function createAltimetrySketchLabels({ container, onRequestExit }) {
   hud.hidden = true;
   hud.innerHTML = `
     <span class="sk3d-hud-title">✏️ MODO CROQUI 3D</span>
-    <span class="sk3d-hud-keys">WASD Voar · Espaço/Shift Subir/Descer · Arrastar Girar · Scroll Zoom</span>
+    <span class="sk3d-hud-keys">WASD Voar · Espaço/Shift Subir/Descer · Mouse Girar · Scroll Zoom</span>
     <button type="button" class="sk3d-exit-btn" id="btn-alt-sk3d-exit"><kbd>B</kbd> Voltar ao Campo</button>
   `;
   const hudKeys = hud.querySelector('.sk3d-hud-keys');
@@ -57,18 +57,38 @@ export function createAltimetrySketchLabels({ container, onRequestExit }) {
     if (!visible) Object.values(tags).forEach((el) => { el.hidden = true; });
   }
 
-  function update({ anchors, camera, width, height, equipment = 'theodolite', aim = {}, measuredHi = null, opacity = 1 }) {
-    if (!anchors || !camera || opacity <= 0.05) {
-      layer.style.opacity = '0';
-      return;
+  function separateOverlaps(placed) {
+    for (let iter = 0; iter < 3; iter++) {
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i], b = placed[j];
+          const ox = (a.w + b.w) * 0.5 + 8 - Math.abs(a.x - b.x);
+          const oy = (a.h + b.h) * 0.5 + 6 - Math.abs(a.y - b.y);
+          if (ox > 0 && oy > 0) {
+            if (oy <= ox) {
+              const push = oy * 0.52;
+              if (a.y <= b.y) { a.y -= push; b.y += push; }
+              else { a.y += push; b.y -= push; }
+            } else {
+              const push = ox * 0.52;
+              if (a.x <= b.x) { a.x -= push; b.x += push; }
+              else { a.x += push; b.x -= push; }
+            }
+          }
+        }
+      }
     }
+  }
+
+  function update({ anchors, camera, width, height, equipment = 'theodolite', aim = {}, sightMem = {}, measuredHi = null, opacity = 1 }) {
+    if (!anchors || !camera || opacity <= 0.05) { layer.style.opacity = '0'; return; }
     layer.style.opacity = String(Math.min(1, opacity));
 
     const hasAimed = Boolean(aim.hasAimed) && Number.isFinite(aim.z);
     if (hudKeys) {
       hudKeys.textContent = hasAimed
-        ? 'WASD Voar · Espaço/Shift Subir/Descer · Arrastar Girar · Scroll Zoom'
-        : 'Abra a ocular [E] para traçar a visada · WASD Voar · Arrastar Girar';
+        ? 'WASD Voar · Espaço/Shift Subir/Descer · Mouse Girar · Scroll Zoom'
+        : 'Abra a ocular [E] para traçar a visada · WASD Voar · Mouse Girar';
     }
     if (!hasAimed) {
       Object.values(tags).forEach((el) => { el.hidden = true; });
@@ -76,39 +96,47 @@ export function createAltimetrySketchLabels({ container, onRequestExit }) {
     }
 
     const isLevel = equipment === 'level';
-    const alphaVal = 90 - aim.z;
     const hasHi = Number.isFinite(measuredHi);
+    const z1Val = sightMem.z1 ?? (aim.z < 90 ? aim.z : null);
+    const z2Val = sightMem.z2 ?? (aim.z >= 90 ? aim.z : null);
 
-    const texts = {
-      hi:        hasHi ? `hᵢ = ${fmtNum(measuredHi, 2)} m` : 'hᵢ = ?',
-      Z:         isLevel ? 'Z = 90° (Plano Horizontal)' : `Z = ${fmtNum(aim.z, 2)}°`,
-      alpha:     `α = ${alphaVal < 0 ? '−' : ''}${fmtNum(Math.abs(alphaVal), 2)}°`,
-      FS:        'FS',
-      FM:        isLevel ? 'FM (Ré/Vante)' : 'FM',
-      FI:        'FI',
-      DH:        'D_H = ?',
-      dh:        'Δh = ?',
-      cotaB:     'Cota B = ?',
-      offTarget: '⚠️ Visada fora da mira/alvo',
+    const htmlMap = {
+      hi:       hasHi ? `h<sub>i</sub> = ${fmtNum(measuredHi, 2)} m` : 'h<sub>i</sub> = ?',
+      Z:        isLevel ? 'Z = 90° (Plano Horizontal)' : `Z = ${fmtNum(aim.z, 2)}°`,
+      Z1:       z1Val !== null ? `Z<sub>1</sub> = ${fmtNum(z1Val, 2)}°` : '',
+      Z2:       z2Val !== null ? `Z<sub>2</sub> = ${fmtNum(z2Val, 2)}°` : '',
+      miraCard: '<span class="sk3d-mc-title">Mira (K = 100)</span><span class="sk3d-mc-wires">FS · FM · FI</span>',
+      DH:       'D<sub>H</sub> = ?',
+      H:        'H = ?',
+      re:       'Ré (Estaca A)',
+      vante:    'Vante (Estaca B)',
+      dh:       'Δh = ?',
+      cotaB:    'Cota B = ?',
     };
 
+    const placed = [];
     for (const def of TAG_DEFS) {
       const el = tags[def.key];
       const worldPt = anchors[def.key];
-      if (!worldPt) { el.hidden = true; continue; }
+      const content = htmlMap[def.key];
+      if (!worldPt || !content) { el.hidden = true; continue; }
 
       proj.copy(worldPt).project(camera);
       if (proj.z > 1 || proj.z < -1) { el.hidden = true; continue; }
       const sx = (proj.x * 0.5 + 0.5) * width;
       const sy = (-proj.y * 0.5 + 0.5) * height;
-      if (sx < -40 || sx > width + 40 || sy < -30 || sy > height + 30) {
-        el.hidden = true;
-        continue;
-      }
+      if (sx < -50 || sx > width + 50 || sy < -35 || sy > height + 35) { el.hidden = true; continue; }
+
       el.hidden = false;
-      el.textContent = texts[def.key];
-      el.style.left = `${sx.toFixed(1)}px`;
-      el.style.top = `${sy.toFixed(1)}px`;
+      el.innerHTML = content;
+      const w = el.offsetWidth || 78, h = el.offsetHeight || 26;
+      placed.push({ el, x: sx, y: sy, w, h });
+    }
+
+    separateOverlaps(placed);
+    for (const p of placed) {
+      p.el.style.left = `${Math.max(40, Math.min(width - 40, p.x)).toFixed(1)}px`;
+      p.el.style.top = `${Math.max(26, Math.min(height - 62, p.y)).toFixed(1)}px`;
     }
   }
 

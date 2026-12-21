@@ -1,16 +1,25 @@
 import * as THREE from 'three';
 import { InternCharacter3D } from './internCharacter3d.js';
+import { InternWaterFX } from './internWaterFx.js';
 
 /**
- * InternAI — IA autônoma, comandos diretos ([Q] Mira / [N] Nivelar), travessuras na ocular
- * (`sway`, `hand`, `bee` + [G] Gritar!) e efeitos sonoros leves via Web Audio API
- * (sem alterar `paperAudio.js`) para o Estagiário Lucas na Fase 02.
+ * InternAI — IA autônoma, comandos diretos ([Q] Mira / [N] Nivelar), travessia a nado
+ * ida e volta até o Farol distante, travessuras na ocular (`sway`, `hand`, `bee` + [G] Gritar!)
+ * e efeitos sonoros leves via Web Audio API para o Estagiário Lucas na Fase 02.
  */
 
 const WALK_SPEED = 2.6;
 const HURRY_SPEED = 6.5;
+const SWIM_SPEED = 8.4;
+const WATER_Y = 0.08;
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function getSurfaceY(scenario, x, z) {
+  const lh = scenario?.lighthouse;
+  if (lh && Math.hypot(x - lh.pos.x, z - lh.pos.z) <= 6.8) return lh.baseY;
+  return scenario.getGroundY(x, z);
+}
 
 // --- Efeitos sonoros leves próprios (Web Audio API) ---
 let internAudioCtx = null;
@@ -60,15 +69,29 @@ function playBeeBuzz() {
   osc.start(t); lfo.start(t); osc.stop(t + 0.75); lfo.stop(t + 0.75);
 }
 
+function playSplashSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const dur = 0.28, len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const filt = ctx.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.setValueAtTime(680, ctx.currentTime); filt.Q.value = 1.2;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.11, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  src.connect(filt).connect(g).connect(ctx.destination); src.start();
+}
+
 export class InternAI {
   constructor(threeScene, callbacks = {}) {
     this.cb = callbacks; // { onToast, onPrankChange, onAutoLeveled }
     this.char = new InternCharacter3D();
+    this.waterFx = new InternWaterFX(threeScene);
     threeScene.add(this.char.group);
     Object.assign(this, {
       x: -34, y: 1, z: 2, yaw: 0, state: 'free', freeSub: 'follow', freeTimer: 5,
       target: null, miraAnchor: null, levelTimer: 0, prank: null, lastPrank: null,
       prankTimer: rand(16, 24), prankClock: 0, beeBuzzCd: 0, startleT: 0, wasInOcular: false,
+      inWater: false, isWet: false, wetDryTimer: 0, swimT: 0,
       hopT: 0, hopFromY: 1, hopToY: 1, stuckTimer: 0, lastProgressPos: { x: 0, z: 0 },
       bubbleText: '', bubbleTimer: 0, _projVec: new THREE.Vector3(),
     });
@@ -86,28 +109,24 @@ export class InternAI {
     Object.assign(this, {
       x: px, y: py, z: pz, yaw: 0, state: 'free', freeSub: 'follow', freeTimer: rand(4, 7),
       target: null, miraAnchor: null, prank: null, prankTimer: rand(16, 24), startleT: 0, hopT: 0,
+      inWater: false, isWet: false, wetDryTimer: 0, swimT: 0,
       wasInOcular: false, stuckTimer: 0, lastProgressPos: { x: px, z: pz }, bubbleText: '', bubbleTimer: 0,
     });
+    this.char.setWet(false);
+    this.waterFx.reset();
     this.char.group.position.set(px, py, pz);
     this.cb.onPrankChange?.(null);
   }
 
-  /** Comando [Q]: Estagiário apressa o passo e vem segurar a Mira Falante no ponto indicado. */
-  commandHoldMira(targetPos, snappedLabel = null, station = null, mira = null) {
+  /** Comando [Q]: Estagiário corre (e nada se precisar) até segurar a Mira Falante no destino. */
+  commandHoldMira(targetPos, snappedLabel = null, _station = null, mira = null) {
     this.prank = null; this.cb.onPrankChange?.(null);
     this.miraAnchor = { ...targetPos, snappedLabel };
     this.target = { x: targetPos.x, z: targetPos.z };
-    if (snappedLabel === 'base do Farol' && Math.hypot(targetPos.x - this.x, targetPos.z - this.z) > 22) {
-      this.state = 'holding_mira'; this.stuckTimer = 0; this.prankTimer = rand(18, 28);
-      this._snapBehindMira(this.miraAnchor, station);
-      this.char.group.position.set(this.x, this.y, this.z);
-      this.char.group.rotation.y = this.yaw;
-      if (mira) { mira.setPosition(targetPos.x, targetPos.y, targetPos.z); mira.setVisible(true); mira.setTilt(0, 0); if (station) mira.facePoint(station.x, station.z); }
-      this.say('Cruzei de bote pro Farol! Mira firme aqui na base!', 3.6);
-      return;
-    }
     this.state = 'goto_mira'; this.stuckTimer = 0;
-    this.say(pick(['Tô indo!', 'Chegando com a mira!', 'Já vou segurar aí!']), 2.6);
+    if (mira) { mira.setVisible(false); mira.setTilt(0, 0); }
+    const farWater = snappedLabel === 'base do Farol' && Math.hypot(targetPos.x - this.x, targetPos.z - this.z) > 15;
+    this.say(farWater ? pick(['Partiu nadar até o Farol!', 'Bora cair na água pro Farol!']) : pick(['Tô indo!', 'Chegando com a mira!', 'Já vou segurar aí!']), 2.8);
   }
 
   /** Comando [N]: Estagiário apressa o passo até o tripé e nivela o equipamento (~2,5 s). */
@@ -177,34 +196,60 @@ export class InternAI {
     }
   }
 
-  _moveToward(tx, tz, speed, dt, scenario, obstacles, stopDist = 0.85, urgent = false) {
+  _moveToward(tx, tz, speed, dt, scenario, obstacles, stopDist = 0.85, urgent = false, allowWater = false) {
     const dx = tx - this.x, dz = tz - this.z, dist = Math.hypot(dx, dz);
     if (dist <= stopDist) return true;
-    const step = Math.min(speed * dt, dist - stopDist + 0.05), baseAng = Math.atan2(dx, dz);
+
+    const curSurf = getSurfaceY(scenario, this.x, this.z);
+    const canCrossSea = allowWater || urgent || this.inWater || curSurf <= WATER_Y;
+    const moveSpd = this.inWater ? SWIM_SPEED : speed;
+    const step = Math.min(moveSpd * dt, dist - stopDist + 0.05), baseAng = Math.atan2(dx, dz);
     let moved = false;
 
-    for (const off of [0, 0.55, -0.55, 1.15, -1.15]) {
+    const offsets = canCrossSea ? [0, 0.45, -0.45] : [0, 0.55, -0.55, 1.15, -1.15];
+    for (const off of offsets) {
       const ang = baseAng + off, nx = this.x + Math.sin(ang) * step, nz = this.z + Math.cos(ang) * step;
-      const ny = scenario.getGroundY(nx, nz);
-      if (ny < 0.45 || (!scenario.hideTargetBuilding && nx > -0.6 && nx < 12.6 && Math.abs(nz) < 4.1)) continue;
-      if (obstacles.some((o) => Math.hypot(nx - o.x, nz - o.z) < (o.r || 0.5) + 0.32)) continue;
-      const dy = Math.abs(ny - this.y);
-      if (dy > (urgent ? 3.2 : 1.35)) continue;
+      const ny = getSurfaceY(scenario, nx, nz);
+      const isSea = ny <= WATER_Y;
+      if (isSea && !canCrossSea) continue;
+      if (!isSea && !scenario.hideTargetBuilding && nx > -0.6 && nx < 12.6 && Math.abs(nz) < 4.1) continue;
+      if (!isSea && obstacles.some((o) => Math.hypot(nx - o.x, nz - o.z) < (o.r || 0.5) + 0.32)) continue;
+      if (!isSea && !this.inWater && Math.abs(ny - this.y) > (urgent ? 3.2 : 1.35)) continue;
+
       this.x = nx; this.z = nz; this.yaw = ang; moved = true;
-      if (dy > 0.22 && this.hopT <= 0) { this.hopT = 1.0; this.hopFromY = this.y; this.hopToY = ny; }
-      else if (this.hopT <= 0) this.y = ny;
+      if (isSea && !this.inWater) {
+        this.inWater = true; this.isWet = true; this.wetDryTimer = 14; this.hopT = 0;
+        this.waterFx.spawnSplash(nx, nz, 8); playSplashSound();
+      } else if (!isSea && this.inWater) {
+        this.inWater = false; this.isWet = true; this.wetDryTimer = 12;
+        this.waterFx.spawnSplash(nx, nz, 7); playSplashSound();
+        this.hopT = 1.0; this.hopFromY = 0.05; this.hopToY = ny;
+      } else if (!isSea) {
+        const dy = Math.abs(ny - this.y);
+        if (dy > 0.22 && this.hopT <= 0) { this.hopT = 1.0; this.hopFromY = this.y; this.hopToY = ny; }
+        else if (this.hopT <= 0) this.y = ny;
+      }
       break;
+    }
+
+    if (!moved && canCrossSea) {
+      // Fallback direto em linha reta sobre água/pedra para nunca travar em quinas
+      this.x += Math.sin(baseAng) * step; this.z += Math.cos(baseAng) * step; this.yaw = baseAng;
+      const ny = getSurfaceY(scenario, this.x, this.z);
+      if (ny <= WATER_Y && !this.inWater) { this.inWater = true; this.isWet = true; this.wetDryTimer = 14; this.waterFx.spawnSplash(this.x, this.z, 8); playSplashSound(); }
+      else if (ny > WATER_Y) { this.inWater = false; this.y = ny; }
+      return false;
     }
 
     this.stuckTimer += dt;
     if (this.stuckTimer > 1.35) {
       const prog = Math.hypot(this.x - this.lastProgressPos.x, this.z - this.lastProgressPos.z);
       this.lastProgressPos = { x: this.x, z: this.z }; this.stuckTimer = 0;
-      if (prog < 0.45) {
-        if (!urgent) return true;
-        const jd = Math.min(2.4, dist), nx = this.x + Math.sin(baseAng) * jd, nz = this.z + Math.cos(baseAng) * jd;
-        const ny = scenario.getGroundY(nx, nz);
-        if (ny > 0.45) { this.x = nx; this.z = nz; this.hopT = 1.0; this.hopFromY = this.y; this.hopToY = ny; }
+      if (prog < 0.45 && urgent) {
+        const jd = Math.min(2.4, dist);
+        this.x += Math.sin(baseAng) * jd; this.z += Math.cos(baseAng) * jd;
+        const ny = getSurfaceY(scenario, this.x, this.z);
+        if (ny > WATER_Y) { this.inWater = false; this.y = ny; }
       }
     }
     return !moved && !urgent;
@@ -270,38 +315,37 @@ export class InternAI {
       ctx.mira.setVisible(false);
     }
     if (this.state === 'goto_mira' && this.miraAnchor) {
-      animMode = 'hurry';
-      if (this._moveToward(this.miraAnchor.x, this.miraAnchor.z, HURRY_SPEED, dt, ctx.scenario, ctx.obstacles, 0.9, true)) {
-        this.state = 'holding_mira'; this.prankTimer = rand(16, 24); this.wasInOcular = false;
+      const arrived = this._moveToward(this.miraAnchor.x, this.miraAnchor.z, HURRY_SPEED, dt, ctx.scenario, ctx.obstacles, 0.95, true, true);
+      animMode = this.inWater ? 'swim' : 'hurry';
+      if (arrived) {
+        this.state = 'holding_mira'; this.inWater = false; this.prankTimer = rand(16, 24); this.wasInOcular = false;
         this._snapBehindMira(this.miraAnchor, ctx.station);
-        ctx.mira.setVisible(true);
-        ctx.mira.setTilt(0, 0);
+        ctx.mira.setVisible(true); ctx.mira.setTilt(0, 0);
         ctx.mira.placeAt(this.miraAnchor.x, this.miraAnchor.y, this.miraAnchor.z, ctx.station || { x: this.x, z: this.z });
-        this.say(this.miraAnchor.snappedLabel ? `Mira firme na ${this.miraAnchor.snappedLabel}!` : 'Mira aprumada aqui!', 2.8);
+        const atLh = this.miraAnchor.snappedLabel === 'base do Farol';
+        if (atLh) this.isWet = true;
+        this.say(atLh ? pick(['Água gelada demais, chefe! Já tô segurando a mira!', 'Pronto... só tô ensopado! Pode ler a mira!']) : (this.miraAnchor.snappedLabel ? `Mira firme na ${this.miraAnchor.snappedLabel}!` : 'Mira aprumada aqui!'), 3.4);
         animMode = 'hold_mira';
       }
     } else if (this.state === 'holding_mira') {
-      ctx.mira?.setVisible(true);
-      animMode = this._updateHoldingMira(dt, ctx);
+      ctx.mira?.setVisible(true); animMode = this._updateHoldingMira(dt, ctx);
     } else if (this.state === 'goto_level' && this.target) {
-      animMode = 'hurry';
-      if (this._moveToward(this.target.x, this.target.z, HURRY_SPEED, dt, ctx.scenario, ctx.obstacles, 1.15, true)) {
-        this.state = 'leveling_tripod'; this.levelTimer = 2.5;
+      const arrived = this._moveToward(this.target.x, this.target.z, HURRY_SPEED, dt, ctx.scenario, ctx.obstacles, 1.3, true, true);
+      animMode = this.inWater ? 'swim' : 'hurry';
+      if (arrived) {
+        this.state = 'leveling_tripod'; this.inWater = false; this.levelTimer = 2.5;
         if (ctx.station) this.yaw = Math.atan2(ctx.station.x - this.x, ctx.station.z - this.z);
         this.say('Ajustando os parafusos calantes...', 2.5);
       }
     } else if (this.state === 'leveling_tripod') {
       animMode = 'leveling';
-      if ((this.levelTimer -= dt) <= 0) {
-        this.state = 'free'; this.freeTimer = rand(5, 8);
-        this.say('Prontinho, bolha no centro!', 3.2);
-        this.cb.onAutoLeveled?.();
-      }
+      if ((this.levelTimer -= dt) <= 0) { this.state = 'free'; this.freeTimer = rand(5, 8); this.say('Prontinho, bolha no centro!', 3.2); this.cb.onAutoLeveled?.(); }
     } else {
+      const onRock = ctx.scenario?.lighthouse && Math.hypot(this.x - ctx.scenario.lighthouse.pos.x, this.z - ctx.scenario.lighthouse.pos.z) < 9;
       if ((this.freeTimer -= dt) <= 0) this._pickFreeBehavior(ctx);
-      if (this.freeSub === 'follow' && Math.hypot(ctx.player.x - this.x, ctx.player.z - this.z) > 4.6) {
-        this._moveToward(ctx.player.x, ctx.player.z, WALK_SPEED, dt, ctx.scenario, ctx.obstacles, 3.4, false);
-        animMode = 'walk';
+      if (this.inWater || onRock || (this.freeSub === 'follow' && Math.hypot(ctx.player.x - this.x, ctx.player.z - this.z) > 4.6)) {
+        this._moveToward(ctx.player.x, ctx.player.z, onRock || this.inWater ? HURRY_SPEED : WALK_SPEED, dt, ctx.scenario, ctx.obstacles, 3.4, onRock || this.inWater, onRock || this.inWater);
+        animMode = this.inWater ? 'swim' : 'walk';
       } else if (this.freeSub === 'sea' && this.target) {
         animMode = this._moveToward(this.target.x, this.target.z, WALK_SPEED, dt, ctx.scenario, ctx.obstacles, 1.2, false) ? 'idle' : 'walk';
       } else if (this.freeSub === 'sky') {
@@ -312,6 +356,17 @@ export class InternAI {
         if (done) this.yaw = Math.atan2(ctx.station.x - this.x, ctx.station.z - this.z);
       }
     }
+
+    if (this.inWater) {
+      this.swimT += dt;
+      this.y = -0.52 + Math.sin(this.swimT * 7.5) * 0.08;
+    } else if (this.isWet && !(this.state === 'holding_mira' && this.miraAnchor?.snappedLabel === 'base do Farol')) {
+      if ((this.wetDryTimer -= dt) <= 0) this.isWet = false;
+    }
+
+    const groundY = Math.max(0.05, getSurfaceY(ctx.scenario, this.x, this.z));
+    this.char.setWet(this.isWet);
+    this.waterFx.update(dt, { x: this.x, y: this.y, z: this.z, yaw: this.yaw, inWater: this.inWater, isWet: this.isWet, groundY });
 
     const handY = ctx.station && this.miraAnchor
       ? Math.max(0.85, Math.min(2.8, (ctx.station.y + ctx.hi) - this.miraAnchor.y)) : 1.7;

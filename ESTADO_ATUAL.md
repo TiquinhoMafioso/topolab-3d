@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `5b49e4c` — Backup antes de ajustar retravamento de Pointer Lock ao sair do Menu ESC)
+> Última atualização: 21/12/2026 (Último commit Git: `cfb432d` — Backup antes de adicionar nado e efeito molhado do estagiário no farol)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -149,8 +149,9 @@ Terreno interativo/
     │   ├── distantLighthouse3d.js       (135 linhas)
     │   ├── gentleHillsTerrain.js        (182 linhas)
     │   ├── hillsProps.js                (198 linhas)
-    │   ├── internAi.js                  (329 linhas)
-    │   ├── internCharacter3d.js         (256 linhas)
+    │   ├── internAi.js                  (384 linhas)
+    │   ├── internCharacter3d.js         (279 linhas)
+    │   ├── internWaterFx.js             (155 linhas)
     │   └── miraRod3d.js                 (282 linhas)
     ├── fase2/
     │   ├── planimetryApp.js           (274 linhas)
@@ -256,8 +257,9 @@ Terreno interativo/
 - `js/altimetria/altimetryDrillGenerator.js`: Gerador procedural 100% aleatório da Revisão de Altimetria (`altimetria-revisao.html`) com 5 treinos rápidos (`mira_reading`, `slope_direction` em botões de escolha, `stadia_check`, `stadia_dist` `K=100`, `grade_percent`) + 2 Desafios (`challenge_mira_dh` e `challenge_grade_cota`, após 10 acertos) e `excludeType` no botão Pular.
 - `js/altimetria/altimetryReviewData.js`: Folha de consulta rápida em 6 abas (`01 · Ler a Mira "E"`, `02 · Ré vs. Vante`, `03 · Checagem FM`, `04 · Distância K=100`, `05 · Declividade i%`, `06 · Desafios`) para o modal *"Preciso de ajuda?"* da Revisão de Altimetria.
 - `js/altimetria/altimetryReviewApp.js`: Controlador do Treino Rápido de Altimetria (`altimetria-revisao.html`) com suporte a entrada numérica com sinal negativo (`Δh`) e botões de escolha rápida (`Sobe/Desce/Mesmo nível`), renderização instantânea nítida da ocular da Mira Falante, passo a passo dinâmico na aba `06 · Desafios`, Fila de Repetição Inteligente, Respiro Mental, Micromissões (`contracts`), Streak Feedback e pontuação `+15/+5` (comum) / `+35/+15` (Desafio).
-- `js/altimetria/internCharacter3d.js`: Modelo 3D procedural do Estagiário Lucas em estilo chibi fosco (~1,60 m, capacete branco com faixa azul-clara, colete azul/laranja, mochila compacta, mão 3D bloqueadora da régua e abelhinha low-poly orbital) com animações `idle`, `walk`, `hurry`, `look_sky`, `poke_tripod`, `leveling`, `hold_mira` e susto.
-- `js/altimetria/internAi.js`: IA autônoma do Estagiário (acompanha aluno, olha o mar, olha o céu, fuça o tripé sem desnivelar), comandos apressados `[Q]` (*Segurar Mira aqui* — único posicionamento da mira) e `[N]` (*Nivelar Equipamento* em ~2,5 s, recolhendo a mira se estava segurando), 3 travessuras mais raras na ocular (`sway`, `hand`, `bee` com carência inicial `16–24 s` e intervalo `25–40 s`) e ação `[G] Gritar!` com assobio + `28–38 s` de foco firme.
+- `js/altimetria/internCharacter3d.js`: Modelo 3D procedural do Estagiário Lucas em estilo chibi fosco (~1,60 m, capacete branco com faixa azul-clara, colete azul/laranja, mochila compacta, mão 3D bloqueadora da régua e abelhinha low-poly orbital) com animações `idle`, `walk`, `hurry`, `swim`, `look_sky`, `poke_tripod`, `leveling`, `hold_mira`, tremor leve quando molhado (`setWet`, sem mexer na Mira Falante) e susto.
+- `js/altimetria/internWaterFx.js`: Pool leve de partículas procedurais de água do Estagiário (`InternWaterFX`): anéis de marolinha/esteira ao nadar, respingos em arco ao entrar/sair do mar (`spawnSplash`), gotículas caindo continuamente quando ensopado (`isWet`) com micro-anéis no chão e poça discreta sob os pés.
+- `js/altimetria/internAi.js`: IA autônoma do Estagiário com travessia contínua a nado (`SWIM_SPEED = 8,4 m/s`, sem teleporte nem bloqueio na borda do rochedo) ida e volta entre `Colinas` e o Farol distante, comandos `[Q]` (*Segurar Mira*) e `[N]` (*Nivelar Equipamento*), estado ensopado (`isWet`) com secagem gradual na ilha, 3 travessuras na ocular (`sway`, `hand`, `bee`) e ação `[G] Gritar!`.
 - `js/altimetria/altimetryApp.js`: Controlador principal de `altimetria-pratica.html` (guarda ADM de fase `altimetria`, Prática 3D 100% liberada, sorteio aleatório de mapa e bioma para alunos/convidados, troca manual apenas para ADM no Menu `ESC`, troca `Teodolito | Nível Óptico`, Trena Vertical `[T]` para `hᵢ`, comandos `[Q]/[N]/[G]` do Estagiário, balão projetado, retículo `FS/FM/FI`, Menu `ESC` em caderneta e Walkie-Talkie).
 - `js/fase1/practicePlayer.js`: Controlador em 3ª pessoa do topógrafo 3D `BadNorthCharacter` com física de pulo (`Espaço`, gravidade, *coyote time* `0,12 s`, buffer de pulo), rotação suave no eixo Y e colisão sensível à altitude (sobe degraus pulando e bloqueia paredões/mar).
 - `js/fase1/practiceNotebook.js`: Caderno espiral pautado manuscrito (`[C]`/`[Tab]`) com calculadora de bolso sempre liberada na prática independente, anotações contextuais `[F]` e diagnóstico adaptado para terreno plano e terrenos com desnível (`Z₁` + `Z₂`).

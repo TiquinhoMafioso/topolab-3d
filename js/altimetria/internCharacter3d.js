@@ -179,27 +179,47 @@ export class InternCharacter3D {
     this.torsoPivot.add(this.handBlocker);
   }
 
+  setWet(active) { this.isWet = Boolean(active); }
+
   update(dt, { mode = 'idle', prank = null, startleT = 0, handWorldOffsetY = 1.6 } = {}) {
     this.idleT += dt;
-    const isMoving = mode === 'walk' || mode === 'hurry' || prank === 'bee';
-    const speedFreq = mode === 'hurry' || prank === 'bee' ? 14.0 : 7.4;
+    const isSwim = mode === 'swim';
+    const isMoving = isSwim || mode === 'walk' || mode === 'hurry' || prank === 'bee';
+    const speedFreq = isSwim ? 13.5 : (mode === 'hurry' || prank === 'bee' ? 14.0 : 7.4);
     if (isMoving) this.cycle += dt * speedFreq;
+
+    // Tremor rápido ocasional quando molhado em terra firme (não afeta a Mira Falante)
+    let shiver = 0;
+    if (this.isWet && !isSwim && mode === 'hold_mira' && !prank) {
+      if (this.shiverT > 0) {
+        this.shiverT = Math.max(0, this.shiverT - dt);
+        shiver = Math.sin(this.idleT * 46) * 0.055;
+      } else if ((this.shiverCd = (this.shiverCd ?? 4.0) - dt) <= 0) {
+        this.shiverT = 0.36;
+        this.shiverCd = 4.2 + Math.random() * 3.0;
+      }
+    }
 
     // Pulinho cômico de susto ao ouvir o grito [G]
     const hopY = startleT > 0 ? Math.sin(startleT * Math.PI) * 0.45 : 0;
-    const walkBob = isMoving ? Math.abs(Math.sin(this.cycle)) * (mode === 'hurry' ? 0.09 : 0.045) : Math.sin(this.idleT * 2.6) * 0.015;
+    const walkBob = isSwim
+      ? Math.sin(this.cycle * 0.5) * 0.045
+      : isMoving ? Math.abs(Math.sin(this.cycle)) * (mode === 'hurry' ? 0.09 : 0.045) : Math.sin(this.idleT * 2.6) * 0.015;
     this.bodyPivot.position.y = walkBob + hopY;
 
     // Pernas
-    const legAmp = prank === 'bee' ? 0.85 : mode === 'hurry' ? 0.72 : mode === 'walk' ? 0.46 : 0;
-    this.leftLeg.rotation.x = isMoving ? Math.sin(this.cycle) * legAmp : 0;
-    this.rightLeg.rotation.x = isMoving ? -Math.sin(this.cycle) * legAmp : 0;
+    const legAmp = isSwim ? 0.65 : prank === 'bee' ? 0.85 : mode === 'hurry' ? 0.72 : mode === 'walk' ? 0.46 : 0;
+    this.leftLeg.rotation.x = isMoving ? Math.sin(this.cycle) * legAmp + (isSwim ? 0.55 : 0) : 0;
+    this.rightLeg.rotation.x = isMoving ? -Math.sin(this.cycle) * legAmp + (isSwim ? 0.55 : 0) : 0;
 
     // Tronco e cabeça
-    this.torsoPivot.rotation.x = mode === 'hurry' ? 0.18 : (mode === 'poke_tripod' || mode === 'leveling' ? 0.24 : 0);
-    this.torsoPivot.rotation.z = prank === 'sway' ? Math.sin(this.idleT * 3.1) * 0.12 : 0;
+    this.torsoPivot.rotation.x = isSwim ? 0.72 : (mode === 'hurry' ? 0.18 : (mode === 'poke_tripod' || mode === 'leveling' ? 0.24 : 0));
+    this.torsoPivot.rotation.z = isSwim ? Math.sin(this.cycle) * 0.16 : (prank === 'sway' ? Math.sin(this.idleT * 3.1) * 0.12 : shiver);
 
-    if (mode === 'look_sky') {
+    if (isSwim) {
+      this.headPivot.rotation.x = -0.62;
+      this.headPivot.rotation.y = Math.sin(this.cycle * 0.5) * 0.14;
+    } else if (mode === 'look_sky') {
       this.headPivot.rotation.x = -0.68 + Math.sin(this.idleT * 1.4) * 0.07;
       this.headPivot.rotation.y = Math.sin(this.idleT * 0.9) * 0.32;
     } else if (prank === 'bee') {
@@ -207,11 +227,14 @@ export class InternCharacter3D {
       this.headPivot.rotation.y = Math.sin(this.idleT * 12) * 0.4;
     } else {
       this.headPivot.rotation.x = startleT > 0 ? -0.25 : 0;
-      this.headPivot.rotation.y = mode === 'idle' ? Math.sin(this.idleT * 1.1) * 0.28 : 0;
+      this.headPivot.rotation.y = shiver ? shiver * 1.6 : (mode === 'idle' ? Math.sin(this.idleT * 1.1) * 0.28 : 0);
     }
 
     // Braços
-    if (startleT > 0) {
+    if (isSwim) {
+      this.leftArm.rotation.set(-1.75 + Math.sin(this.cycle) * 0.95, 0, 0.32);
+      this.rightArm.rotation.set(-1.75 - Math.sin(this.cycle) * 0.95, 0, -0.32);
+    } else if (startleT > 0) {
       this.leftArm.rotation.set(-2.2, 0, 0.4);
       this.rightArm.rotation.set(-2.2, 0, -0.4);
     } else if (mode === 'poke_tripod' || mode === 'leveling') {

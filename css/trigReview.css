@@ -308,3 +308,28 @@
     box-shadow: -4px 5px 0 #e6ddc9, -8px 10px 0 #d5cab2, 0 14px 34px rgba(10, 22, 20, 0.38), 0 0 0 4px rgba(199, 125, 43, 0.58);
   }
 }
+
+/* Botões de escolha rápida em estilo caderneta (Fase 02 — Sobe ou Desce) */
+.alt-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.alt-choice-btn {
+  padding: 7px 13px;
+  border-radius: 7px;
+  border: 1.5px solid #2d2622;
+  background: #faf5e8;
+  color: #2d2622;
+  font-family: var(--hand-font);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.16);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.alt-choice-btn:hover:not(:disabled) { background: #efe6d2; transform: translate(-1px, -1px); }
+.alt-choice-btn.is-correct { background: #dcfce7; border-color: #15803d; color: #14532d; }
+.alt-choice-btn.is-wrong { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; opacity: 0.78; }
+.alt-choice-btn:disabled { cursor: default; }

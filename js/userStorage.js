@@ -9,6 +9,7 @@ const ACTIVE_UID_KEY = 'topolab_active_uid_v1';
 export const F1_EXERCISES_BASE = 'topolab_f1_exercises_v1';
 export const F1_DRILL_BASE = 'topolab_f1_drill_v1';
 export const F2_ALT_EXERCISES_BASE = 'topolab_f2_alt_exercises_v1';
+export const F2_ALT_DRILL_BASE = 'topolab_f2_alt_drill_v1';
 export const F2_DRILL_BASE = 'topolab_f2_drill_v1';
 export const HUB_PROGRESS_BASE = 'topolab_progress_v1';
 export const UNLOCK_BASE = 'topolab_unlocked_level_v1';

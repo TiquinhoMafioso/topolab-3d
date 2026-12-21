@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fase 02 | Treino de Altimetria — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Crect x='12' y='5' width='4' height='18' fill='%23ffffff'/%3E%3Cpath d='M12 8h4M12 12h4M12 16h4M12 20h4' stroke='%23dc2626' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/fase1Exercises.css" />
+  <link rel="stylesheet" href="css/exDeskTools.css" />
+  <link rel="stylesheet" href="css/trigReview.css" />
+  <link rel="stylesheet" href="css/studyFlow.css" />
+  <link rel="stylesheet" href="css/streakFeedback.css" />
+  <link rel="stylesheet" href="css/missionTracker.css" />
+</head>
+<body>
+  <!-- BARRA SUPERIOR BASE DE CORTE -->
+  <header class="ex-topbar">
+    <div class="ex-top-left">
+      <a href="index.html" class="ex-back-link" title="Voltar ao Menu Principal">← Menu Principal</a>
+      <span class="ex-badge" style="background:rgba(139,92,246,0.22);color:#ddd6fe;border-color:rgba(167,139,250,0.48)">FASE 02</span>
+      <h1>Treino de Altimetria</h1>
+    </div>
+
+    <div class="ex-score-bar" aria-label="Desempenho no treino de Altimetria">
+      <span class="ex-stat-pill is-streak" id="alt-stat-streak">🔥 Sequência: 0</span>
+      <span class="ex-stat-pill is-score" id="alt-stat-score">⭐ 0 pts</span>
+      <a href="altimetria-exercicios.html" class="dr-go-f1-btn" style="background:#6d28d9">Ir para Fase 02 →</a>
+    </div>
+  </header>
+
+  <!-- LAYOUT 2 COLUNAS: CADERNO ESPIRAL + TOPOCALC FX & BLOCO DE NOTAS -->
+  <main class="ex-stage">
+    <article class="ex-sheet" id="alt-sheet">
+      <div class="ex-spiral" aria-hidden="true"></div>
+
+      <div class="ex-paper-inner">
+        <div id="mission-bar"></div>
+        <div class="ex-head-row">
+          <div class="dr-title-group">
+            <h2 id="alt-title">Treino #01 — Carregando...</h2>
+            <span class="dr-hard-pill" id="alt-hard-pill" hidden>⚡ Nível Difícil</span>
+          </div>
+          <button type="button" class="ex-new-btn" id="btn-alt-skip" title="Pular este exercício e sortear outro">Pular exercício →</button>
+        </div>
+
+        <p class="ex-prompt" id="alt-prompt">Observe o croqui abaixo e responda.</p>
+
+        <!-- Croqui SVG / Ocular da Mira Falante -->
+        <div class="dr-svg-wrap" id="alt-svg-wrap">
+          <div class="dr-challenge-stamp" id="alt-challenge-stamp" hidden aria-live="polite">
+            <span>★ DESAFIO • +35 PTS</span>
+          </div>
+          <div class="dr-svg-content" id="alt-svg-content"></div>
+        </div>
+
+        <!-- Rodapé: Preciso de ajuda? à esquerda + Resposta à direita -->
+        <div class="ex-bottom-grid">
+          <div class="ex-help-col">
+            <button type="button" class="ex-help-trigger" id="btn-alt-help">Preciso de ajuda?</button>
+          </div>
+
+          <section class="ex-answer-box" aria-label="Entrega da resposta">
+            <div class="ex-answer-row" id="alt-num-row">
+              <label for="alt-input-ans">? =</label>
+              <input type="text" inputmode="text" id="alt-input-ans" class="ex-answer-input" placeholder="____" autocomplete="off" />
+              <span id="alt-unit">m</span>
+              <button type="button" class="ex-stamp-btn" id="btn-alt-check">Corrigir</button>
+            </div>
+
+            <div class="alt-choice-row" id="alt-choice-row" hidden></div>
+
+            <div class="ex-feedback" id="alt-feedback" hidden>
+              <strong id="alt-fb-title"></strong>
+              <span id="alt-fb-detail"></span>
+              <div class="ex-fb-actions">
+                <button type="button" class="ex-next-btn" id="btn-alt-next">Próximo →</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <!-- LATERAL DIREITA: TOPOCALC FX + BLOCO DE NOTAS -->
+    <aside class="ex-desk-tools" aria-label="Ferramentas de apoio do aluno">
+      <section class="ex-calc-card" aria-label="Calculadora Científica em Graus">
+        <div class="calc-head">
+          <span class="calc-brand">TopoCalc FX</span>
+          <div class="calc-meta">
+            <span class="calc-deg-pill" title="Ângulos em Graus">DEG</span>
+            <span class="calc-solar" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="calc-lcd">
+          <div class="calc-expr" id="calc-expr">0</div>
+          <div class="calc-val" id="calc-val">0</div>
+        </div>
+
+        <div class="calc-quick-row">
+          <button type="button" class="calc-quick-btn" id="btn-calc-to-note" title="Enviar conta atual para o Bloco de Notas">+ Anotar</button>
+          <button type="button" class="calc-quick-btn" id="btn-calc-to-h" title="Preencher o campo de resposta ? com este resultado">Usar em ? →</button>
+        </div>
+
+        <div class="calc-grid" id="calc-grid">
+          <button type="button" class="calc-btn is-fn" data-key="sin(">sin</button>
+          <button type="button" class="calc-btn is-fn" data-key="cos(">cos</button>
+          <button type="button" class="calc-btn is-fn" data-key="tan(">tan</button>
+          <button type="button" class="calc-btn is-fn" data-key="√(">√</button>
+          <button type="button" class="calc-btn is-fn" data-key="(">(</button>
+          <button type="button" class="calc-btn is-fn" data-key=")">)</button>
+          <button type="button" class="calc-btn is-fn" data-key="²">x²</button>
+          <button type="button" class="calc-btn is-fn" data-key="π">π</button>
+          <button type="button" class="calc-btn is-clear" data-key="AC">AC</button>
+          <button type="button" class="calc-btn is-fn" data-key="BACK">⌫</button>
+          <button type="button" class="calc-btn is-fn" data-key="Ans">Ans</button>
+          <button type="button" class="calc-btn is-op" data-key="÷">÷</button>
+          <button type="button" class="calc-btn" data-key="7">7</button>
+          <button type="button" class="calc-btn" data-key="8">8</button>
+          <button type="button" class="calc-btn" data-key="9">9</button>
+          <button type="button" class="calc-btn is-op" data-key="×">×</button>
+          <button type="button" class="calc-btn" data-key="4">4</button>
+          <button type="button" class="calc-btn" data-key="5">5</button>
+          <button type="button" class="calc-btn" data-key="6">6</button>
+          <button type="button" class="calc-btn is-op" data-key="−">−</button>
+          <button type="button" class="calc-btn" data-key="1">1</button>
+          <button type="button" class="calc-btn" data-key="2">2</button>
+          <button type="button" class="calc-btn" data-key="3">3</button>
+          <button type="button" class="calc-btn is-op" data-key="+">+</button>
+          <button type="button" class="calc-btn" data-key="0">0</button>
+          <button type="button" class="calc-btn" data-key=",">,</button>
+          <button type="button" class="calc-btn is-eq" data-key="=">=</button>
+        </div>
+      </section>
+
+      <section class="ex-notepad-card" aria-label="Bloco de Notas para rascunho">
+        <div class="notepad-top-bar">
+          <span>📝 Bloco de Notas</span>
+          <button type="button" class="notepad-clear-btn" id="btn-notepad-clear">Limpar</button>
+        </div>
+        <textarea
+          id="ex-notepad-area"
+          class="notepad-textarea"
+          placeholder="Rascunho livre de contas...&#10;Ex.: Δh = Ré − Vante&#10;D_H = 100 × (FS − FI)"
+          spellcheck="false"
+        ></textarea>
+      </section>
+    </aside>
+  </main>
+
+  <!-- MODAL DE AJUDA MINIMALISTA (FOLHA DE CONSULTA RÁPIDA — 6 ABAS) -->
+  <div class="dr-help-backdrop" id="alt-help-backdrop" hidden>
+    <div class="dr-help-modal" role="dialog" aria-modal="true" aria-label="Folha de Consulta Rápida — Altimetria">
+      <div class="dr-help-head">
+        <h3>📖 Consulta Rápida — Altimetria</h3>
+        <button type="button" class="dr-help-close" id="btn-alt-help-close" aria-label="Fechar ajuda">×</button>
+      </div>
+      <div class="dr-help-tabs" id="alt-help-tabs" role="tablist"></div>
+      <div class="dr-help-body">
+        <div class="dr-help-svg" id="alt-help-svg"></div>
+        <h4 id="alt-help-title"></h4>
+        <ul class="dr-help-rules" id="alt-help-rules"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/altimetria/altimetryReviewApp.js"></script>
+</body>
+</html>

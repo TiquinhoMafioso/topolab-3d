@@ -1,0 +1,237 @@
+import { buildMiraReadingSvg } from './altimetryMiraSvg.js';
+
+/**
+ * AltimetryDrillGenerator — Gerador procedural 100% aleatório para a Revisão de Altimetria
+ * (`altimetria-revisao.html`): 5 treinos rápidos de fundamentos + 2 Desafios (liberados após
+ * 10 acertos), com `excludeType` para o botão "Pular exercício →" sempre trocar o estilo.
+ */
+
+const rndInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+export const fmtBR = (n, dec = 2) => Number(n).toFixed(dec).replace('.', ',');
+
+function rndMiraReading(minCm = 45, maxCm = 325, stepMm = 5) {
+  const steps = Math.floor(((maxCm - minCm) * 10) / stepMm);
+  const mm = minCm * 10 + rndInt(0, steps) * stepMm;
+  return Number((mm / 1000).toFixed(3));
+}
+
+// 1) Leitura Visual na Mira Falante (padrão "E")
+function genMiraReading() {
+  const readingM = rndMiraReading(55, 315, 5);
+  return {
+    type: 'mira_reading', helpTab: 0, title: 'Leitura Visual na Mira Falante',
+    prompt: 'Observe o fio médio (FM) sobre a Mira Falante padrão "E" e digite a leitura em metros.',
+    unit: 'm', answer: readingM, tol: 0.005, decs: 3, instantSvg: true,
+    svg: buildMiraReadingSvg({ readingM, showStadia: false }),
+  };
+}
+
+// 2) Sobe ou Desce? (Ré vs. Vante — escolha rápida em botões de caderneta)
+function genSlopeDirection() {
+  const mode = pick(['up', 'down', 'up', 'down', 'flat']);
+  let re = rndMiraReading(80, 260, 10);
+  let vante = re;
+  if (mode === 'up') vante = Number(Math.max(0.35, re - rndInt(15, 95) / 100).toFixed(2));
+  else if (mode === 'down') vante = Number(Math.min(3.45, re + rndInt(15, 95) / 100).toFixed(2));
+
+  const reH = 38 + Math.min(95, re * 32);
+  const vaH = 38 + Math.min(95, vante * 32);
+  const gA = 44 + reH, gB = 44 + vaH;
+
+  return {
+    type: 'slope_direction', helpTab: 1, inputMode: 'choice', title: 'Sobe ou Desce? (Ré vs. Vante)',
+    prompt: 'Comparando as leituras de Ré (A) e Vante (B) com o Nível Óptico, o terreno de A para B:',
+    answerChoice: mode,
+    choices: [
+      { value: 'up',   label: '↗ Subiu (Aclive)' },
+      { value: 'down', label: '↘ Desceu (Declive)' },
+      { value: 'flat', label: '→ Mesmo nível' },
+    ],
+    explainOk: mode === 'up'
+      ? `Ré (${fmtBR(re, 2)} m) > Vante (${fmtBR(vante, 2)} m) → leitura menor em B significa terreno mais ALTO!`
+      : mode === 'down'
+        ? `Ré (${fmtBR(re, 2)} m) < Vante (${fmtBR(vante, 2)} m) → leitura maior em B significa terreno mais BAIXO!`
+        : `Ré (${fmtBR(re, 2)} m) = Vante (${fmtBR(vante, 2)} m) → pontos A e B estão exatamente no mesmo nível!`,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Comparação Ré e Vante">
+      <line x1="48" y1="44" x2="492" y2="44" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="270" y="34" text-anchor="middle" fill="#dc2626" font-size="14" font-weight="700">Plano Horizontal (Nível Óptico · Z = 90°)</text>
+      <!-- Tripé no centro -->
+      <line x1="270" y1="44" x2="254" y2="112" stroke="#334155" stroke-width="2.2"/>
+      <line x1="270" y1="44" x2="286" y2="112" stroke="#334155" stroke-width="2.2"/>
+      <rect x="260" y="38" width="20" height="11" rx="2" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>
+      <!-- Estacas A e B + terreno -->
+      <path d="M 54 ${gA.toFixed(1)} L 165 ${gA.toFixed(1)} C 235 ${gA.toFixed(1)}, 305 ${gB.toFixed(1)}, 375 ${gB.toFixed(1)} L 486 ${gB.toFixed(1)}" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
+      <rect x="116" y="44" width="10" height="${(gA - 44).toFixed(1)}" fill="#fffdf9" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="414" y="44" width="10" height="${(gB - 44).toFixed(1)}" fill="#fffdf9" stroke="#ea580c" stroke-width="2"/>
+      <circle cx="121" cy="${gA.toFixed(1)}" r="4.5" fill="#1d4ed8"/>
+      <circle cx="419" cy="${gB.toFixed(1)}" r="4.5" fill="#ea580c"/>
+      <text x="121" y="${(gA + 22).toFixed(1)}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">Ponto A</text>
+      <text x="419" y="${(gB + 22).toFixed(1)}" text-anchor="middle" fill="#ea580c" font-size="16" font-weight="700">Ponto B (?)</text>
+      <text x="136" y="${(44 + (gA - 44) * 0.5).toFixed(1)}" fill="#1d4ed8" font-size="20" font-weight="700">Ré = ${fmtBR(re, 2)} m</text>
+      <text x="404" y="${(44 + (gB - 44) * 0.5).toFixed(1)}" text-anchor="end" fill="#ea580c" font-size="20" font-weight="700">Vante = ${fmtBR(vante, 2)} m</text>
+    </svg>`,
+  };
+}
+
+// 3) Checagem de Fios (FS, FM, FI)
+function genStadiaCheck() {
+  const halfCm = rndInt(12, 46);
+  const fmCm = rndInt(80 + halfCm, 290 - halfCm);
+  const fs = Number(((fmCm + halfCm) / 100).toFixed(3));
+  const fm = Number((fmCm / 100).toFixed(3));
+  const fi = Number(((fmCm - halfCm) / 100).toFixed(3));
+  const ask = pick(['FM', 'FS', 'FI']);
+  const ans = ask === 'FM' ? fm : ask === 'FS' ? fs : fi;
+
+  return {
+    type: 'stadia_check', helpTab: 2, title: `Checagem de Fios (${ask})`,
+    prompt: `Pela relação de conferência dos fios estadimétricos, calcule o valor de ${ask} = ? em metros.`,
+    unit: 'm', answer: ans, tol: 0.005, decs: 3,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Checagem de fios estadimétricos">
+      <rect x="210" y="24" width="54" height="218" rx="4" fill="#fffdf9" stroke="#1e293b" stroke-width="2.4"/>
+      <line x1="150" y1="62" x2="325" y2="62" stroke="#1d4ed8" stroke-width="2.4"/>
+      <line x1="130" y1="132" x2="345" y2="132" stroke="#dc2626" stroke-width="2.8"/>
+      <line x1="150" y1="202" x2="325" y2="202" stroke="#b45309" stroke-width="2.4"/>
+      <text x="336" y="68" fill="${ask === 'FS' ? '#dc2626' : '#1d4ed8'}" font-size="22" font-weight="700">FS = ${ask === 'FS' ? '?' : `${fmtBR(fs, 3)} m`}</text>
+      <text x="354" y="139" fill="#dc2626" font-size="23" font-weight="700">FM = ${ask === 'FM' ? '?' : `${fmtBR(fm, 3)} m`}</text>
+      <text x="336" y="208" fill="${ask === 'FI' ? '#dc2626' : '#b45309'}" font-size="22" font-weight="700">FI = ${ask === 'FI' ? '?' : `${fmtBR(fi, 3)} m`}</text>
+      <text x="115" y="138" text-anchor="end" fill="#475569" font-size="16" font-weight="700">Equidistantes</text>
+    </svg>`,
+  };
+}
+
+// 4) Distância Rápida (K = 100, Z = 90°)
+function genStadiaDist() {
+  const diffCm = rndInt(14, 68);
+  const fiCm = rndInt(55, 220);
+  const fs = Number(((fiCm + diffCm) / 100).toFixed(3));
+  const fi = Number((fiCm / 100).toFixed(3));
+  const dh = Number((100 * (fs - fi)).toFixed(1));
+
+  return {
+    type: 'stadia_dist', helpTab: 3, title: 'Distância Rápida (K = 100)',
+    prompt: 'Com a luneta perfeitamente nivelada (Z = 90°), calcule a distância horizontal D_H = ? até a mira.',
+    unit: 'm', answer: dh, tol: 0.1, decs: 1,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Distância estadimétrica rápida">
+      <line x1="88" y1="146" x2="412" y2="54" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="88" y1="146" x2="412" y2="146" stroke="#dc2626" stroke-width="2.6"/>
+      <line x1="88" y1="146" x2="412" y2="222" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="88" y1="146" x2="72" y2="226" stroke="#334155" stroke-width="2.2"/>
+      <line x1="88" y1="146" x2="104" y2="226" stroke="#334155" stroke-width="2.2"/>
+      <rect x="78" y="139" width="20" height="12" rx="2" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>
+      <rect x="412" y="34" width="16" height="202" fill="#fffdf9" stroke="#1e293b" stroke-width="2.2"/>
+      <text x="245" y="136" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">D_H = ?  (Z = 90° · K = 100)</text>
+      <text x="436" y="60" fill="#1d4ed8" font-size="20" font-weight="700">FS = ${fmtBR(fs, 3)} m</text>
+      <text x="436" y="226" fill="#b45309" font-size="20" font-weight="700">FI = ${fmtBR(fi, 3)} m</text>
+    </svg>`,
+  };
+}
+
+// 5) Declividade (i%) e Rampas
+function genGradePercent() {
+  const askPercent = Math.random() < 0.55;
+  const dh = pick([20, 25, 40, 50, 60, 80, 100]);
+  const iPct = pick([2, 4, 5, 6, 8, 10, 12, 15]);
+  const deltaH = Number(((iPct / 100) * dh).toFixed(2));
+
+  return {
+    type: 'grade_percent', helpTab: 4, title: askPercent ? 'Declividade da Rampa (i%)' : 'Desnível pela Declividade (i%)',
+    prompt: askPercent
+      ? `Uma rampa vence um desnível de ${fmtBR(deltaH, 2)} m em ${dh} m horizontais. Calcule a declividade i = ? %.`
+      : `Uma rampa com declividade de ${iPct}% tem ${dh} m de projeção horizontal. Calcule o desnível Δh = ? m.`,
+    unit: askPercent ? '%' : 'm', answer: askPercent ? iPct : deltaH, tol: 0.05, decs: 2,
+    svg: `<svg viewBox="0 0 540 265" aria-label="Triângulo de rampa e declividade">
+      <polygon points="96,214 434,214 434,76" fill="rgba(109,40,217,0.11)" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M 416 214 L 416 196 L 434 196" fill="none" stroke="#475569" stroke-width="1.8"/>
+      <text x="265" y="242" text-anchor="middle" fill="#1d4ed8" font-size="21" font-weight="700">D_H = ${dh} m</text>
+      <text x="446" y="152" fill="${askPercent ? '#1e293b' : '#dc2626'}" font-size="21" font-weight="700">Δh = ${askPercent ? `${fmtBR(deltaH, 2)} m` : '?'}</text>
+      <text x="228" y="128" text-anchor="middle" fill="${askPercent ? '#dc2626' : '#6d28d9'}" font-size="22" font-weight="700">i = ${askPercent ? '?' : `${iPct}%`}</text>
+    </svg>`,
+  };
+}
+
+// 6) DESAFIO A — Leitura na Mira + Desnível (Δh = Ré − Vante)
+function genChallengeMiraDh() {
+  const miraIsRe = Math.random() < 0.5;
+  const miraVal = rndMiraReading(65, 295, 10);
+  const otherVal = rndMiraReading(65, 295, 10);
+  const re = miraIsRe ? miraVal : otherVal;
+  const vante = miraIsRe ? otherVal : miraVal;
+  const dh = Number((re - vante).toFixed(3));
+
+  return {
+    type: 'challenge_mira_dh', helpTab: 5, isChallenge: true, instantSvg: true,
+    title: 'Mira Falante + Desnível (Δh)',
+    prompt: `Leia ${miraIsRe ? 'a Ré' : 'a Vante'} na ocular da mira abaixo e calcule Δh = Ré − Vante (com o sinal!).`,
+    unit: 'm', answer: dh, tol: 0.01, decs: 2,
+    helpMeta: { mode: 'mira_dh', miraIsRe, otherVal },
+    svg: buildMiraReadingSvg({
+      readingM: miraVal,
+      showStadia: false,
+      sideNote: {
+        kicker: miraIsRe ? 'MIRA NA RÉ (PONTO A)' : 'MIRA NA VANTE (PONTO B)',
+        line1: miraIsRe ? `Vante = ${fmtBR(vante, 3)} m` : `Ré = ${fmtBR(re, 3)} m`,
+        line2: 'Δh = Ré − Vante = ?',
+      },
+    }),
+  };
+}
+
+// 7) DESAFIO B — Rampa & Transporte de Cota
+function genChallengeGradeCota() {
+  const cotaA = rndInt(80, 220);
+  const dh = pick([25, 40, 50, 60, 80, 100]);
+  const iPct = pick([3, 4, 5, 6, 8, 10, 12]);
+  const isUp = Math.random() < 0.5;
+  const delta = Number(((iPct / 100) * dh).toFixed(2));
+  const cotaB = Number((isUp ? cotaA + delta : cotaA - delta).toFixed(2));
+  const yA = isUp ? 196 : 96, yB = isUp ? 96 : 196;
+
+  return {
+    type: 'challenge_grade_cota', helpTab: 5, isChallenge: true,
+    title: 'Rampa & Transporte de Cota',
+    prompt: `Partindo de A (Cota ${fmtBR(cotaA, 2)} m), uma rampa de ${iPct}% ${isUp ? 'SOBE (aclive)' : 'DESCE (declive)'} por D_H = ${dh} m. Calcule a Cota B.`,
+    unit: 'm', answer: cotaB, tol: 0.05, decs: 2,
+    helpMeta: { mode: 'grade_cota', cotaA, dh, iPct, isUp },
+    svg: `<svg viewBox="0 0 540 265" aria-label="Rampa e transporte de cota">
+      <line x1="88" y1="${yA}" x2="438" y2="${yA}" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <line x1="88" y1="${yA}" x2="438" y2="${yB}" stroke="#6d28d9" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="438" y1="${yA}" x2="438" y2="${yB}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/>
+      <circle cx="88" cy="${yA}" r="5" fill="#1d4ed8"/><circle cx="438" cy="${yB}" r="5" fill="#dc2626"/>
+      <text x="88" y="${yA + 26}" text-anchor="middle" fill="#1d4ed8" font-size="18" font-weight="700">A = ${fmtBR(cotaA, 2)} m</text>
+      <text x="438" y="${isUp ? yB - 14 : yB + 26}" text-anchor="middle" fill="#dc2626" font-size="19" font-weight="700">Cota B = ?</text>
+      <text x="263" y="${yA + (isUp ? 22 : -10)}" text-anchor="middle" fill="#475569" font-size="18" font-weight="700">D_H = ${dh} m</text>
+      <text x="263" y="${(yA + yB) / 2 - 12}" text-anchor="middle" fill="#6d28d9" font-size="20" font-weight="700">i = ${iPct}% (${isUp ? '↗ sobe' : '↘ desce'})</text>
+    </svg>`,
+  };
+}
+
+const GENERATORS = [
+  { type: 'mira_reading', fn: genMiraReading },
+  { type: 'slope_direction', fn: genSlopeDirection },
+  { type: 'stadia_check', fn: genStadiaCheck },
+  { type: 'stadia_dist', fn: genStadiaDist },
+  { type: 'grade_percent', fn: genGradePercent },
+  { type: 'challenge_mira_dh', isChallenge: true, fn: genChallengeMiraDh },
+  { type: 'challenge_grade_cota', isChallenge: true, fn: genChallengeGradeCota },
+];
+
+let lastType = null;
+let drillCounter = 0;
+
+export function generateAltimetryDrill({ allowChallenge = false, forceType = null, excludeType = null } = {}) {
+  const blocked = (t) => t === lastType || (excludeType && t === excludeType);
+  let chosen = forceType && forceType !== excludeType ? GENERATORS.find((g) => g.type === forceType) : null;
+  const chalPool = GENERATORS.filter((g) => g.isChallenge && !blocked(g.type));
+  if (!chosen && allowChallenge && chalPool.length > 0 && Math.random() < 0.25) {
+    chosen = pick(chalPool);
+  } else if (!chosen) {
+    const pool = GENERATORS.filter((g) => !g.isChallenge);
+    const cands = pool.length > 1 ? pool.filter((g) => !blocked(g.type)) : pool;
+    chosen = pick(cands.length ? cands : pool);
+  }
+  lastType = chosen.type;
+  drillCounter += 1;
+  return { isChallenge: false, inputMode: 'numeric', instantSvg: false, ...chosen.fn(), number: drillCounter };
+}

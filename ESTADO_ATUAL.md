@@ -1,14 +1,15 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `49cd159` — Backup antes de ajustar tempo e adicionar áudio na transição do mapa)
+> Última atualização: 21/12/2026 (Último commit Git: `e2b88aa` — Backup antes de criar Revisão de Altimetria e botão no menu)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (223 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + Mascote Prof. Netúlio + Escritório ADM no topo)
+├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
+├── altimetria-revisao.html       (173 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
@@ -36,7 +37,7 @@ Terreno interativo/
 │   ├── fieldTransition.css       (178 linhas — moldura de folha `.field-transition-map-frame` sobre a mesa/caderno + etiquetas opacas no rodapé)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
-│   ├── hubNotebook.css           (354 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
+│   ├── hubNotebook.css           (356 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
@@ -47,7 +48,7 @@ Terreno interativo/
 │   ├── sketchMode3d.css          (109 linhas — etiquetas manuscritas projetadas, aviso fora do alvo e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
-│   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
+│   ├── trigReview.css            (335 linhas — Treino Rápido, input GMS 3 campos, botões de escolha rápida caderneta, carimbo de Desafio e Modal Ajuda)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
     ├── activeRecallQueue.js      (187 linhas)
@@ -68,7 +69,7 @@ Terreno interativo/
     ├── streakFeedback.js         (188 linhas)
     ├── supabaseClient.js         (394 linhas)
     ├── topoBg.js                 (218 linhas)
-    └── userStorage.js            (67 linhas)
+    └── userStorage.js            (68 linhas)
     ├── office/
     │   ├── officeApp.js          (308 linhas)
     │   ├── officeScene.js        (391 linhas)
@@ -124,10 +125,14 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (388 linhas)
+    │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (332 linhas)
     │   ├── altimetryExercisesApp.js     (324 linhas)
+    │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)
+    │   ├── altimetryReviewApp.js        (345 linhas)
+    │   ├── altimetryReviewData.js       (132 linhas)
     │   ├── altimetryScene.js            (399 linhas)
     │   ├── altimetrySketchLabels.js     (116 linhas)
     │   ├── altimetrySketchMode3d.js     (352 linhas)
@@ -230,6 +235,10 @@ Terreno interativo/
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), campo `hᵢ` medido via `[T]` com nota didática, calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
 - `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.
 - `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, Micromissões de certificação + estrelinhas, Active Recall, Respiro Mental, `TopoCalc FX` + Bloco de Notas, modal de fórmulas/passo a passo, salvamento isolado por usuário (`topolab_f2_alt_exercises_v1`), bônus via `addBonusScore` e atalho sempre liberado para a Prática 3D.
+- `js/altimetria/altimetryMiraSvg.js`: Gerador SVG do recorte circular ampliado da Mira Falante padrão "E" (`buildMiraReadingSvg`) com alternância preto (metros pares) / vermelho (metros ímpares), graduação de 1 cm, blocos de 5 cm, fio médio (`FM`) nítido e etiqueta lateral opcional para os Desafios.
+- `js/altimetria/altimetryDrillGenerator.js`: Gerador procedural 100% aleatório da Revisão de Altimetria (`altimetria-revisao.html`) com 5 treinos rápidos (`mira_reading`, `slope_direction` em botões de escolha, `stadia_check`, `stadia_dist` `K=100`, `grade_percent`) + 2 Desafios (`challenge_mira_dh` e `challenge_grade_cota`, após 10 acertos) e `excludeType` no botão Pular.
+- `js/altimetria/altimetryReviewData.js`: Folha de consulta rápida em 6 abas (`01 · Ler a Mira "E"`, `02 · Ré vs. Vante`, `03 · Checagem FM`, `04 · Distância K=100`, `05 · Declividade i%`, `06 · Desafios`) para o modal *"Preciso de ajuda?"* da Revisão de Altimetria.
+- `js/altimetria/altimetryReviewApp.js`: Controlador do Treino Rápido de Altimetria (`altimetria-revisao.html`) com suporte a entrada numérica com sinal negativo (`Δh`) e botões de escolha rápida (`Sobe/Desce/Mesmo nível`), renderização instantânea nítida da ocular da Mira Falante, passo a passo dinâmico na aba `06 · Desafios`, Fila de Repetição Inteligente, Respiro Mental, Micromissões (`contracts`), Streak Feedback e pontuação `+15/+5` (comum) / `+35/+15` (Desafio).
 - `js/altimetria/internCharacter3d.js`: Modelo 3D procedural do Estagiário Lucas em estilo chibi fosco (~1,60 m, capacete branco com faixa azul-clara, colete azul/laranja, mochila compacta, mão 3D bloqueadora da régua e abelhinha low-poly orbital) com animações `idle`, `walk`, `hurry`, `look_sky`, `poke_tripod`, `leveling`, `hold_mira` e susto.
 - `js/altimetria/internAi.js`: IA autônoma do Estagiário (acompanha aluno, olha o mar, olha o céu, fuça o tripé sem desnivelar), comandos apressados `[Q]` (*Segurar Mira aqui* — único posicionamento da mira) e `[N]` (*Nivelar Equipamento* em ~2,5 s, recolhendo a mira se estava segurando), 3 travessuras mais raras na ocular (`sway`, `hand`, `bee` com carência inicial `16–24 s` e intervalo `25–40 s`) e ação `[G] Gritar!` com assobio + `28–38 s` de foco firme.
 - `js/altimetria/altimetryApp.js`: Controlador principal de `altimetria-pratica.html` (guarda ADM de fase `altimetria`, Prática 3D 100% liberada, sorteio aleatório de mapa e bioma para alunos/convidados, troca manual apenas para ADM no Menu `ESC`, troca `Teodolito | Nível Óptico`, Trena Vertical `[T]` para `hᵢ`, comandos `[Q]/[N]/[G]` do Estagiário, balão projetado, retículo `FS/FM/FI`, Menu `ESC` em caderneta e Walkie-Talkie).

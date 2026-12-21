@@ -327,6 +327,8 @@ html, body {
   border: 1.5px solid rgba(45, 38, 34, 0.45);
 }
 .phase-review-cta:hover { background: #efe6d2; }
+.phase-review-cta.is-violet { border-color: rgba(122, 62, 101, 0.55); color: #5b2949; }
+.phase-review-cta.is-violet:hover { background: #f4e9f0; }
 .phase-practice-cta {
   background: #2d2622;
   color: #faf5e8;

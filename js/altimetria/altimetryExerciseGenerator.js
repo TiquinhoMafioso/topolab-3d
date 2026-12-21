@@ -14,8 +14,8 @@ export const fmtBR = (n, dec = 2) => Number(n).toFixed(dec).replace('.', ',');
 
 export const ALTIMETRY_HELP_FORMULAS = [
   { label: 'Verificação dos fios', formula: 'FM = (FS + FI) ÷ 2' },
-  { label: 'Distância horizontal (terreno plano, Z = 90°)', formula: 'D_H = 100 × (FS − FI)' },
-  { label: 'Taqueometria (terreno inclinado)', formula: 'D_H = 100 × (FS − FI) × sen²(Z)' },
+  { label: 'Distância horizontal (terreno plano, Z = 90°)', formula: 'Dₕ = 100 × (FS − FI)' },
+  { label: 'Taqueometria (terreno inclinado)', formula: 'Dₕ = 100 × (FS − FI) × sen²(Z)' },
   { label: 'Desnível (Nivelamento Simples)', formula: 'Δh = Ré − Vante' },
   { label: 'Altura do Instrumento & Cota B', formula: 'AI = Cota A + Ré   |   Cota B = AI − Vante' },
   { label: 'Nivelamento Composto (2+ lances)', formula: 'Cota B = Cota A + (Ré₁ + Ré₂) − (Vante₁ + Vante₂)' },
@@ -43,23 +43,24 @@ function genMiraReading() {
   const fi = Number((fm - half).toFixed(2));
   const askDh = Math.random() < 0.5;
 
-  let askLabel, answer, tol, unit, title, prompt, steps, fsTxt, fmTxt, fiTxt;
+  let askLabel, askHtml, answer, tol, unit, title, prompt, steps, fsTxt, fmTxt, fiTxt, missing = null;
   if (askDh) {
-    askLabel = 'D_H =';
+    askLabel = 'Dₕ =';
+    askHtml = 'D<sub>H</sub> =';
     answer = Number((100 * (fs - fi)).toFixed(2));
     tol = 0.1;
     unit = 'm';
     title = 'Leitura na Mira Falante (Z = 90°)';
-    prompt = `Na visada horizontal (Z = 90°, K = 100), calcule a distância horizontal D_H = ? a partir dos fios estadimétricos.`;
+    prompt = `Na visada horizontal (Z = 90°, K = 100), calcule a distância horizontal Dₕ = ? a partir dos fios estadimétricos.`;
     fsTxt = `FS = ${fmtBR(fs)} m`;
     fmTxt = `FM = ${fmtBR(fm)} m`;
     fiTxt = `FI = ${fmtBR(fi)} m`;
     steps = [
       `1) Intervalo estadimétrico: FS − FI = ${fmtBR(fs)} − ${fmtBR(fi)} = ${fmtBR(fs - fi)} m`,
-      `2) Como Z = 90° (sen 90° = 1): D_H = 100 × ${fmtBR(fs - fi)} = ${fmtBR(answer, 1)} m`,
+      `2) Como Z = 90° (sen 90° = 1): Dₕ = 100 × ${fmtBR(fs - fi)} = ${fmtBR(answer, 1)} m`,
     ];
   } else {
-    const missing = pick(['fm', 'fi', 'fs']);
+    missing = pick(['fm', 'fi', 'fs']);
     title = 'Conferência dos Fios na Mira (FS, FM, FI)';
     unit = 'm';
     tol = 0.01;
@@ -97,11 +98,12 @@ function genMiraReading() {
     title,
     prompt,
     askLabel,
+    askHtml: askHtml || askLabel,
     unit,
     answer,
     tol,
     isDecimal: true,
-    meta: { fs, fm, fi, askDh },
+    meta: { fs, fm, fi, askDh, missing },
     steps,
     svg: `<svg viewBox="0 0 540 265" aria-label="Croqui ocular sobre Mira Falante">
       <circle cx="195" cy="132" r="102" fill="rgba(248,250,252,0.85)" stroke="#1e293b" stroke-width="3"/>
@@ -116,7 +118,7 @@ function genMiraReading() {
       <text x="332" y="89" fill="${colFs}" font-size="21" font-weight="700">${fsTxt}</text>
       <text x="332" y="137" fill="${colFm}" font-size="21" font-weight="700">${fmTxt}</text>
       <text x="332" y="185" fill="${colFi}" font-size="21" font-weight="700">${fiTxt}</text>
-      ${askDh ? `<text x="332" y="228" fill="#dc2626" font-size="22" font-weight="700">Z = 90° · D_H = ?</text>` : `<text x="332" y="226" fill="#475569" font-size="16" font-weight="700">Ocular · K = 100</text>`}
+      ${askDh ? `<text x="332" y="228" fill="#dc2626" font-size="22" font-weight="700">Z = 90° · D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ?</tspan></text>` : `<text x="332" y="226" fill="#475569" font-size="16" font-weight="700">Ocular · K = 100</text>`}
     </svg>`,
   };
 }
@@ -141,8 +143,9 @@ function genTaqueometria() {
     type: 'taqueometria_dh',
     isChallenge: false,
     title: 'Taqueometria em Terreno Inclinado',
-    prompt: `Com Z = ${zDeg}° (K = 100) e leituras FS = ${fmtBR(fs)} m, FM = ${fmtBR(fm)} m e FI = ${fmtBR(fi)} m na Mira, calcule a distância horizontal D_H = ?.`,
-    askLabel: 'D_H =',
+    prompt: `Com Z = ${zDeg}° (K = 100) e leituras FS = ${fmtBR(fs)} m, FM = ${fmtBR(fm)} m e FI = ${fmtBR(fi)} m na Mira, calcule a distância horizontal Dₕ = ?.`,
+    askLabel: 'Dₕ =',
+    askHtml: 'D<sub>H</sub> =',
     unit: 'm',
     answer: Number(dh.toFixed(2)),
     tol: 0.15,
@@ -151,7 +154,7 @@ function genTaqueometria() {
     steps: [
       `1) Intervalo na mira: FS − FI = ${fmtBR(fs)} − ${fmtBR(fi)} = ${fmtBR(fs - fi)} m`,
       `2) sen(${zDeg}°) = ${sinZ.toFixed(4).replace('.', ',')}  ⇒  sen²(${zDeg}°) = ${(sinZ * sinZ).toFixed(4).replace('.', ',')}`,
-      `3) D_H = 100 × ${fmtBR(fs - fi)} × ${(sinZ * sinZ).toFixed(4).replace('.', ',')} = ${fmtBR(dh)} m`,
+      `3) Dₕ = 100 × ${fmtBR(fs - fi)} × ${(sinZ * sinZ).toFixed(4).replace('.', ',')} = ${fmtBR(dh)} m`,
     ],
     svg: `<svg viewBox="0 0 540 265" aria-label="Croqui taqueometria terreno inclinado">
       <path d="M 38 ${tY + 38} L 185 ${tY + 38} L 285 ${mBaseY} L 495 ${mBaseY}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
@@ -169,7 +172,7 @@ function genTaqueometria() {
       <line x1="${tX}" y1="242" x2="${mX}" y2="242" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="6 4"/>
       <line x1="${tX}" y1="234" x2="${tX}" y2="249" stroke="#dc2626" stroke-width="2"/>
       <line x1="${mX}" y1="234" x2="${mX}" y2="249" stroke="#dc2626" stroke-width="2"/>
-      <text x="255" y="236" text-anchor="middle" fill="#dc2626" font-size="21" font-weight="700">D_H = ?</text>
+      <text x="255" y="236" text-anchor="middle" fill="#dc2626" font-size="21" font-weight="700">D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ?</tspan></text>
       <text x="424" y="${mTopY + 14}" fill="#1d4ed8" font-size="16" font-weight="700">FS=${fmtBR(fs)}</text>
       <text x="424" y="${mMidY + 5}" fill="#0f172a" font-size="16" font-weight="700">FM=${fmtBR(fm)}</text>
       <text x="424" y="${mBaseY - 6}" fill="#1d4ed8" font-size="16" font-weight="700">FI=${fmtBR(fi)}</text>
@@ -290,11 +293,11 @@ export function diagnoseAltimetryAnswer(ex, userVal) {
     const noSin2 = 100 * (m.fs - m.fi);
     const oneSin = noSin2 * sinZ;
     const usedCos = noSin2 * Math.cos(m.zDeg * DEG) ** 2;
-    if (Math.abs(userVal - noSin2) <= 0.35) return 'Você esqueceu de multiplicar por sen²(Z)! Em terreno inclinado, D_H = 100·(FS−FI)·sen²(Z).';
+    if (Math.abs(userVal - noSin2) <= 0.35) return 'Você esqueceu de multiplicar por sen²(Z)! Em terreno inclinado, Dₕ = 100·(FS−FI)·sen²(Z).';
     if (Math.abs(userVal - oneSin) <= 0.35) return 'Você usou sen(Z) simples — lembre de elevar ao quadrado: sen²(Z)!';
     if (Math.abs(userVal - usedCos) <= 0.35) return 'Com ângulo Zenital (Z), usa-se sen²(Z) — cos² só é usado com ângulo de elevação α.';
     if (Math.abs(userVal * 100 - ex.answer) <= 0.4) return 'Esqueceu de multiplicar pela constante estadimétrica K = 100!';
-    return 'Revise D_H = 100 · (FS − FI) · sen²(Z) mantendo a TopoCalc FX em modo DEG (±0,15 m).';
+    return 'Revise Dₕ = 100 · (FS − FI) · sen²(Z) mantendo a TopoCalc FX em modo DEG (±0,15 m).';
   }
   if (ex.type === 'nivelamento_simples') {
     if (m.askCota && Math.abs(userVal - (m.cotaA - m.deltaH)) <= 0.05) return 'Você inverteu Vante − Ré em vez de Ré − Vante!';
@@ -308,7 +311,7 @@ export function diagnoseAltimetryAnswer(ex, userVal) {
     return 'Some todas as leituras de Ré, subtraia a soma de todas as Vantes e adicione à Cota A.';
   }
   return m.askDh
-    ? 'Em terreno plano (Z = 90°), use D_H = 100 × (FS − FI).'
+    ? 'Em terreno plano (Z = 90°), use Dₕ = 100 × (FS − FI).'
     : 'Lembre que o Fio Médio está sempre na metade exata: FM = (FS + FI) ÷ 2.';
 }
 
@@ -322,9 +325,9 @@ const GENERATORS = [
 let lastType = null;
 let exCounter = 0;
 
-export function generateAltimetryExercise(forceType = null) {
-  const forced = forceType ? GENERATORS.find((g) => g.type === forceType) : null;
-  const pool = forced ? [forced] : GENERATORS.filter((g) => g.type !== lastType);
+export function generateAltimetryExercise(forceType = null, excludeType = null) {
+  const forced = forceType && forceType !== excludeType ? GENERATORS.find((g) => g.type === forceType) : null;
+  const pool = forced ? [forced] : GENERATORS.filter((g) => g.type !== lastType && g.type !== excludeType);
   const chosen = pick(pool.length ? pool : GENERATORS);
   lastType = chosen.type;
   exCounter += 1;

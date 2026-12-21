@@ -1,11 +1,11 @@
+import { generateAltimetryExercise, diagnoseAltimetryAnswer, fmtBR } from './altimetryExerciseGenerator.js';
 import {
-  generateAltimetryExercise,
-  diagnoseAltimetryAnswer,
-  ALTIMETRY_HELP_FORMULAS,
-  fmtBR,
-} from './altimetryExerciseGenerator.js';
+  buildAltimetryStepsHtml,
+  applyAltimetrySvgHighlights,
+  clearAltimetrySvgHighlights,
+} from './altimetrySketchHighlights.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
-import { playPageFlipSound, playRewardSound, playChallengeStampSound } from '../fase1/paperAudio.js';
+import { playPageFlipSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
 import { recordPhaseVisit } from '../hub.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
@@ -19,8 +19,8 @@ import { createMissionTracker } from '../missionTracker.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
- * Sorteia os 4 tipos de Altimetria, persiste acertos/sequência/pontos isolados por usuário
- * (`topolab_f2_alt_exercises_v1`) e libera a Prática de Campo 3D após 10 acertos ou em modo ADM.
+ * Sorteia os 4 tipos de Altimetria, exibe ajuda inline com Passo a Passo colorido sincronizado
+ * ao croqui SVG (idêntico à Fase 01) e persiste progresso isolado por usuário.
  */
 
 const PRACTICE_UNLOCK_TARGET = 10;
@@ -47,37 +47,22 @@ function parseSignedNumber(text) {
 function initApp() {
   const $ = (id) => document.getElementById(id);
   const ui = {
-    sheet: $('alt-sheet'),
-    stamp: $('alt-challenge-stamp'),
-    hardPill: $('alt-hard-pill'),
-    statPractice: $('alt-stat-practice'),
-    statStreak: $('alt-stat-streak'),
-    statScore: $('alt-stat-score'),
-    title: $('alt-title'),
-    prompt: $('alt-prompt'),
-    svgContent: $('alt-svg-content'),
-    askLabel: $('alt-ask-label'),
-    inputAns: $('alt-input-ans'),
-    unit: $('alt-unit'),
-    btnSkip: $('btn-alt-skip'),
-    btnCheck: $('btn-alt-check'),
-    btnNext: $('btn-alt-next'),
-    feedback: $('alt-feedback'),
-    fbTitle: $('alt-fb-title'),
-    fbDetail: $('alt-fb-detail'),
-    btnHelp: $('btn-alt-help'),
-    helpBackdrop: $('alt-help-backdrop'),
-    btnHelpClose: $('btn-alt-help-close'),
-    helpRules: $('alt-help-rules'),
-    btnShowSteps: $('btn-alt-show-steps'),
+    sheet: $('alt-sheet'), stamp: $('alt-challenge-stamp'), hardPill: $('alt-hard-pill'),
+    statPractice: $('alt-stat-practice'), statStreak: $('alt-stat-streak'), statScore: $('alt-stat-score'),
+    title: $('alt-title'), prompt: $('alt-prompt'), svgContent: $('alt-svg-content'),
+    askLabel: $('alt-ask-label'), inputAns: $('alt-input-ans'), unit: $('alt-unit'),
+    btnSkip: $('btn-alt-skip'), btnCheck: $('btn-alt-check'), btnNext: $('btn-alt-next'),
+    feedback: $('alt-feedback'), fbTitle: $('alt-fb-title'), fbDetail: $('alt-fb-detail'),
+    btnHelp: $('btn-alt-help'), helpPanel: $('alt-help-panel'), btnSteps: $('btn-alt-steps'),
     solutionBox: $('alt-solution-box'),
   };
 
   let stats = readStats();
   let currentEx = null;
   let finishedCurrent = false;
-  let usedFormulaHelp = false;
   let revealedSteps = false;
+  let stepsVisible = false;
+
   const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
   const flowUi = createStudyFlowUi({
     headRowEl: document.querySelector('.ex-head-row'),
@@ -94,16 +79,9 @@ function initApp() {
     onReward: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
   });
 
-  // Popula as fórmulas secas no modal de ajuda
-  ui.helpRules.innerHTML = ALTIMETRY_HELP_FORMULAS
-    .map((f) => `<li><strong>${f.label}:</strong> <code>${f.formula}</code></li>`)
-    .join('');
-
   function renderStats(pop = false) {
     const isAdm = isAdminSession();
     const clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
-    const unlocked = isAdm || stats.solved >= PRACTICE_UNLOCK_TARGET;
-
     ui.statPractice.classList.remove('is-locked');
     ui.statPractice.removeAttribute('aria-disabled');
     ui.statPractice.href = 'altimetria-pratica.html';
@@ -113,7 +91,6 @@ function initApp() {
         ? '🧭 Prática 3D ✓'
         : `🧭 Prática 3D (${clamped}/${PRACTICE_UNLOCK_TARGET})`;
     ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 02 (liberada)';
-
     ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
     ui.statScore.textContent = `⭐ ${stats.score} pts`;
     streakFx.applyTier(stats.streak);
@@ -128,35 +105,45 @@ function initApp() {
     ui.sheet?.classList.remove('sheet-challenge', 'is-impact');
     ui.stamp?.classList.remove('is-slamming');
     if (ui.hardPill) ui.hardPill.hidden = !isChallenge;
-    if (!isChallenge) {
-      if (ui.stamp) ui.stamp.hidden = true;
-      return;
-    }
-    if (ui.stamp) {
-      ui.stamp.hidden = false;
-      void ui.stamp.offsetWidth;
-      ui.stamp.classList.add('is-slamming');
-    }
-    if (ui.sheet) {
-      void ui.sheet.offsetWidth;
-      ui.sheet.classList.add('sheet-challenge', 'is-impact');
-    }
+    if (!isChallenge) { if (ui.stamp) ui.stamp.hidden = true; return; }
+    if (ui.stamp) { ui.stamp.hidden = false; void ui.stamp.offsetWidth; ui.stamp.classList.add('is-slamming'); }
+    if (ui.sheet) { void ui.sheet.offsetWidth; ui.sheet.classList.add('sheet-challenge', 'is-impact'); }
     playChallengeStampSound();
   }
 
-  function startExercise(withErase = false) {
-    const dir = studyFlow.pickNextDirective();
+  function setStepsVisibility(show) {
+    stepsVisible = show;
+    ui.solutionBox.hidden = !show;
+    const span = ui.btnSteps?.querySelector('span');
+    if (span) span.textContent = show ? 'Ocultar Passo a Passo' : 'Mostrar Passo a Passo';
+    if (show && currentEx && !currentEx.isBreather) {
+      ui.solutionBox.innerHTML = buildAltimetryStepsHtml(currentEx);
+      applyAltimetrySvgHighlights(ui.svgContent, currentEx);
+    } else {
+      clearAltimetrySvgHighlights(ui.svgContent);
+    }
+  }
+
+  function startExercise(withErase = false, excludeType = null) {
+    const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeType });
     const isBreather = dir.mode === 'breather';
-    currentEx = isBreather ? generateMentalBreather() : generateAltimetryExercise(dir.mode === 'recall' ? dir.skillKey : null);
+    currentEx = isBreather
+      ? generateMentalBreather()
+      : generateAltimetryExercise(dir.mode === 'recall' ? dir.skillKey : null, excludeType);
     currentEx.isRecall = dir.mode === 'recall';
     finishedCurrent = false;
-    usedFormulaHelp = false;
     revealedSteps = false;
+    stepsVisible = false;
+
+    clearAltimetrySvgHighlights(ui.svgContent);
+    ui.helpPanel.hidden = true;
+    ui.solutionBox.hidden = true;
+    ui.solutionBox.innerHTML = '';
 
     if (isBreather) {
       ui.title.textContent = currentEx.title;
       ui.prompt.textContent = currentEx.promptText;
-      ui.askLabel.textContent = currentEx.askLabel || '? =';
+      ui.askLabel.innerHTML = currentEx.askLabel || '? =';
       ui.unit.textContent = currentEx.unit || '';
       applyChallengeEffects(false);
       flowUi.setMode('breather', currentEx);
@@ -164,7 +151,7 @@ function initApp() {
       const numStr = String(currentEx.number).padStart(2, '0');
       ui.title.textContent = `Exercício #${numStr} — ${currentEx.title}`;
       ui.prompt.textContent = currentEx.prompt;
-      ui.askLabel.textContent = currentEx.askLabel;
+      ui.askLabel.innerHTML = currentEx.askHtml || currentEx.askLabel;
       ui.unit.textContent = currentEx.unit;
       flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
       const isChal = Boolean(currentEx.isChallenge);
@@ -176,7 +163,10 @@ function initApp() {
       }
       animateSvgSketch(ui.svgContent, currentEx.svg, {
         erasePrev: withErase,
-        onDone: () => { if (isChal) applyChallengeEffects(true); },
+        onDone: () => {
+          if (isChal) applyChallengeEffects(true);
+          if (stepsVisible) applyAltimetrySvgHighlights(ui.svgContent, currentEx);
+        },
       });
     }
     if (ui.btnHelp) ui.btnHelp.hidden = isBreather;
@@ -188,8 +178,6 @@ function initApp() {
     ui.btnCheck.textContent = 'Corrigir';
     ui.feedback.hidden = true;
     ui.feedback.className = 'ex-feedback';
-    ui.solutionBox.hidden = true;
-    ui.solutionBox.innerHTML = '';
     ui.inputAns.focus();
   }
 
@@ -207,8 +195,7 @@ function initApp() {
 
     const isBreather = Boolean(currentEx.isBreather);
     const tol = isBreather ? (currentEx.tolerance ?? 0.01) : currentEx.tol;
-    const diff = Math.abs(val - currentEx.answer);
-    if (diff <= tol) {
+    if (Math.abs(val - currentEx.answer) <= tol) {
       finishedCurrent = true;
       ui.inputAns.disabled = true;
       ui.btnCheck.disabled = true;
@@ -216,11 +203,11 @@ function initApp() {
 
       const isChal = Boolean(currentEx.isChallenge);
       const flowRes = studyFlow.recordResult({
-        skillKey: currentEx.type, isCorrect: true, usedHelp: usedFormulaHelp, isChallenge: isChal, isBreather,
+        skillKey: currentEx.type, isCorrect: true, usedHelp: false, isChallenge: isChal, isBreather,
       });
       flowUi.updateQueue(studyFlow.getPendingCount());
 
-      const basePts = isBreather ? 5 : (isChal ? (usedFormulaHelp ? 20 : 35) : (usedFormulaHelp ? 10 : 20));
+      const basePts = isBreather ? 5 : (isChal ? 35 : 20);
       const pts = basePts + (flowRes.masteredRecall ? 10 : 0);
       if (!isBreather) stats.solved += 1;
       stats.streak += 1;
@@ -230,7 +217,7 @@ function initApp() {
       addBonusScore(pts);
       renderStats(false);
       streakFx.onHit({ points: pts, newStreak: stats.streak, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall });
-      missions.recordEvent({ isCorrect: true, usedHelp: usedFormulaHelp, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
+      missions.recordEvent({ isCorrect: true, usedHelp: false, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
 
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
@@ -240,16 +227,14 @@ function initApp() {
           ? '🎉 Tema dominado sem ajuda! Removido da fila de revisão (+10 pts bônus).'
           : stats.solved === PRACTICE_UNLOCK_TARGET
             ? '🎉 10 exercícios concluídos! A Prática de Campo 3D da Fase 02 (Mira Falante) foi desbloqueada!'
-            : usedFormulaHelp
-              ? `Acertou após consultar as fórmulas (+${pts} pts).`
-              : isChal
-                ? `★ Desafio de Nivelamento Composto resolvido (+${pts} pts)!`
-                : `Acerto direto sem ajuda (+${pts} pts)!`;
+            : isChal
+              ? `★ Desafio de Nivelamento Composto resolvido (+${pts} pts)!`
+              : `Acerto direto sem ajuda (+${pts} pts)!`;
       return;
     }
 
     if (!isBreather) {
-      studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: usedFormulaHelp, isChallenge: Boolean(currentEx.isChallenge) });
+      studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: false, isChallenge: Boolean(currentEx.isChallenge) });
       flowUi.updateQueue(studyFlow.getPendingCount());
       const prevStreak = stats.streak;
       stats.streak = 0;
@@ -265,37 +250,39 @@ function initApp() {
       : diagnoseAltimetryAnswer(currentEx, val);
   }
 
-  function openHelpModal() {
-    usedFormulaHelp = true;
+  function openInlineHelp() {
+    if (!currentEx || currentEx.isBreather) return;
     playPageFlipSound();
-    ui.helpBackdrop.hidden = false;
+    ui.btnHelp.hidden = true;
+    ui.helpPanel.hidden = false;
+    setStepsVisibility(true);
+
+    if (!revealedSteps && !finishedCurrent) {
+      revealedSteps = true;
+      finishedCurrent = true;
+      studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true, isChallenge: Boolean(currentEx.isChallenge) });
+      flowUi.updateQueue(studyFlow.getPendingCount());
+      ui.inputAns.disabled = true;
+      ui.btnCheck.disabled = true;
+      ui.btnCheck.textContent = 'Bloqueado';
+      ui.feedback.hidden = false;
+      ui.feedback.className = 'ex-feedback is-info';
+      ui.fbTitle.textContent = 'Passo a passo consultado (sem pontuação)';
+      ui.fbDetail.textContent = 'Este exercício não pontua nem conta para a sequência. Avance para o próximo exercício para continuar pontuando.';
+    }
   }
 
-  function closeHelpModal() { ui.helpBackdrop.hidden = true; }
-
-  ui.btnShowSteps.addEventListener('click', () => {
-    if (!currentEx) return;
-    revealedSteps = true;
-    finishedCurrent = true;
-    studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true });
-    flowUi.updateQueue(studyFlow.getPendingCount());
-    ui.inputAns.disabled = true;
-    ui.btnCheck.disabled = true;
-    ui.btnCheck.textContent = 'Resolvido c/ ajuda';
-    ui.solutionBox.innerHTML = currentEx.steps.map((s) => `<p>${s}</p>`).join('');
-    ui.solutionBox.hidden = false;
-    ui.feedback.hidden = false;
-    ui.feedback.className = 'ex-feedback';
-    ui.fbTitle.textContent = 'Passo a passo consultado (não pontua nesta questão).';
-    ui.fbDetail.textContent = 'Avance para o próximo exercício para continuar acumulando acertos e pontos.';
+  ui.btnHelp.addEventListener('click', openInlineHelp);
+  ui.btnSteps.addEventListener('click', () => {
+    playPageFlipSound();
+    setStepsVisibility(!stepsVisible);
   });
 
-  ui.btnHelp.addEventListener('click', openHelpModal);
-  ui.btnHelpClose.addEventListener('click', closeHelpModal);
-  ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
-
-  ui.btnSkip.addEventListener('click', () => startExercise(true));
+  ui.btnSkip.addEventListener('click', () => {
+    const prevType = currentEx && !currentEx.isBreather ? currentEx.type : null;
+    if (prevType) studyFlow.skipSkill(prevType);
+    startExercise(true, prevType);
+  });
   ui.btnNext.addEventListener('click', () => startExercise(true));
   ui.btnCheck.addEventListener('click', checkAnswer);
   ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });

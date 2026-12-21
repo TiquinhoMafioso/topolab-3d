@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `c120d01` — Backup antes de restringir debug do mascote apenas para ADM)
+> Última atualização: 21/12/2026 (Último commit Git: `4ce186d` — Backup antes de corrigir desdobramento L->R, curvas orgânicas e estrada do mapa)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -33,7 +33,7 @@ Terreno interativo/
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
-│   ├── fieldTransition.css       (186 linhas — mapa topográfico em 4 gomos sanfonados sobre o caderno real, backdrop translúcido, micro-carinha Nenê e *POF!*)
+│   ├── fieldTransition.css       (193 linhas — desdobramento sequencial L→R em 4 gomos com dobradiça à esquerda, legenda integrada e *POF!*)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
 │   ├── hubNotebook.css           (354 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
@@ -56,7 +56,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
     ├── croqui3dViewer.js         (315 linhas)
-    ├── fieldTransition.js        (297 linhas)
+    ├── fieldTransition.js        (305 linhas)
     ├── hub.js                    (270 linhas)
     ├── hubMascot.js              (222 linhas)
     ├── hubRanking.js             (150 linhas)

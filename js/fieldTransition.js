@@ -41,25 +41,25 @@ function buildOverlaySvg() {
   </svg>`;
 }
 
-export function playFieldTransition(overlay, { onComplete = null } = {}) {
+export function playFieldTransition(overlay, { standalone = true, onComplete = null } = {}) {
   if (!overlay) return;
-  overlay.className = 'ft-overlay';
+  overlay.className = standalone ? 'ft-overlay field-transition is-standalone' : 'ft-overlay field-transition';
   overlay.innerHTML = `
-    <div class="ft-map-canvas" id="ft-map-canvas">
+    <div class="field-transition-map-frame" id="ft-map-frame">
       <img class="ft-map-img" src="${MAP_IMG_SRC}" alt="Mapa topográfico da Fazenda Didática" draggable="false" />
       <div class="ft-map-creases" aria-hidden="true"></div>
       ${buildOverlaySvg()}
-      <div class="ft-footer-bar">
-        <div class="ft-caption-wrap" id="ft-caption-wrap">
-          <img class="ft-nene-face" id="ft-nene-face" alt="Prof. Netúlio" hidden />
-          <span class="ft-caption-txt" id="ft-caption-txt">Indo para o terreno...</span>
-        </div>
-        <span class="ft-skip-hint">Espaço / Clique para pular</span>
+    </div>
+    <div class="ft-footer-bar">
+      <div class="ft-caption-pill" id="ft-caption-pill">
+        <img class="ft-nene-face" id="ft-nene-face" src="assets/mascot/nene-neutro.png" alt="Prof. Netúlio" />
+        <span class="ft-caption-txt" id="ft-caption-txt">Indo para o terreno...</span>
       </div>
+      <span class="ft-skip-hint">Espaço / Clique para pular</span>
     </div>
   `;
 
-  const mapCanvas = overlay.querySelector('#ft-map-canvas');
+  const mapFrame = overlay.querySelector('#ft-map-frame');
   const road = overlay.querySelector('#ft-road-path');
   const truckPos = overlay.querySelector('#ft-truck-pos');
   const truck = overlay.querySelector('#ft-truck');
@@ -67,7 +67,7 @@ export function playFieldTransition(overlay, { onComplete = null } = {}) {
   const dustLayer = overlay.querySelector('#ft-dust-layer');
   const mudLayer = overlay.querySelector('#ft-mud-spray');
   const leavesLayer = overlay.querySelector('#ft-leaves-layer');
-  const capWrap = overlay.querySelector('#ft-caption-wrap');
+  const capPill = overlay.querySelector('#ft-caption-pill');
   const capTxt = overlay.querySelector('#ft-caption-txt');
   const neneFace = overlay.querySelector('#ft-nene-face');
 
@@ -125,7 +125,7 @@ export function playFieldTransition(overlay, { onComplete = null } = {}) {
       capTxt.textContent = 'Atolou no barro... o resto vai a pé!';
     } else {
       truckPos.setAttribute('transform', `translate(${(pt.x + 12).toFixed(1)}, ${(pt.y + 10).toFixed(1)}) rotate(-18)`);
-      mapCanvas.classList.add('is-shake');
+      mapFrame.classList.add('is-shake');
       pof.classList.add('is-show');
       leavesLayer.innerHTML = [[-48, 36, -120, 0], [44, 52, 150, 0.06], [-24, 66, 95, 0.12], [58, 18, -160, 0.16], [16, -44, 130, 0.22]].map(([lx, ly, lr, d]) =>
         `<ellipse class="ft-leaf is-falling" cx="1470" cy="448" rx="9" ry="5" fill="#84a869" stroke="#2d2622" stroke-width="1.6" style="--lx:${lx}px;--ly:${ly}px;--lr:${lr}deg;--d:${d}s"/>`
@@ -133,8 +133,7 @@ export function playFieldTransition(overlay, { onComplete = null } = {}) {
       neneFace.src = 'assets/mascot/nene-bravo.png';
       capTxt.textContent = 'Curva fechada demais... chegamos no terreno!';
     }
-    neneFace.hidden = false;
-    capWrap.classList.add('is-pop');
+    capPill.classList.add('is-pop');
     after(980, () => finish(false));
   }
 
@@ -158,7 +157,7 @@ export function playFieldTransition(overlay, { onComplete = null } = {}) {
     else triggerOutcome(pt, deg);
   }
 
-  // Carro só entra pela extrema esquerda depois que o mapa cobrir 100% da tela (~650ms)
+  // Carro só entra pela extrema esquerda depois que a moldura do mapa parar no lugar (~650ms)
   let startedDrive = false;
   const startDrive = () => {
     if (startedDrive || done) return;
@@ -166,17 +165,18 @@ export function playFieldTransition(overlay, { onComplete = null } = {}) {
     truckPos.setAttribute('opacity', '1');
     rafId = requestAnimationFrame(tick);
   };
-  mapCanvas.addEventListener('animationend', startDrive, { once: true });
+  mapFrame.addEventListener('animationend', startDrive, { once: true });
   after(680, startDrive);
 }
 
-/** Dispara o mapa em tela cheia entrando da direita e navega ao concluir. */
+/** Dispara o mapa emoldurado entrando da direita sobre o Hub e navega ao concluir. */
 export function launchFieldTransition(targetUrl) {
   if (!targetUrl) return;
   const ov = document.createElement('div');
   ov.setAttribute('aria-live', 'polite');
   document.body.appendChild(ov);
   playFieldTransition(ov, {
+    standalone: false,
     onComplete: () => {
       try { sessionStorage.setItem(FT_PLAYED_KEY, String(Date.now())); } catch { /* noop */ }
       window.location.href = targetUrl;
@@ -193,5 +193,5 @@ if (autoEl) {
     recent = ts > 0 && (Date.now() - ts) < 5000;
   } catch { /* noop */ }
   if (recent) autoEl.remove();
-  else playFieldTransition(autoEl);
+  else playFieldTransition(autoEl, { standalone: true });
 }

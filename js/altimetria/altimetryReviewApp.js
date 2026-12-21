@@ -89,8 +89,25 @@ function applyChallengeEffects(isChallenge) {
 
 function configureInputMode(drill) {
   const isChoice = drill.inputMode === 'choice';
+
+  // Reset total do modo numérico e do feedback em qualquer troca de exercício
+  ui.inputAns.value = '';
+  ui.inputAns.disabled = false;
+  ui.inputAns.classList.remove('is-correct', 'is-wrong');
+  ui.btnCheck.disabled = false;
+  ui.btnCheck.textContent = 'Corrigir';
+  ui.btnCheck.classList.remove('is-correct', 'is-locked');
+  ui.fbTitle.textContent = '';
+  ui.fbDetail.textContent = '';
+  ui.feedback.hidden = true;
+  ui.feedback.className = 'ex-feedback';
+
+  // Alternância exclusiva entre wrapper numérico e wrapper de escolha rápida
   ui.numRow.hidden = isChoice;
+  ui.numRow.classList.toggle('is-hidden', isChoice);
   ui.choiceRow.hidden = !isChoice;
+  ui.choiceRow.classList.toggle('is-hidden', !isChoice);
+
   if (isChoice) {
     ui.choiceRow.innerHTML = drill.choices
       .map((c) => `<button type="button" class="alt-choice-btn" data-choice="${c.value}">${c.label}</button>`)
@@ -98,10 +115,6 @@ function configureInputMode(drill) {
     return;
   }
   ui.choiceRow.innerHTML = '';
-  ui.inputAns.value = '';
-  ui.inputAns.disabled = false;
-  ui.btnCheck.disabled = false;
-  ui.btnCheck.textContent = 'Corrigir';
   ui.inputAns.focus();
 }
 

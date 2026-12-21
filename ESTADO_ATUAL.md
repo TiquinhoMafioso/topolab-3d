@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `e2b88aa` — Backup antes de criar Revisão de Altimetria e botão no menu)
+> Última atualização: 21/12/2026 (Último commit Git: `24efb3c` — Backup antes de corrigir reset e alternância de input na Revisão de Altimetria)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -48,7 +48,7 @@ Terreno interativo/
 │   ├── sketchMode3d.css          (109 linhas — etiquetas manuscritas projetadas, aviso fora do alvo e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
-│   ├── trigReview.css            (335 linhas — Treino Rápido, input GMS 3 campos, botões de escolha rápida caderneta, carimbo de Desafio e Modal Ajuda)
+│   ├── trigReview.css            (338 linhas — Treino Rápido, input GMS 3 campos, botões de escolha rápida caderneta, carimbo de Desafio e Modal Ajuda)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
     ├── activeRecallQueue.js      (187 linhas)
@@ -131,7 +131,7 @@ Terreno interativo/
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)
-    │   ├── altimetryReviewApp.js        (345 linhas)
+    │   ├── altimetryReviewApp.js        (358 linhas)
     │   ├── altimetryReviewData.js       (132 linhas)
     │   ├── altimetryScene.js            (399 linhas)
     │   ├── altimetrySketchLabels.js     (116 linhas)

@@ -310,6 +310,9 @@
 }
 
 /* Botões de escolha rápida em estilo caderneta (Fase 02 — Sobe ou Desce) */
+.ex-answer-row[hidden],
+.alt-choice-row[hidden],
+.is-hidden { display: none !important; }
 .alt-choice-row {
   display: flex;
   flex-wrap: wrap;

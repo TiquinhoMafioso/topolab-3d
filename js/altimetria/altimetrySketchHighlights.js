@@ -139,30 +139,30 @@ function buildOverlayMarkup(ex) {
     const climbing = deltaH > 0;
     const yA = climbing ? 202 : 146, yB = climbing ? 146 : 202, sightY = 104;
     return [
-      `<rect x="98" y="${sightY}" width="24" height="${yA - sightY}" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.4"/>`,
-      `<line x1="118" y1="${sightY}" x2="252" y2="${sightY}" stroke="${C1.stroke}" stroke-width="3.4"/>`,
-      svgBadge(168, sightY + 26, `Ré = ${fmtBR(re)} m`, C1, 102),
-      `<rect x="414" y="${sightY}" width="24" height="${yB - sightY}" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.4"/>`,
-      `<line x1="284" y1="${sightY}" x2="418" y2="${sightY}" stroke="${C2.stroke}" stroke-width="3.4"/>`,
-      svgBadge(366, sightY + 26, `Vante = ${fmtBR(vante)} m`, C2, 114),
+      `<rect x="128" y="${sightY}" width="24" height="${yA - sightY}" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.4"/>`,
+      `<line x1="148" y1="${sightY}" x2="279" y2="${sightY}" stroke="${C1.stroke}" stroke-width="3.4"/>`,
+      svgBadge(198, sightY + 26, `Ré = ${fmtBR(re)} m`, C1, 102),
+      `<rect x="444" y="${sightY}" width="24" height="${yB - sightY}" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.4"/>`,
+      `<line x1="311" y1="${sightY}" x2="448" y2="${sightY}" stroke="${C2.stroke}" stroke-width="3.4"/>`,
+      svgBadge(396, sightY + 26, `Vante = ${fmtBR(vante)} m`, C2, 114),
     ].join('');
   }
 
   // Tipo 4 — Nivelamento Composto (2 lances)
   const { re1, va1, re2, va2 } = m;
   return [
-    `<rect x="62" y="152" width="21" height="66" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.2"/>`,
-    `<line x1="79" y1="152" x2="155" y2="152" stroke="${C1.stroke}" stroke-width="3.2"/>`,
-    `<rect x="254" y="106" width="21" height="68" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.2"/>`,
-    `<line x1="271" y1="106" x2="344" y2="106" stroke="${C1.stroke}" stroke-width="3.2"/>`,
-    svgBadge(126, 200, `Ré₁=${fmtBR(re1)}`, C1, 86),
-    svgBadge(318, 72, `Ré₂=${fmtBR(re2)}`, C1, 86),
-    `<rect x="254" y="152" width="21" height="22" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.2"/>`,
-    `<line x1="179" y1="152" x2="258" y2="152" stroke="${C2.stroke}" stroke-width="3.2"/>`,
-    `<rect x="440" y="106" width="21" height="22" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.2"/>`,
-    `<line x1="368" y1="106" x2="444" y2="106" stroke="${C2.stroke}" stroke-width="3.2"/>`,
-    svgBadge(214, 132, `V₁=${fmtBR(va1)}`, C2, 80),
-    svgBadge(408, 86, `V₂=${fmtBR(va2)}`, C2, 80),
+    `<rect x="92" y="152" width="21" height="66" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.2"/>`,
+    `<line x1="109" y1="152" x2="185" y2="152" stroke="${C1.stroke}" stroke-width="3.2"/>`,
+    `<rect x="284" y="106" width="21" height="68" rx="3" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.2"/>`,
+    `<line x1="301" y1="106" x2="374" y2="106" stroke="${C1.stroke}" stroke-width="3.2"/>`,
+    svgBadge(156, 200, `Ré₁=${fmtBR(re1)}`, C1, 86),
+    svgBadge(348, 72, `Ré₂=${fmtBR(re2)}`, C1, 86),
+    `<rect x="284" y="152" width="21" height="22" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.2"/>`,
+    `<line x1="209" y1="152" x2="288" y2="152" stroke="${C2.stroke}" stroke-width="3.2"/>`,
+    `<rect x="470" y="106" width="21" height="22" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.2"/>`,
+    `<line x1="398" y1="106" x2="474" y2="106" stroke="${C2.stroke}" stroke-width="3.2"/>`,
+    svgBadge(244, 132, `V₁=${fmtBR(va1)}`, C2, 80),
+    svgBadge(438, 86, `V₂=${fmtBR(va2)}`, C2, 80),
   ].join('');
 }
 

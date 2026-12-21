@@ -1,3 +1,5 @@
+import { buildSectionLevelMarkerSvg } from './altimetryLevelSymbolSvg.js';
+
 /**
  * AltimetryLighthouseExercise — Exercício do Farol distante para o Caderno da Fase 02
  * (`altimetria-exercicios.html`), com 3 níveis (`below`, `mid`, `above`), Cota A + hᵢ
@@ -20,19 +22,22 @@ function svgBadge(x, y, text, pal, w = 116) {
 
 function buildLighthouseSvg(m) {
   const { variant, askHeight, z1, z2, cotaA, hi } = m;
-  const tX = 104, lhX = 428;
-  const stG = variant === 'above' ? 86 : variant === 'mid' ? 168 : 206;
+  const tX = 160, lhX = 446;
+  const stG = variant === 'above' ? 92 : variant === 'mid' ? 168 : 206;
   const eyeY = stG - 28;
   const baseY = variant === 'below' ? 146 : variant === 'mid' ? 186 : 210;
   const topY = variant === 'above' ? 132 : variant === 'below' ? 44 : 52;
   const lhH = baseY - topY;
-  const miraX = lhX - 38;
+  const miraX = lhX - 36;
   const miraY = baseY - 32;
 
-  return `<svg viewBox="0 0 540 265" aria-label="Croqui 2D do Farol distante com Cota A, hi e Mira Falante">
+  return `<svg viewBox="0 0 600 265" aria-label="Croqui 2D do Farol distante com Cota A, hi e Mira Falante">
     <!-- Colina esquerda + mar central + rochedo do Farol -->
-    <path d="M 18 ${stG} L 160 ${stG} L 194 232 L 364 232 L 388 ${baseY} L 522 ${baseY}" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M 192 232 Q 236 225 280 232 T 366 232" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M 16 ${stG} L 204 ${stG} L 236 232 L 380 232 L 404 ${baseY} L 584 ${baseY}" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 234 232 Q 272 225 310 232 T 382 232" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 4"/>
+    <!-- Cota de Nível em Corte (ABNT) na extremidade esquerda (RN/Cota A) e direita (Base Farol) -->
+    ${buildSectionLevelMarkerSvg({ x: 82, y: stG, label: `+${fmtBR(cotaA)} m`, sublabel: 'RN / Cota A', side: 'left', color: '#2E7D5B', stemH: 26, flagW: 66 })}
+    ${buildSectionLevelMarkerSvg({ x: 524, y: baseY, label: '?', sublabel: 'Base Farol', side: 'right', color: '#DC2626', stemH: 26, flagW: 60 })}
     <!-- Tripé, Teodolito e cota vertical hᵢ -->
     <line x1="${tX}" y1="${eyeY}" x2="${tX - 10}" y2="${stG}" stroke="#1e293b" stroke-width="2"/>
     <line x1="${tX}" y1="${eyeY}" x2="${tX + 10}" y2="${stG}" stroke="#1e293b" stroke-width="2"/>
@@ -40,13 +45,10 @@ function buildLighthouseSvg(m) {
     <line x1="${tX - 18}" y1="${eyeY}" x2="${tX - 18}" y2="${stG}" stroke="#b45309" stroke-width="1.5"/>
     <line x1="${tX - 22}" y1="${eyeY}" x2="${tX - 14}" y2="${eyeY}" stroke="#b45309" stroke-width="1.5"/>
     <line x1="${tX - 22}" y1="${stG}" x2="${tX - 14}" y2="${stG}" stroke="#b45309" stroke-width="1.5"/>
-    <text x="${tX - 24}" y="${((eyeY + stG) / 2 + 4).toFixed(1)}" text-anchor="end" fill="#b45309" font-size="13.5" font-weight="800">hᵢ = ${fmtBR(hi)} m</text>
-    <!-- Marcador verde Cota A sob o tripé -->
-    <rect x="${tX - 66}" y="${stG + 6}" width="132" height="21" rx="5" fill="rgba(236,253,245,0.95)" stroke="#059669" stroke-width="1.4"/>
-    <text x="${tX}" y="${stG + 20}" text-anchor="middle" fill="#047857" font-size="13" font-weight="800">Cota A = ${fmtBR(cotaA)} m</text>
+    <text x="${tX - 24}" y="${((eyeY + stG) / 2 + 4).toFixed(1)}" text-anchor="end" fill="#b45309" font-size="13" font-weight="800">hᵢ=${fmtBR(hi)}</text>
     <!-- Zênite e linha horizontal -->
-    <line x1="${tX}" y1="${eyeY}" x2="${tX}" y2="${Math.max(18, eyeY - 44)}" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="4 3"/>
-    <text x="${tX}" y="${Math.max(14, eyeY - 49)}" text-anchor="middle" fill="#1d4ed8" font-size="12.5" font-weight="800">Zênite (0°)</text>
+    <line x1="${tX}" y1="${eyeY}" x2="${tX}" y2="${Math.max(18, eyeY - 42)}" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text x="${tX}" y="${Math.max(14, eyeY - 47)}" text-anchor="middle" fill="#1d4ed8" font-size="12.5" font-weight="800">Zênite (0°)</text>
     <line x1="${tX}" y1="${eyeY}" x2="${lhX}" y2="${eyeY}" stroke="#2e7d5b" stroke-width="2" stroke-dasharray="6 4"/>
     <!-- Mira Falante na base do Farol (sem cruzar visadas) -->
     <rect x="${miraX - 4}" y="${miraY}" width="8" height="32" fill="#fffdf9" stroke="#1e293b" stroke-width="1.6"/>
@@ -63,13 +65,11 @@ function buildLighthouseSvg(m) {
       ? `<line x1="${tX}" y1="${eyeY}" x2="${lhX}" y2="${topY}" stroke="#1d4ed8" stroke-width="2.2"/>
          <text x="${tX + 34}" y="${eyeY - 12}" fill="#1d4ed8" font-size="14" font-weight="800">Z₁=${fmtBR(z1, 1)}°</text>
          <text x="${tX + 34}" y="${eyeY + 18}" fill="#b45309" font-size="14" font-weight="800">Z₂=${fmtBR(z2, 1)}°</text>
-         <line x1="${lhX + 30}" y1="${topY}" x2="${lhX + 30}" y2="${baseY}" stroke="#dc2626" stroke-width="2"/>
-         <line x1="${lhX + 25}" y1="${topY}" x2="${lhX + 35}" y2="${topY}" stroke="#dc2626" stroke-width="2"/>
-         <line x1="${lhX + 25}" y1="${baseY}" x2="${lhX + 35}" y2="${baseY}" stroke="#dc2626" stroke-width="2"/>
-         <text x="${lhX + 41}" y="${((topY + baseY) / 2 + 6).toFixed(1)}" fill="#dc2626" font-size="17" font-weight="800">H = ?</text>`
+         <line x1="${lhX + 26}" y1="${topY}" x2="${lhX + 26}" y2="${baseY}" stroke="#dc2626" stroke-width="2"/>
+         <line x1="${lhX + 21}" y1="${topY}" x2="${lhX + 31}" y2="${topY}" stroke="#dc2626" stroke-width="2"/>
+         <line x1="${lhX + 21}" y1="${baseY}" x2="${lhX + 31}" y2="${baseY}" stroke="#dc2626" stroke-width="2"/>
+         <text x="${lhX + 36}" y="${((topY + baseY) / 2 + 6).toFixed(1)}" fill="#dc2626" font-size="16" font-weight="800">H = ?</text>`
       : `<text x="${tX + 36}" y="${variant === 'below' ? eyeY - 10 : eyeY + 18}" fill="#b45309" font-size="14.5" font-weight="800">Z₂ = ${fmtBR(z2, 1)}°</text>`}
-    <rect x="${lhX - 38}" y="${baseY + 6}" width="76" height="21" rx="5" fill="rgba(254,242,242,0.96)" stroke="#dc2626" stroke-width="1.4"/>
-    <text x="${lhX}" y="${baseY + 20}" text-anchor="middle" fill="#dc2626" font-size="13.5" font-weight="800">Cota = ?</text>
   </svg>`;
 }
 

@@ -1,4 +1,5 @@
 import { generateLighthouseExercise, diagnoseLighthouseExercise } from './altimetryLighthouseExercise.js';
+import { buildSectionLevelMarkerSvg } from './altimetryLevelSymbolSvg.js';
 
 /**
  * AltimetryExerciseGenerator — Gerador procedural 100% aleatório para o Caderno
@@ -67,23 +68,23 @@ function genNivelamentoSimples() {
           `2) Cota B = AI − Vante = ${fmtBR(cotaA + re)} − ${fmtBR(vante)} = ${fmtBR(cotaB)} m`,
         ]
       : [`Δh = Ré − Vante = ${fmtBR(re)} − ${fmtBR(vante)} = ${deltaH >= 0 ? '+' : ''}${fmtBR(deltaH)} m`],
-    svg: `<svg viewBox="0 0 540 265" aria-label="Croqui nivelamento geométrico simples">
-      <path d="M 48 ${yA} L 185 ${yA} L 350 ${yB} L 492 ${yB}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
-      ${drawMiniMira(102, yA - 122, 122, 16)}
-      ${drawMiniMira(418, yB - 122, 122, 16)}
-      <line x1="118" y1="${sightY}" x2="418" y2="${sightY}" stroke="#1d4ed8" stroke-width="2.4" stroke-dasharray="7 4"/>
-      <rect x="252" y="${sightY - 8}" width="32" height="16" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="268" y1="${sightY + 8}" x2="255" y2="${(yA + (yB - yA) * ((255 - 185) / 165)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
-      <line x1="268" y1="${sightY + 8}" x2="268" y2="${(yA + (yB - yA) * ((268 - 185) / 165)).toFixed(1)}" stroke="#475569" stroke-width="1.5"/>
-      <line x1="268" y1="${sightY + 8}" x2="281" y2="${(yA + (yB - yA) * ((281 - 185) / 165)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
-      <text x="268" y="${sightY - 16}" text-anchor="middle" fill="#0f766e" font-size="15" font-weight="700">Nível (Z = 90°)</text>
-      <circle cx="110" cy="${yA}" r="4.5" fill="#2563eb"/>
-      <circle cx="426" cy="${yB}" r="4.5" fill="#ea580c"/>
-      <text x="110" y="${yA + 22}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">A (${fmtBR(cotaA)} m)</text>
-      <text x="426" y="${yB + 22}" text-anchor="middle" fill="#dc2626" font-size="17" font-weight="700">${askCota ? 'B (Cota = ?)' : 'Estaca B'}</text>
-      <text x="148" y="${sightY - 10}" fill="#1d4ed8" font-size="18" font-weight="700">Ré = ${fmtBR(re)} m</text>
-      <text x="316" y="${sightY - 10}" fill="#1d4ed8" font-size="18" font-weight="700">Vante = ${fmtBR(vante)} m</text>
-      ${!askCota ? `<text x="268" y="246" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">Δh (A → B) = ?</text>` : ''}
+    svg: `<svg viewBox="0 0 600 265" aria-label="Croqui nivelamento geométrico simples">
+      <path d="M 16 ${yA} L 210 ${yA} L 380 ${yB} L 584 ${yB}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+      ${buildSectionLevelMarkerSvg({ x: 88, y: yA, label: `+${fmtBR(cotaA)} m`, sublabel: 'Cota A', side: 'left', color: '#2E7D5B', stemH: 26, flagW: 68 })}
+      ${buildSectionLevelMarkerSvg({ x: 512, y: yB, label: askCota ? '?' : 'B', sublabel: askCota ? 'Cota B' : 'Estaca B', side: 'right', color: askCota ? '#DC2626' : '#D97706', stemH: 26, flagW: 68 })}
+      ${drawMiniMira(132, yA - 122, 122, 16)}
+      ${drawMiniMira(448, yB - 122, 122, 16)}
+      <line x1="148" y1="${sightY}" x2="448" y2="${sightY}" stroke="#1d4ed8" stroke-width="2.4" stroke-dasharray="7 4"/>
+      <rect x="279" y="${sightY - 8}" width="32" height="16" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="295" y1="${sightY + 8}" x2="282" y2="${(yA + (yB - yA) * ((282 - 210) / 170)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
+      <line x1="295" y1="${sightY + 8}" x2="295" y2="${(yA + (yB - yA) * ((295 - 210) / 170)).toFixed(1)}" stroke="#475569" stroke-width="1.5"/>
+      <line x1="295" y1="${sightY + 8}" x2="308" y2="${(yA + (yB - yA) * ((308 - 210) / 170)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
+      <text x="295" y="${sightY - 16}" text-anchor="middle" fill="#0f766e" font-size="15" font-weight="700">Nível (Z = 90°)</text>
+      <circle cx="140" cy="${yA}" r="4.5" fill="#2563eb"/>
+      <circle cx="456" cy="${yB}" r="4.5" fill="#ea580c"/>
+      <text x="176" y="${sightY - 10}" fill="#1d4ed8" font-size="18" font-weight="700">Ré = ${fmtBR(re)} m</text>
+      <text x="344" y="${sightY - 10}" fill="#1d4ed8" font-size="18" font-weight="700">Vante = ${fmtBR(vante)} m</text>
+      ${!askCota ? `<text x="295" y="246" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">Δh (A → B) = ?</text>` : ''}
     </svg>`,
   };
 }
@@ -115,34 +116,34 @@ function genNivelamentoComposto() {
       `3) Δh = ΣRé − ΣVante = ${fmtBR(re1 + re2)} − ${fmtBR(va1 + va2)} = ${deltaH >= 0 ? '+' : ''}${fmtBR(deltaH)} m`,
       `4) Cota B = ${fmtBR(cotaA)} + (${deltaH >= 0 ? '+' : ''}${fmtBR(deltaH)}) = ${fmtBR(cotaB)} m`,
     ],
-    svg: `<svg viewBox="0 0 540 265" aria-label="Croqui nivelamento geométrico composto 2 lances">
-      <path d="M 34 218 L 128 218 L 210 174 L 315 174 L 395 128 L 498 128" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
-      ${drawMiniMira(66, 134, 84, 13)}
-      ${drawMiniMira(258, 90, 84, 13)}
-      ${drawMiniMira(444, 44, 84, 13)}
-      <line x1="79" y1="152" x2="258" y2="152" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="6 4"/>
-      <line x1="271" y1="106" x2="444" y2="106" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4"/>
+    svg: `<svg viewBox="0 0 600 265" aria-label="Croqui nivelamento geométrico composto 2 lances">
+      <path d="M 16 218 L 158 218 L 240 174 L 345 174 L 425 128 L 584 128" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+      ${buildSectionLevelMarkerSvg({ x: 80, y: 218, label: `+${fmtBR(cotaA)} m`, sublabel: 'Cota A', side: 'left', color: '#2E7D5B', stemH: 26, flagW: 62 })}
+      ${buildSectionLevelMarkerSvg({ x: 520, y: 128, label: '?', sublabel: 'Cota B', side: 'right', color: '#DC2626', stemH: 26, flagW: 62 })}
+      ${drawMiniMira(96, 134, 84, 13)}
+      ${drawMiniMira(288, 90, 84, 13)}
+      ${drawMiniMira(474, 44, 84, 13)}
+      <line x1="109" y1="152" x2="288" y2="152" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <line x1="301" y1="106" x2="474" y2="106" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4"/>
       <!-- Tripés de E₁ e E₂ apoiados exatamente na rampa do terreno -->
-      <line x1="167" y1="158" x2="157" y2="202.4" stroke="#1e293b" stroke-width="1.9"/>
-      <line x1="167" y1="158" x2="167" y2="197.1" stroke="#475569" stroke-width="1.5"/>
-      <line x1="167" y1="158" x2="177" y2="191.7" stroke="#1e293b" stroke-width="1.9"/>
-      <line x1="356" y1="112" x2="346" y2="156.2" stroke="#1e293b" stroke-width="1.9"/>
-      <line x1="356" y1="112" x2="356" y2="150.4" stroke="#475569" stroke-width="1.5"/>
-      <line x1="356" y1="112" x2="366" y2="144.7" stroke="#1e293b" stroke-width="1.9"/>
-      <rect x="155" y="146" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
-      <rect x="344" y="100" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
-      <text x="167" y="140" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₁</text>
-      <text x="356" y="94" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₂</text>
-      <text x="90" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">Ré₁=${fmtBR(re1)}</text>
-      <text x="190" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">V₁=${fmtBR(va1)}</text>
-      <text x="278" y="99" fill="#0f766e" font-size="14.5" font-weight="700">Ré₂=${fmtBR(re2)}</text>
-      <text x="380" y="99" fill="#0f766e" font-size="14.5" font-weight="700">V₂=${fmtBR(va2)}</text>
-      <circle cx="72" cy="218" r="4" fill="#2563eb"/>
-      <circle cx="264" cy="174" r="4" fill="#64748b"/>
-      <circle cx="450" cy="128" r="4.2" fill="#dc2626"/>
-      <text x="72" y="238" text-anchor="middle" fill="#1d4ed8" font-size="15" font-weight="700">A (${fmtBR(cotaA)}m)</text>
-      <text x="264" y="196" text-anchor="middle" fill="#475569" font-size="15" font-weight="700">M₁ (mudança)</text>
-      <text x="450" y="150" text-anchor="middle" fill="#dc2626" font-size="17" font-weight="700">B (Cota = ?)</text>
+      <line x1="197" y1="158" x2="187" y2="202.4" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="197" y1="158" x2="197" y2="197.1" stroke="#475569" stroke-width="1.5"/>
+      <line x1="197" y1="158" x2="207" y2="191.7" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="386" y1="112" x2="376" y2="156.2" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="386" y1="112" x2="386" y2="150.4" stroke="#475569" stroke-width="1.5"/>
+      <line x1="386" y1="112" x2="396" y2="144.7" stroke="#1e293b" stroke-width="1.9"/>
+      <rect x="185" y="146" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
+      <rect x="374" y="100" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="197" y="140" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₁</text>
+      <text x="386" y="94" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₂</text>
+      <text x="120" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">Ré₁=${fmtBR(re1)}</text>
+      <text x="220" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">V₁=${fmtBR(va1)}</text>
+      <text x="308" y="99" fill="#0f766e" font-size="14.5" font-weight="700">Ré₂=${fmtBR(re2)}</text>
+      <text x="410" y="99" fill="#0f766e" font-size="14.5" font-weight="700">V₂=${fmtBR(va2)}</text>
+      <circle cx="102" cy="218" r="4" fill="#2563eb"/>
+      <circle cx="294" cy="174" r="4" fill="#64748b"/>
+      <circle cx="480" cy="128" r="4.2" fill="#dc2626"/>
+      <text x="294" y="196" text-anchor="middle" fill="#475569" font-size="15" font-weight="700">M₁ (mudança)</text>
     </svg>`,
   };
 }

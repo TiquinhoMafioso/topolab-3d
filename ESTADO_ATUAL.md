@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `45e0ede` — Backup antes de adicionar Motor de Exercícios Inteligentes nas Fases 01 e 02)
+> Última atualização: 21/12/2026 (Último commit Git: `75d34e1` — Backup antes de aplicar símbolo de cota de nível em corte nos croquis 2D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -141,6 +141,7 @@ Terreno interativo/
     │   ├── altimetryExercisesApp.js     (387 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
+    │   ├── altimetryLevelSymbolSvg.js   (35 linhas)
     │   ├── altimetryLevelingCroqui3d.js (258 linhas)
     │   ├── altimetryLighthouseExercise.js (183 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)

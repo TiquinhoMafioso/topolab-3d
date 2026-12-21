@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `242d38a` — Backup antes de remover curvas do Hub, aplicar fundo verde e corrigir espiral do caderno)
+> Última atualização: 20/12/2026 (Último commit Git: `76fecd1` — Backup antes de implementar visualizador 3D inline no croqui da Fase 01)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -10,7 +10,7 @@ Terreno interativo/
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu/Nivelamento Caderneta e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (172 linhas — Fase 01 (1º acesso): Caderno Espiral + Micromissões + atalho Revisão + Calculadora + Bloco de Notas)
+├── fase1-exercicios.html         (181 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
@@ -25,6 +25,7 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
+│   ├── croqui3dViewer.css        (125 linhas — botão Ver em 3D/2D, palco inline tracejado, rótulos projetados e barra de câmeras)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
@@ -52,6 +53,7 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
+    ├── croqui3dViewer.js         (331 linhas)
     ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -73,7 +75,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (362 linhas)
+    │   ├── exercisesApp.js       (366 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -163,6 +165,7 @@ Terreno interativo/
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com separação limpa entre estado Logado (card + `Sair / Trocar de conta`), aba `Entrar` (apenas Usuário e Senha com mostrar/ocultar + atalho *"Não tem conta? Criar agora"*) e aba `Criar Conta` (Nome de Exibição, Usuário com normalização em tempo real, Senha, `Reescreva a Senha` com validação de coincidência e aviso acadêmico).
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
+- `js/croqui3dViewer.js`: Visualizador 3D procedural inline (`createCroqui3dViewer`) embutido no espaço do croqui da Fase 01: constrói maquete de caderno (arestas em nanquim `#2D2622`, terreno deformado, teodolito + tripé e os 7 tipos de alvo na altura real `H` sem spoiler), traça Zênite (0°), `D` + `90°`, visadas `Z₁`/`Z₂` com arcos 3D e `H = ?`, transita suavemente da vista de perfil (2D) para a perspectiva 3D (`750 ms`), oferece 3 presets de câmera (`Perfil (2D)`, `Perspectiva 3D`, `Pela Luneta`) com `OrbitControls`, `ResizeObserver` e descarte limpo ao voltar ao 2D ou trocar de exercício.
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).

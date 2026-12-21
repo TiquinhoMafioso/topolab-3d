@@ -11,6 +11,7 @@ import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
 import { createMissionTracker } from '../missionTracker.js';
+import { createCroqui3dViewer } from '../croqui3dViewer.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -51,6 +52,7 @@ const ui = {
 
 const stats = loadStats();
 const doodles = createSketchDoodleLoop();
+const croqui3d = createCroqui3dViewer({ wrapEl: ui.canvas.parentElement, canvas2dEl: ui.canvas });
 let currentEx = null;
 let attempts = 0;
 let solvedCurrent = false;
@@ -132,6 +134,7 @@ function startExercise(playFlip = false) {
   flowUi.updateQueue(studyFlow.getPendingCount());
 
   if (isBreather) {
+    croqui3d.setExercise(null);
     ui.title.textContent = currentEx.title;
     ui.prompt.textContent = currentEx.promptText;
     ui.dataChips.innerHTML = '';
@@ -173,6 +176,7 @@ function startExercise(playFlip = false) {
   ui.solutionBox.hidden = true;
   ui.btnSteps.textContent = '📝 Ver Passo a Passo';
   ui.solutionBox.innerHTML = buildHighlightedStepsHtml(currentEx);
+  croqui3d.setExercise(currentEx);
 
   animateSketch(ui.canvas, currentEx, {
     eraseFirst: false,

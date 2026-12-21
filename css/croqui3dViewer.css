@@ -1,0 +1,125 @@
+/* Croqui3DViewer — Visualizador 3D inline embutido no espaço do croqui da Fase 01 */
+
+.croqui-3d-toggle {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1.5px solid #2d2622;
+  background: #faf5e8;
+  color: #2d2622;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.18);
+  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.croqui-3d-toggle:hover {
+  background: #f2ead7;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgba(45, 38, 34, 0.22);
+}
+.croqui-3d-toggle.is-active {
+  background: #2d2622;
+  color: #faf5e8;
+}
+.croqui-3d-toggle[hidden] { display: none !important; }
+
+/* Stage 3D ocupa 100% do mesmo retângulo do croqui 2D sem deslocar o layout */
+.croqui-3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(45, 38, 34, 0.34);
+  background: #faf5e8;
+  overflow: hidden;
+}
+.croqui-3d-stage[hidden] { display: none !important; }
+.croqui-3d-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  cursor: grab;
+}
+.croqui-3d-stage canvas:active { cursor: grabbing; }
+
+/* Rótulos 2D projetados (dados do enunciado sem spoiler) */
+.c3d-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9;
+}
+.c3d-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: rgba(250, 245, 232, 0.92);
+  border: 1.2px solid currentColor;
+  font-family: 'Patrick Hand', 'Segoe Print', cursive;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(45, 38, 34, 0.14);
+}
+.c3d-tag.is-blue  { color: #2e5a88; }
+.c3d-tag.is-red   { color: #c93b2b; }
+.c3d-tag.is-amber { color: #b45309; }
+.c3d-tag.is-total { color: #991b1b; background: rgba(254, 242, 242, 0.95); font-size: 15.5px; }
+
+/* Mini barra de presets de câmera no canto inferior esquerdo */
+.c3d-cam-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 11;
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(250, 245, 232, 0.92);
+  border: 1.2px solid rgba(45, 38, 34, 0.35);
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.14);
+}
+.c3d-cam-btn {
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #2d2622;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.13s, color 0.13s;
+}
+.c3d-cam-btn:hover { background: #efe6d2; }
+.c3d-cam-btn.is-active { background: #2d2622; color: #faf5e8; }
+
+.c3d-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 10;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(45, 38, 34, 0.62);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .c3d-hint { display: none; }
+  .c3d-cam-btn { padding: 3px 6px; font-size: 10px; }
+}

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `c2a7b3b` — Backup antes de adicionar exercício do Farol com croqui 2D e 3D na Fase 02)
+> Última atualização: 21/12/2026 (Último commit Git: `a81bbed` — Backup antes de corrigir botão 3D, borda e visualização da Mira na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -27,7 +27,7 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── croqui3dViewer.css        (134 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e dica de órbita)
+│   ├── croqui3dViewer.css        (252 linhas — botão Ver em 3D/2D compacto, classe `.is-3d-active` sem borda tracejada, máscara esfumada, botão/card Ver Mira)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (270 linhas — tema Base de Corte #2F4D47, folha espiral pautada e botões/carimbos de caderneta)
@@ -131,7 +131,7 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
-    │   ├── altimetryCroqui3d.js         (259 linhas)
+    │   ├── altimetryCroqui3d.js         (316 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (339 linhas)
     │   ├── altimetryExercisesApp.js     (341 linhas)

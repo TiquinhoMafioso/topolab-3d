@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SKETCH_PAPER_HEX, makeSketchLine } from '../croqui3dSketchProps.js';
+import { buildMiraReadingSvg } from './altimetryMiraSvg.js';
 
 /**
  * AltimetryCroqui3D — Visualizador 3D inline na folha do Caderno de Exercícios da Fase 02
@@ -14,8 +15,9 @@ const fmtBR = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const prefersReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-const ICON_CUBE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
-const ICON_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_CUBE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+const ICON_2D = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_MIRA = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>';
 
 function addEdgedMesh(parent, geo, color, x, y, z, edgeCol = 0x3a3a3a) {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.88, flatShading: true }));
@@ -51,13 +53,30 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
 
   const stage = document.createElement('div');
   stage.className = 'croqui-3d-stage';
-  stage.innerHTML = `<div class="croqui-3d-canvas-wrap"></div><div class="c3d-labels"></div><span class="c3d-hint">Arraste para girar · Scroll para zoom</span>`;
+  stage.innerHTML = `
+    <div class="croqui-3d-canvas-wrap"></div>
+    <div class="c3d-labels"></div>
+    <button type="button" class="c3d-mira-btn">${ICON_MIRA}<span>Ver Mira</span></button>
+    <div class="c3d-mira-card" hidden>
+      <div class="c3d-mira-head">
+        <span>Ocular · Mira Falante</span>
+        <button type="button" class="c3d-mira-close" aria-label="Fechar ocular da Mira">&times;</button>
+      </div>
+      <div class="c3d-mira-svg"></div>
+      <div class="c3d-mira-vals"></div>
+    </div>
+    <span class="c3d-hint">Arraste para girar · Scroll para zoom</span>`;
   wrapEl.style.position = 'relative';
   wrapEl.appendChild(toggleBtn);
   wrapEl.appendChild(stage);
 
   const canvasWrap = stage.querySelector('.croqui-3d-canvas-wrap');
   const labelsLayer = stage.querySelector('.c3d-labels');
+  const miraBtn = stage.querySelector('.c3d-mira-btn');
+  const miraCard = stage.querySelector('.c3d-mira-card');
+  const miraClose = stage.querySelector('.c3d-mira-close');
+  const miraSvgWrap = stage.querySelector('.c3d-mira-svg');
+  const miraVals = stage.querySelector('.c3d-mira-vals');
 
   let renderer = null, scene = null, camera = null, controls = null;
   let contentGroup = null, rafId = 0, isOpen = false, isTrans = false, currentEx = null;
@@ -66,6 +85,29 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
 
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const after = (ms, fn) => { const id = setTimeout(fn, ms); timers.push(id); };
+
+  function setMiraOpen(open) {
+    if (!open || !currentEx?.meta) {
+      miraCard.hidden = true;
+      miraBtn.classList.remove('is-open');
+      return;
+    }
+    const m = currentEx.meta;
+    const half = Math.min(0.068, Math.max(0.032, (m.fs - m.fi) * 0.12));
+    miraSvgWrap.innerHTML = buildMiraReadingSvg({
+      readingM: m.fm,
+      showStadia: true,
+      stadiaHalfM: half,
+      sideNote: { kicker: 'Leitura Óptica', line1: `Z = ${fmtBR(m.zMira, 1)}°`, line2: `FM = ${fmtBR(m.fm, 2)} m` },
+    });
+    miraVals.innerHTML = `
+      <span class="is-fs">FS = ${fmtBR(m.fs, 2)} m</span>
+      <span class="is-fm">FM = ${fmtBR(m.fm, 2)} m</span>
+      <span class="is-fi">FI = ${fmtBR(m.fi, 2)} m</span>
+      <span>Z = ${fmtBR(m.zMira, 1)}°</span>`;
+    miraCard.hidden = false;
+    miraBtn.classList.add('is-open');
+  }
 
   function ensureThree() {
     if (renderer) return;
@@ -127,22 +169,30 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
     addEdgedMesh(contentGroup, new THREE.CylinderGeometry(0.95, 1.15, segH * 0.5, 8), 0xc93b2b, lhX, baseY + segH * 0.75, 0);
     addEdgedMesh(contentGroup, new THREE.ConeGeometry(1.25, h * 0.28, 8), 0xc93b2b, lhX, baseY + segH + h * 0.14, 0);
 
-    const miraX = lhX - 3.6;
-    addEdgedMesh(contentGroup, new THREE.BoxGeometry(0.32, 3.6, 0.14), 0xfaf5e8, miraX, baseY + 1.8, 0.3, 0xb91c1c);
+    const miraX = lhX - 4.0, miraZ = 0.55;
+    for (let i = 0; i < 8; i++) {
+      addEdgedMesh(contentGroup, new THREE.BoxGeometry(0.36, 0.45, 0.18), i % 2 === 0 ? 0xfaf5e8 : 0xc93b2b, miraX, baseY + 0.225 + i * 0.45, miraZ, 0x3a3a3a);
+    }
 
-    // 3. Triângulos translúcidos + 90° + Linhas de visada
+    // 3. Triângulos translúcidos + 90° + Linhas de visada limpas
     const P_hor = new THREE.Vector3(lhX, eyeY, 0), P_top = new THREE.Vector3(lhX, topY, 0), P_bot = new THREE.Vector3(lhX, baseY, 0);
     const dirUp = new THREE.Vector3(0, 1, 0), zTop = O.clone().add(new THREE.Vector3(0, Math.max(6, D * 0.22), 0));
     contentGroup.add(makeSketchLine([O, zTop], 0x2e5a88, true), makeSketchLine([O, P_hor], 0x2e7d5b, true));
     addTag('Zênite (0°)', 'is-blue', zTop.clone().add(new THREE.Vector3(0, 1.1, 0)));
-    addTag('D<sub>H</sub> = ?', 'is-blue', O.clone().lerp(P_hor, 0.48).add(new THREE.Vector3(0, -1.2, 0)));
-    addTag(`Mira (${fmtBR(m.fs, 2)} / ${fmtBR(m.fi, 2)})`, 'is-blue', new THREE.Vector3(miraX - 1.5, baseY + 4.4, 0));
+    addTag('D<sub>H</sub> = ?', 'is-blue', O.clone().lerp(P_hor, 0.48).add(new THREE.Vector3(0, -1.35, 0)));
+    addTag('Mira', 'is-red', new THREE.Vector3(miraX - 1.9, baseY + 1.9, miraZ + 0.3));
 
-    const sq = Math.min(1.8, D * 0.05);
+    const sq = Math.min(1.9, D * 0.055);
     if (m.isCota) {
       const pMira = new THREE.Vector3(miraX, baseY + m.fm, 0);
-      addTriFill(contentGroup, O, new THREE.Vector3(miraX, eyeY, 0), pMira, 0x2e7d5b);
-      contentGroup.add(makeSketchLine([O, pMira], 0x2e7d5b, false), makeSketchLine([new THREE.Vector3(miraX, eyeY, 0), pMira], 0xd97706, false));
+      const pHorM = new THREE.Vector3(miraX, eyeY, 0);
+      const sqS = pMira.y >= eyeY ? 1 : -1;
+      addTriFill(contentGroup, O, pHorM, pMira, 0x2e7d5b);
+      contentGroup.add(
+        makeSketchLine([O, pMira], 0x2e7d5b, false),
+        makeSketchLine([pHorM, pMira], 0xd97706, false),
+        makeSketchLine([new THREE.Vector3(miraX - sq, eyeY, 0), new THREE.Vector3(miraX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(miraX, eyeY + sq * sqS, 0)], 0x2e7d5b, false)
+      );
       const aZ = makeArc(O, dirUp, pMira.clone().sub(O), Math.min(5.2, D * 0.14), 0x2e5a88);
       if (aZ.line) contentGroup.add(aZ.line);
       addTag(`Z = ${fmtBR(m.zMira, 1)}°`, 'is-blue', aZ.mid);
@@ -213,7 +263,9 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
 
   function finishHide() {
     clearTimers(); isOpen = false; isTrans = false; cancelAnimationFrame(rafId); rafId = 0; tween = null;
-    clearContent(); stage.classList.remove('is-visible', 'is-leaving');
+    setMiraOpen(false); clearContent();
+    stage.classList.remove('is-visible', 'is-leaving');
+    wrapEl.classList.remove('is-3d-active');
     if (svgEl) svgEl.style.opacity = '1';
     toggleBtn.classList.remove('is-active'); toggleBtn.innerHTML = `${ICON_CUBE}<span>Ver em 3D</span>`;
   }
@@ -221,7 +273,8 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
   function show() {
     if (!currentEx?.has3dViewer || isOpen || isTrans) return;
     clearTimers(); isOpen = true; isTrans = true;
-    buildScene(currentEx); resize(); controls.enabled = true;
+    setMiraOpen(false); buildScene(currentEx); resize(); controls.enabled = true;
+    wrapEl.classList.add('is-3d-active');
     toggleBtn.classList.add('is-active'); toggleBtn.innerHTML = `${ICON_2D}<span>Voltar ao croqui 2D</span>`;
     stage.classList.remove('is-leaving');
     if (prefersReduced()) { camera.position.copy(presets.perspective.pos); controls.target.copy(presets.perspective.target); controls.update(); }
@@ -233,22 +286,26 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
 
   function hide(immediate = false) {
     if (!isOpen) return;
+    setMiraOpen(false);
     if (immediate) { finishHide(); return; }
     if (isTrans) return;
     clearTimers(); isTrans = true; if (controls) controls.enabled = false;
     stage.classList.add('is-leaving');
-    if (prefersReduced()) { stage.classList.remove('is-visible'); if (svgEl) svgEl.style.opacity = '1'; after(240, finishHide); return; }
+    if (prefersReduced()) { stage.classList.remove('is-visible'); wrapEl.classList.remove('is-3d-active'); if (svgEl) svgEl.style.opacity = '1'; after(240, finishHide); return; }
     goPreset('profile', 440, false);
-    after(200, () => { stage.classList.remove('is-visible'); if (svgEl) svgEl.style.opacity = '1'; });
+    after(200, () => { stage.classList.remove('is-visible'); wrapEl.classList.remove('is-3d-active'); if (svgEl) svgEl.style.opacity = '1'; });
     after(460, finishHide);
   }
 
   toggleBtn.addEventListener('click', () => (isOpen ? hide(false) : show()));
+  miraBtn.addEventListener('click', () => setMiraOpen(miraCard.hidden));
+  miraClose.addEventListener('click', () => setMiraOpen(false));
   new ResizeObserver(() => resize()).observe(wrapEl);
 
   return {
     setExercise(ex) {
       currentEx = ex;
+      setMiraOpen(false);
       const ok = Boolean(ex?.has3dViewer && !ex.isBreather);
       toggleBtn.hidden = !ok;
       if (!ok) { hide(true); return; }

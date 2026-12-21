@@ -4,6 +4,7 @@ import {
   applyAltimetrySvgHighlights,
   clearAltimetrySvgHighlights,
 } from './altimetrySketchHighlights.js';
+import { createAltimetryCroqui3d } from './altimetryCroqui3d.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
 import { playPageFlipSound, playChallengeStampSound } from '../fase1/paperAudio.js';
 import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
@@ -49,7 +50,7 @@ function initApp() {
   const ui = {
     sheet: $('alt-sheet'), stamp: $('alt-challenge-stamp'), hardPill: $('alt-hard-pill'),
     statPractice: $('alt-stat-practice'), statStreak: $('alt-stat-streak'), statScore: $('alt-stat-score'),
-    title: $('alt-title'), prompt: $('alt-prompt'), svgContent: $('alt-svg-content'),
+    title: $('alt-title'), prompt: $('alt-prompt'), dataChips: $('alt-data-chips'), svgContent: $('alt-svg-content'),
     askLabel: $('alt-ask-label'), inputAns: $('alt-input-ans'), unit: $('alt-unit'),
     btnSkip: $('btn-alt-skip'), btnCheck: $('btn-alt-check'), btnNext: $('btn-alt-next'),
     feedback: $('alt-feedback'), fbTitle: $('alt-fb-title'), fbDetail: $('alt-fb-detail'),
@@ -63,6 +64,7 @@ function initApp() {
   let revealedSteps = false;
   let stepsVisible = false;
 
+  const viewer3d = createAltimetryCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
   const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
   const flowUi = createStudyFlowUi({
     headRowEl: document.querySelector('.ex-head-row'),
@@ -159,17 +161,25 @@ function initApp() {
     if (isBreather) {
       ui.title.textContent = currentEx.title;
       ui.prompt.textContent = currentEx.promptText;
+      if (ui.dataChips) { ui.dataChips.hidden = true; ui.dataChips.innerHTML = ''; }
       ui.askLabel.innerHTML = currentEx.askLabel || '? =';
       ui.unit.textContent = currentEx.unit || '';
       applyChallengeEffects(false);
       flowUi.setMode('breather', currentEx);
+      viewer3d.setExercise(null);
     } else {
       const numStr = String(currentEx.number).padStart(2, '0');
       ui.title.textContent = `Exercício #${numStr} — ${currentEx.title}`;
       ui.prompt.textContent = currentEx.prompt;
+      if (ui.dataChips) {
+        const chips = currentEx.dataChips || [];
+        ui.dataChips.hidden = chips.length === 0;
+        ui.dataChips.innerHTML = chips.map((c) => `<span class="ex-data-chip">${c}</span>`).join('');
+      }
       ui.askLabel.innerHTML = currentEx.askHtml || currentEx.askLabel;
       ui.unit.textContent = currentEx.unit;
       syncLabLink(currentEx);
+      viewer3d.setExercise(currentEx);
       flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
       const isChal = Boolean(currentEx.isChallenge);
       if (!isChal) applyChallengeEffects(false);

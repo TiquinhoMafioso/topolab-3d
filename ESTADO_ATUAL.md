@@ -1,13 +1,13 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `f7b6560` — Backup antes de adicionar Marco RN na colina e missão Serviço Completo do Farol)
+> Última atualização: 21/12/2026 (Último commit Git: `c2a7b3b` — Backup antes de adicionar exercício do Farol com croqui 2D e 3D na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
-├── altimetria-exercicios.html    (176 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Passo a Passo colorido inline + atalho TopoLab 3D)
+├── altimetria-exercicios.html    (186 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Exercício do Farol com Ver em 3D + Passo a Passo colorido inline)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
 ├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
@@ -131,11 +131,13 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
+    │   ├── altimetryCroqui3d.js         (259 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
-    │   ├── altimetryExerciseGenerator.js (335 linhas)
-    │   ├── altimetryExercisesApp.js     (331 linhas)
+    │   ├── altimetryExerciseGenerator.js (339 linhas)
+    │   ├── altimetryExercisesApp.js     (341 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
+    │   ├── altimetryLighthouseExercise.js (182 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)
     │   ├── altimetryNotebook.js         (250 linhas)
@@ -143,7 +145,7 @@ Terreno interativo/
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
     │   ├── altimetrySketchGeometry.js   (234 linhas)
-    │   ├── altimetrySketchHighlights.js (180 linhas)
+    │   ├── altimetrySketchHighlights.js (183 linhas)
     │   ├── altimetrySketchLabels.js     (148 linhas)
     │   ├── altimetrySketchMode3d.js     (192 linhas)
     │   ├── altimetryTape.js             (124 linhas)
@@ -252,7 +254,9 @@ Terreno interativo/
 - `js/altimetria/altimetrySketchMode3d.js`: Controlador do **Modo Croqui 3D (`[B]`)** na Fase 02 reutilizando `sketchWaveShader.js` e `sketchCameraInput.js`, com abertura suave em corte lateral (`0,68 s`), voo livre completo e retorno animado exato.
 - `js/altimetria/altimetrySketchLabels.js`: Projeção `3D → 2D` das etiquetas manuscritas com anticolisão 2D iterativa (sem sobreposição entre `hᵢ`, `Z₁`, `Z₂` e `Mira`), cartão compacto único `Mira (K = 100) · FS · FM · FI`, notação limpa `D<sub>H</sub> = ?` e zero spoilers.
 - `js/altimetria/altimetryNotebook.js`: Caderneta espiral manuscrita da Fase 02 adaptada à missão (`FS/FM/FI/Z/D_H → H` na Taqueometria; tabela multi-lance `Ré/Vante → Cota B` no Nivelamento), campo `hᵢ` medido via `[T]` com nota didática, calculadora `DEG` e diagnóstico específico (`Vante − Ré` invertido, falta de `sen²(Z)`, falta de `K = 100` ou `Cota A`).
-- `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 4 tipos de exercícios da Fase 02 (Leitura na Mira `FS/FM/FI` ou `D_H` em `Z=90°`, Taqueometria inclinada `D_H=100·(FS−FI)·sen²(Z)`, Nivelamento Geométrico Simples `Δh`/`Cota B` e Nivelamento Composto em 2 lances como Desafio) com croquis SVG, passo a passo e diagnóstico específico.
+- `js/altimetria/altimetryExerciseGenerator.js`: Gerador procedural 100% aleatório dos 5 tipos de exercícios da Fase 02 (Leitura na Mira, Taqueometria inclinada, Nivelamento Simples, Nivelamento Composto em 2 lances e Farol Distante via `altimetryLighthouseExercise.js`) com croquis SVG, passo a passo e diagnóstico específico.
+- `js/altimetria/altimetryLighthouseExercise.js`: Gerador do exercício do Farol distante na Fase 02 (`below`, `mid`, `above`) nos 2 formatos (Altura `H` em 2 Triângulos + Mira Falante e Transporte de Cota `RN → Base`), com croqui SVG 2D, pílulas azuis sem underline, passo a passo colorido sincronizado e diagnóstico específico.
+- `js/altimetria/altimetryCroqui3d.js`: Visualizador 3D inline na folha de `altimetria-exercicios.html` (`createAltimetryCroqui3d`) exclusivo para exercícios do Farol, reutilizando `css/croqui3dViewer.css` (bordas esfumadas sem barra de perspectivas), com colina, faixa de mar, rochedo, Farol listrado, Mira Falante, triângulos translúcidos verde/âmbar e anticolisão 2D nas etiquetas.
 - `js/altimetria/altimetryExercisesApp.js`: Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`) com animação de lápis/borracha, ajuda inline na folha com Passo a Passo colorido sincronizado ao croqui (`altimetrySketchHighlights.js`), botão `Abrir TopoLab 3D` (enviando os dados da questão via query string para `altimetria-lab.html`), `Revisar Altimetria`, toggle `Ocultar/Mostrar Passo a Passo`, travamento `Bloqueado`, Micromissões + estrelinhas, Active Recall, Respiro Mental e `TopoCalc FX` + Bloco de Notas.
 - `js/altimetria/altimetryLabDraw.js`: Desenhador SVG ao vivo para o Laboratório da Fase 02 (`altimetria-lab.html`) nos 3 modos (`drawSimpleSvg` com terreno inclinando conforme `Δh`, `drawCompoundSvg` em 2 lances via `PM`, e `drawTacheoSvg` com visada horizontal/inclinada e `Dₕ` resolvido) com paleta marca-texto Verde/Âmbar.
 - `js/altimetria/altimetryLabApp.js`: Controlador do TopoLab 3D de Altimetria (`altimetria-lab.html`) com guarda `enforcePhaseAccess('altimetria')`, hidratação automática via `URLSearchParams` (`mode=simple|compound|tacheo`), atualização em tempo real no evento `input`, validação amigável (`FS > FI`, `Z` entre `1°` e `179°`) e passo a passo colorido.

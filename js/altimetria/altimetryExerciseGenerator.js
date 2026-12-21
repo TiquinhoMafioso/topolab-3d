@@ -1,3 +1,5 @@
+import { generateLighthouseExercise, diagnoseLighthouseExercise } from './altimetryLighthouseExercise.js';
+
 /**
  * AltimetryExerciseGenerator — Gerador procedural 100% aleatório para o Caderno
  * de Exercícios da Fase 02 (Altimetria & Mira Falante):
@@ -287,6 +289,7 @@ function genNivelamentoComposto() {
 
 /** Diagnóstico específico de erros conceituais de Altimetria. */
 export function diagnoseAltimetryAnswer(ex, userVal) {
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return diagnoseLighthouseExercise(ex, userVal);
   const m = ex.meta || {};
   if (ex.type === 'taqueometria_dh') {
     const sinZ = Math.sin(m.zDeg * DEG);
@@ -320,6 +323,7 @@ const GENERATORS = [
   { type: 'taqueometria_dh', fn: genTaqueometria },
   { type: 'nivelamento_simples', fn: genNivelamentoSimples },
   { type: 'nivelamento_composto', fn: genNivelamentoComposto },
+  { type: 'farol_exercise', fn: generateLighthouseExercise },
 ];
 
 let lastType = null;

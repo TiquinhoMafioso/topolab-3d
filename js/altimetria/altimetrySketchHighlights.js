@@ -1,4 +1,5 @@
 import { fmtBR } from './altimetryExerciseGenerator.js';
+import { buildLighthouseStepsHtml, buildLighthouseSvgOverlay } from './altimetryLighthouseExercise.js';
 
 /**
  * AltimetrySketchHighlights — Destaques didáticos estilo marca-texto sincronizados
@@ -25,6 +26,7 @@ function svgBadge(x, y, text, pal, w = 88) {
  * Formata o Passo a Passo em HTML com as mesmas classes `.hl-step` e `.hl-chip` da Fase 01.
  */
 export function buildAltimetryStepsHtml(ex) {
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return buildLighthouseStepsHtml(ex);
   const m = ex.meta || {};
 
   if (ex.type === 'mira_reading') {
@@ -91,6 +93,7 @@ export function buildAltimetryStepsHtml(ex) {
 }
 
 function buildOverlayMarkup(ex) {
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return buildLighthouseSvgOverlay(ex);
   const m = ex.meta || {};
 
   if (ex.type === 'mira_reading') {

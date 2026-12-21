@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createSketchModeLabels } from './sketchModeLabels.js';
 import { createSketchWave } from './sketchWaveShader.js';
+import { bindSketchCameraInput } from './sketchCameraInput.js';
 
 /**
  * SketchMode3D — Modo Croqui 3D ("Raio-X Didático") da Fase 01:
@@ -197,9 +198,9 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, 
 }
 
 export function createSketchMode3d({
-  scene, camera, renderer, container, worldGroup, buildingGroup, theoGroup, playerGroup, internGroup, getContext, onStateChange,
+  scene, camera, renderer, container, worldGroup, buildingGroup, theoGroup, playerGroup, internGroup, getContext, getPrefs, requestPointerLock, onStateChange,
 }) {
-  let state = 'off', progress = 0, flyYaw = 0, flyPitch = 0, drag = null;
+  let state = 'off', progress = 0, flyYaw = 0, flyPitch = 0;
   let origBg = null, origFog = null, rig = null;
   const savedPos = new THREE.Vector3(), savedLook = new THREE.Vector3();
   const idealPos = new THREE.Vector3(), idealLook = new THREE.Vector3();
@@ -297,7 +298,7 @@ export function createSketchMode3d({
   function exit(immediate = false) {
     if (state === 'off') return;
     flyKeys.clear();
-    drag = null;
+    camInput.clearDrag();
     if (immediate) {
       state = 'off'; progress = 0; disposeVisuals(); labels.setVisible(false); onStateChange?.(false); return;
     }
@@ -310,32 +311,12 @@ export function createSketchMode3d({
   }
 
   const dom = renderer.domElement;
-  dom.addEventListener('pointerdown', (e) => {
-    if (state !== 'active' || (e.button !== 0 && e.button !== 2)) return;
-    e.stopImmediatePropagation();
-    drag = { x: e.clientX, y: e.clientY, yaw: flyYaw, pitch: flyPitch };
-    dom.setPointerCapture(e.pointerId);
-  }, true);
-  dom.addEventListener('pointermove', (e) => {
-    if (state !== 'active' || !drag) return;
-    e.stopImmediatePropagation();
-    flyYaw = drag.yaw - (e.clientX - drag.x) * 0.005;
-    flyPitch = Math.max(-1.35, Math.min(1.35, drag.pitch - (e.clientY - drag.y) * 0.0045));
-  }, true);
-  const stopDrag = (e) => {
-    if (!drag) return;
-    drag = null;
-    if (dom.hasPointerCapture(e.pointerId)) dom.releasePointerCapture(e.pointerId);
-  };
-  dom.addEventListener('pointerup', stopDrag, true);
-  dom.addEventListener('pointercancel', stopDrag, true);
-  dom.addEventListener('wheel', (e) => {
-    if (state !== 'active') return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    camera.position.addScaledVector(fwd, e.deltaY < 0 ? 2.4 : -2.4);
-    camera.position.y = Math.max(1.2, Math.min(68, camera.position.y));
-  }, { capture: true, passive: false });
+  const camInput = bindSketchCameraInput({
+    dom, camera, isActive: () => state === 'active',
+    getAngles: () => ({ yaw: flyYaw, pitch: flyPitch }),
+    setAngles: (y, p) => { flyYaw = y; flyPitch = p; },
+    getPrefs, requestPointerLock,
+  });
 
   window.addEventListener('keydown', (e) => {
     if (state !== 'active') return;

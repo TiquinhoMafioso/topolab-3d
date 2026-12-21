@@ -256,6 +256,7 @@ export function createPracticePauseMenu({
  */
 export function bindSceneCameraInput(sc) {
   const dom = sc.renderer.domElement;
+  const isSketch = () => Boolean(sc.sketchCtrl?.isActive?.());
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const applyDelta = (dx, dy) => {
@@ -274,7 +275,7 @@ export function bindSceneCameraInput(sc) {
   };
 
   dom.addEventListener('pointerdown', (e) => {
-    if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level') return;
+    if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level' || isSketch()) return;
     if (sc.pointerLockEnabled && document.pointerLockElement !== dom && e.button === 0) {
       sc.requestPointerLock();
       return;
@@ -285,7 +286,7 @@ export function bindSceneCameraInput(sc) {
   });
 
   dom.addEventListener('pointermove', (e) => {
-    if (!sc.active || !sc.dragState || document.pointerLockElement === dom) return;
+    if (!sc.active || !sc.dragState || document.pointerLockElement === dom || isSketch()) return;
     const dx = (e.clientX - sc.dragState.x) * (sc.camSensitivity || 1.0);
     const dy = (e.clientY - sc.dragState.y) * (sc.camSensitivity || 1.0);
     if (sc.mode === 'walk') {
@@ -302,7 +303,7 @@ export function bindSceneCameraInput(sc) {
   });
 
   document.addEventListener('mousemove', (e) => {
-    if (!sc.active || document.pointerLockElement !== dom || sc.mode === 'level') return;
+    if (!sc.active || document.pointerLockElement !== dom || sc.mode === 'level' || isSketch()) return;
     applyDelta(e.movementX || 0, e.movementY || 0);
   });
 
@@ -311,7 +312,7 @@ export function bindSceneCameraInput(sc) {
     if (sc._wasLocked && !locked) {
       const suppressed = sc._suppressLockEsc;
       sc._suppressLockEsc = false;
-      if (!suppressed && sc.active) sc.callbacks.onPointerLockEsc?.();
+      if (!suppressed && sc.active && !isSketch()) sc.callbacks.onPointerLockEsc?.();
     } else if (!locked) {
       sc._suppressLockEsc = false;
     }
@@ -328,7 +329,7 @@ export function bindSceneCameraInput(sc) {
   dom.addEventListener('pointercancel', stop);
 
   dom.addEventListener('wheel', (e) => {
-    if (!sc.active) return;
+    if (!sc.active || isSketch()) return;
     if (sc.mode === 'ocular') { e.preventDefault(); sc.setOcularZoom(sc.zoom + (e.deltaY < 0 ? 0.3 : -0.3)); }
     else if (sc.mode === 'walk') { e.preventDefault(); sc.camDist = Math.max(5.0, Math.min(24.0, sc.camDist + (e.deltaY > 0 ? 1.1 : -1.1))); }
   }, { passive: false });

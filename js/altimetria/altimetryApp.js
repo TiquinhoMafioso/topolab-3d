@@ -154,7 +154,7 @@ function initAltimetryApp() {
       renderPrompts();
     } else if (act === 'sketch-3d') {
       if (scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
-        scene.releasePointerLock(); sketchMode?.toggle();
+        sketchMode?.toggle();
       }
     }
   }
@@ -232,6 +232,8 @@ function initAltimetryApp() {
       targetBoxes: scene.staticBoxes, stakes: st.mission?.stakes || null,
       measuredHi: st.measuredHi, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),
+    getPrefs: () => ({ pointerLock: scene.pointerLockEnabled, sensitivity: scene.camSensitivity || 1 }),
+    requestPointerLock: () => scene.requestPointerLock(),
     onStateChange: () => renderPrompts(),
   });
   scene.setSketchController(sketchMode);

@@ -144,7 +144,7 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       scene.pickupTripod(); showToast('Tripé recolhido. Caminhe até outro ponto e pressione [E] para montar.'); renderPrompts();
     } else if (act === 'sketch-3d') {
       if (scene.station && scene.mode === 'walk' && !notebook.isOpen() && ui.levelOverlay.hidden) {
-        scene.releasePointerLock(); sketchMode?.toggle();
+        sketchMode?.toggle();
       }
     }
   }
@@ -201,6 +201,8 @@ export function createPracticeApp({ onReturnToOffice, standalonePractice = false
       hasAimed: st.ocularAimInitialized, aimZ: scene.zenithDeg, aimHz: scene.hzDeg, targetBoxes: scene.staticBoxes,
       playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),
+    getPrefs: () => ({ pointerLock: scene.pointerLockEnabled, sensitivity: scene.camSensitivity || 1 }),
+    requestPointerLock: () => scene.requestPointerLock(),
     onStateChange: () => renderPrompts(),
   });
   scene.setSketchController(sketchMode);

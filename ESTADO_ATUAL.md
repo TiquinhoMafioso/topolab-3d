@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `76fecd1` — Backup antes de implementar visualizador 3D inline no croqui da Fase 01)
+> Última atualização: 20/12/2026 (Último commit Git: `ca43011` — Backup antes de aplicar estética Sketch/Hachura da Prática 3D no croqui3dViewer)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -53,7 +53,8 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── croqui3dViewer.js         (331 linhas)
+    ├── croqui3dSketchProps.js    (208 linhas)
+    ├── croqui3dViewer.js         (258 linhas)
     ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -165,7 +166,8 @@ Terreno interativo/
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com separação limpa entre estado Logado (card + `Sair / Trocar de conta`), aba `Entrar` (apenas Usuário e Senha com mostrar/ocultar + atalho *"Não tem conta? Criar agora"*) e aba `Criar Conta` (Nome de Exibição, Usuário com normalização em tempo real, Senha, `Reescreva a Senha` com validação de coincidência e aviso acadêmico).
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
-- `js/croqui3dViewer.js`: Visualizador 3D procedural inline (`createCroqui3dViewer`) embutido no espaço do croqui da Fase 01: constrói maquete de caderno (arestas em nanquim `#2D2622`, terreno deformado, teodolito + tripé e os 7 tipos de alvo na altura real `H` sem spoiler), traça Zênite (0°), `D` + `90°`, visadas `Z₁`/`Z₂` com arcos 3D e `H = ?`, transita suavemente da vista de perfil (2D) para a perspectiva 3D (`750 ms`), oferece 3 presets de câmera (`Perfil (2D)`, `Perspectiva 3D`, `Pela Luneta`) com `OrbitControls`, `ResizeObserver` e descarte limpo ao voltar ao 2D ou trocar de exercício.
+- `js/croqui3dSketchProps.js`: Gerador procedural de texturas de papel com hachura a lápis (`terrain`, `wall`, `shade`, `tree` e sombras diagonais hachuradas), terreno contínuo cor de papel creme (`#EFE7D6`, sem grid), 4 árvores estilizadas de escala fora do plano de visada, teodolito e os 7 alvos arquitetônicos com contornos em grafite (`#3A3A3A`).
+- `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler, animação de perfil → perspectiva 3D e 3 presets de câmera).
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).

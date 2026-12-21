@@ -38,7 +38,7 @@
   z-index: 8;
   border-radius: 10px;
   border: 1.5px dashed rgba(45, 38, 34, 0.34);
-  background: #faf5e8;
+  background: #efe7d6;
   overflow: hidden;
 }
 .croqui-3d-stage[hidden] { display: none !important; }

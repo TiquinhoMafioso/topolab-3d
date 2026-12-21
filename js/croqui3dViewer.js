@@ -1,47 +1,36 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SKETCH_PAPER_HEX, makeSketchLine, buildSketchEnvironment, buildSketchTarget } from './croqui3dSketchProps.js';
 
 /**
- * Croqui3DViewer — Visualizador 3D procedural embutido no espaço do croqui da Fase 01.
- * Constrói a maquete de caderno (arestas em nanquim #2D2622) fiel a D, Z₁, Z₂, hᵢ e ao alvo
- * atual, com transição suave saindo da vista de perfil (2D) para a perspectiva 3D,
- * 3 presets de câmera (`Perfil`, `Perspectiva 3D`, `Pela Luneta`) e rótulos sem spoiler.
+ * Croqui3DViewer — Visualizador 3D inline na estética "Croqui a Lápis" da Prática 3D.
+ * Terreno contínuo cor de papel creme com névoa suave (sem grid), construções/árvores hachuradas,
+ * triângulos trigonométricos translúcidos, ângulo reto exato em D e rótulos sem sobreposição.
  */
 
-const PAPER_BG = 0xfaf5e8;
-const INK_HEX = 0x2d2622;
 const fmtBR = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-function addInkMesh(parent, geo, color, x = 0, y = 0, z = 0) {
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
-  mesh.position.set(x, y, z);
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(geo, 22),
-    new THREE.LineBasicMaterial({ color: INK_HEX, transparent: true, opacity: 0.72 })
-  );
-  mesh.add(edges);
-  parent.add(mesh);
-  return mesh;
-}
-
-function makeLine(pts, color, dashed = false) {
-  const mat = dashed
-    ? new THREE.LineDashedMaterial({ color, dashSize: 0.65, gapSize: 0.35 })
-    : new THREE.LineBasicMaterial({ color });
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
-  if (dashed) line.computeLineDistances();
-  return line;
-}
-
-function makeArc(origin, dirA, dirB, radius, color) {
+function makeArc(origin, dirA, dirB, radius, color, labelMult = 1.26) {
   const pts = [], a = dirA.clone().normalize(), b = dirB.clone().normalize();
   const ang = Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
   const axis = new THREE.Vector3().crossVectors(a, b);
   if (axis.lengthSq() < 1e-6) return { line: null, mid: origin.clone().addScaledVector(a, radius) };
   axis.normalize();
-  for (let i = 0; i <= 20; i++) pts.push(origin.clone().add(a.clone().applyAxisAngle(axis, (ang * i) / 20).multiplyScalar(radius)));
-  return { line: makeLine(pts, color, false), mid: origin.clone().add(a.clone().applyAxisAngle(axis, ang * 0.5).multiplyScalar(radius * 1.28)) };
+  for (let i = 0; i <= 22; i++) pts.push(origin.clone().add(a.clone().applyAxisAngle(axis, (ang * i) / 22).multiplyScalar(radius)));
+  return {
+    line: makeSketchLine(pts, color, false),
+    mid: origin.clone().add(a.clone().applyAxisAngle(axis, ang * 0.5).multiplyScalar(radius * labelMult)),
+  };
+}
+
+function addTriFill(parent, a, b, c) {
+  const mesh = new THREE.Mesh(
+    new THREE.BufferGeometry().setFromPoints([a, b, c]),
+    new THREE.MeshBasicMaterial({ color: 0xe05347, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+  );
+  mesh.renderOrder = 4;
+  parent.add(mesh);
 }
 
 function computeLayout(ex) {
@@ -56,89 +45,6 @@ function computeLayout(ex) {
   else if (ex.situation === 'level_with_base') { baseY = 0; topY = H; eyeY = 0; stG = -hi; }
   const shift = Math.min(stG, baseY);
   return { D, H, hi, stX: -D * 0.5, tgtX: D * 0.5, stG: stG - shift, eyeY: eyeY - shift, baseY: baseY - shift, topY: topY - shift };
-}
-
-function buildTargetModel(parent, typeId, x, baseY, H) {
-  const g = new THREE.Group();
-  g.position.set(x, baseY, 0);
-  const w = Math.max(3.2, Math.min(6.4, H * 0.24));
-  if (typeId === 'water_tower') {
-    const legH = H * 0.78, cabH = H * 0.22, s = w * 0.44;
-    [[-s, -s], [s, -s], [-s, s], [s, s]].forEach(([lx, lz]) => {
-      const m = addInkMesh(g, new THREE.CylinderGeometry(0.14, 0.2, legH, 6), 0xd8cfc0, lx * 0.78, legH * 0.5, lz * 0.78);
-      m.rotation.z = lx > 0 ? 0.08 : -0.08; m.rotation.x = lz > 0 ? -0.08 : 0.08;
-    });
-    for (let f = 0.28; f < 0.74; f += 0.24) addInkMesh(g, new THREE.BoxGeometry(w * (0.95 - f * 0.3), 0.16, w * (0.95 - f * 0.3)), 0xc9beaa, 0, H * f, 0);
-    addInkMesh(g, new THREE.BoxGeometry(w * 0.92, cabH, w * 0.92), 0xf3ead8, 0, legH + cabH * 0.5, 0);
-  } else if (typeId === 'wind_turbine') {
-    addInkMesh(g, new THREE.CylinderGeometry(0.32, 0.85, H, 10), 0xf3efe6, 0, H * 0.5, 0);
-    addInkMesh(g, new THREE.BoxGeometry(1.7, 0.9, 1.1), 0xe6dfd0, 0, H, 0);
-    for (let i = 0; i < 3; i++) {
-      const b = addInkMesh(g, new THREE.BoxGeometry(0.28, H * 0.34, 0.1), 0xfaf5e8, -0.95, H, 0);
-      b.geometry.translate(0, H * 0.17, 0); b.rotation.x = (i * Math.PI * 2) / 3 + 0.3;
-    }
-  } else if (typeId === 'lighthouse') {
-    addInkMesh(g, new THREE.CylinderGeometry(w * 0.3, w * 0.48, H * 0.84, 10), 0xf5efe2, 0, H * 0.42, 0);
-    addInkMesh(g, new THREE.CylinderGeometry(w * 0.38, w * 0.41, H * 0.16, 10), 0xd97062, 0, H * 0.48, 0);
-    addInkMesh(g, new THREE.CylinderGeometry(w * 0.32, w * 0.32, H * 0.16, 10), 0xdbeafe, 0, H * 0.92, 0);
-  } else if (typeId === 'windmill') {
-    addInkMesh(g, new THREE.CylinderGeometry(w * 0.34, w * 0.54, H * 0.82, 8), 0xede4d3, 0, H * 0.41, 0);
-    addInkMesh(g, new THREE.ConeGeometry(w * 0.42, H * 0.18, 8), 0xb8a37e, 0, H * 0.91, 0);
-    for (let i = 0; i < 4; i++) {
-      const sail = addInkMesh(g, new THREE.BoxGeometry(0.14, H * 0.32, w * 0.22), 0xe2d5be, -w * 0.44, H * 0.78, 0);
-      sail.geometry.translate(0, H * 0.16, 0); sail.rotation.x = (i * Math.PI) / 2 + 0.4;
-    }
-  } else if (typeId === 'castle' || typeId === 'fortress_wall') {
-    const bw = typeId === 'fortress_wall' ? w * 1.35 : w * 0.9;
-    addInkMesh(g, new THREE.BoxGeometry(bw, H * 0.92, w * 0.88), 0xe8dfd0, 0, H * 0.46, 0);
-    for (let i = -1; i <= 1; i++) addInkMesh(g, new THREE.BoxGeometry(bw * 0.24, H * 0.08, w * 0.24), 0xdfd3be, i * bw * 0.34, H * 0.96, 0);
-  } else {
-    addInkMesh(g, new THREE.BoxGeometry(w, H, w * 0.85), 0xf0e9da, 0, H * 0.5, 0);
-    for (let f = 0.22; f < 0.86; f += 0.22) addInkMesh(g, new THREE.BoxGeometry(w + 0.06, H * 0.08, w * 0.65), 0xcbd5e1, 0, H * f, 0);
-  }
-  parent.add(g);
-  return w;
-}
-
-function buildTerrainAndTripod(parent, L) {
-  const w = L.D * 2.15, d = Math.max(22, L.D * 0.9);
-  const geo = new THREE.PlaneGeometry(w, d, 36, 8);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i), vz = pos.getZ(i);
-    const t = Math.max(0, Math.min(1, (vx - (L.stX + 2.2)) / Math.max(2, L.D - 4.4)));
-    const sm = t * t * (3 - 2 * t);
-    const lat = Math.min(1, Math.abs(vz) / 6) * Math.sin(vz * 0.25 + vx * 0.12) * 0.35;
-    pos.setY(i, L.stG + (L.baseY - L.stG) * sm + lat);
-  }
-  geo.computeVertexNormals();
-  parent.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xe9e1cf, side: THREE.DoubleSide })));
-
-  // Perfil do terreno em nanquim ao longo de z = 0 + grade sutil
-  const profPts = [];
-  for (let i = 0; i <= 28; i++) {
-    const vx = L.stX - 6 + ((L.D + 14) * i) / 28;
-    const t = Math.max(0, Math.min(1, (vx - (L.stX + 2.2)) / Math.max(2, L.D - 4.4)));
-    profPts.push(new THREE.Vector3(vx, L.stG + (L.baseY - L.stG) * (t * t * (3 - 2 * t)) + 0.06, 0));
-  }
-  parent.add(makeLine(profPts, INK_HEX, false));
-  const grid = new THREE.GridHelper(Math.round(w), 18, 0xb8a37e, 0xd8cdb8);
-  grid.position.y = -0.04;
-  parent.add(grid);
-
-  // Miniatura estilizada do teodolito + tripé
-  const legH = Math.max(0.9, L.eyeY - L.stG);
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI * 2) / 3;
-    parent.add(makeLine([
-      new THREE.Vector3(L.stX + Math.cos(a) * 0.55, L.stG, Math.sin(a) * 0.55),
-      new THREE.Vector3(L.stX, L.eyeY - 0.15, 0),
-    ], INK_HEX, false));
-  }
-  addInkMesh(parent, new THREE.BoxGeometry(0.45, 0.52, 0.45), 0xd99b26, L.stX, L.eyeY, 0);
-  const scope = addInkMesh(parent, new THREE.CylinderGeometry(0.11, 0.11, 0.9, 8), 0x3b4854, L.stX + 0.18, L.eyeY + 0.06, 0);
-  scope.rotation.z = Math.PI / 2 - ((90 - (L.Z1 || 70)) * Math.PI) / 180;
 }
 
 export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
@@ -170,17 +76,19 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
 
   function ensureThree() {
     if (renderer) return;
-    scene = new THREE.Scene(); scene.background = new THREE.Color(PAPER_BG);
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(SKETCH_PAPER_HEX);
+    scene.fog = new THREE.Fog(SKETCH_PAPER_HEX, 58, 175);
     camera = new THREE.PerspectiveCamera(40, (stage.clientWidth || 640) / (stage.clientHeight || 360), 0.2, 420);
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(stage.clientWidth || 640, stage.clientHeight || 360, false);
     stage.prepend(renderer.domElement);
-    scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd4c7ad, 1.05));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.72); sun.position.set(-28, 48, 36); scene.add(sun);
+    scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd8cdb8, 1.12));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.65); sun.position.set(-28, 52, 36); scene.add(sun);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.08;
-    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.maxPolarAngle = Math.PI * 0.492;
     controls.addEventListener('start', () => { tween = null; });
   }
 
@@ -203,54 +111,65 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     ensureThree(); clearContent();
     contentGroup = new THREE.Group(); scene.add(contentGroup);
     const L = { ...computeLayout(ex), Z1: ex.Z1 };
-    buildTerrainAndTripod(contentGroup, L);
-    const bw = buildTargetModel(contentGroup, ex.target?.id || 'building', L.tgtX, L.baseY, L.H);
+    const span = Math.max(L.D * 1.15, L.H * 1.45, 22);
+    scene.fog.near = Math.max(46, span * 1.7);
+    scene.fog.far = Math.max(130, span * 4.4);
+
+    buildSketchEnvironment(contentGroup, L);
+    const bw = buildSketchTarget(contentGroup, ex.target?.id || 'building', L.tgtX, L.baseY, L.H);
 
     const O = new THREE.Vector3(L.stX, L.eyeY, 0);
     const P_hor = new THREE.Vector3(L.tgtX, L.eyeY, 0);
     const P_top = new THREE.Vector3(L.tgtX, L.topY, 0);
     const P_bot = new THREE.Vector3(L.tgtX, L.baseY, 0);
     const dirUp = new THREE.Vector3(0, 1, 0);
-    const zenithTop = O.clone().add(new THREE.Vector3(0, Math.max(5, L.H * 0.36), 0));
+    const zenithH = Math.max(7.2, L.D * 0.26, L.H * 0.38);
+    const zenithTop = O.clone().add(new THREE.Vector3(0, zenithH, 0));
 
-    // Eixo do Zênite (0°), Distância Horizontal D (vermelha) + 90°, Visadas Z₁/Z₂ (azuis)
-    contentGroup.add(makeLine([O, zenithTop], 0x2e5a88, true), makeLine([O, P_hor], 0xc93b2b, true), makeLine([O, P_top], 0x2e5a88, false));
-    if (ex.Z2 !== null && ex.Z2 !== undefined) contentGroup.add(makeLine([O, P_bot], 0x2e5a88, false));
-    if (ex.situation === 'flat_rect_triangle') contentGroup.add(makeLine([new THREE.Vector3(L.stX, L.stG, 0), O], 0xb45309, false));
+    // Planos translúcidos coral dos triângulos trigonométricos (estilo Prática 3D)
+    if (Math.abs(L.topY - L.eyeY) > 0.25) addTriFill(contentGroup, O, P_hor, P_top);
+    if (ex.Z2 !== null && ex.Z2 !== undefined && Math.abs(L.baseY - L.eyeY) > 0.25) addTriFill(contentGroup, O, P_hor, P_bot);
 
-    const sq = Math.min(1.6, L.D * 0.06), sqS = L.topY >= L.eyeY ? 1 : -1;
-    contentGroup.add(makeLine([
+    // Eixo do Zênite (0°), Distância Horizontal D (vermelha tracejada), Visadas Z₁/Z₂ (azuis)
+    contentGroup.add(makeSketchLine([O, zenithTop], 0x2e5a88, true), makeSketchLine([O, P_hor], 0xc93b2b, true), makeSketchLine([O, P_top], 0x2e5a88, false));
+    if (ex.Z2 !== null && ex.Z2 !== undefined) contentGroup.add(makeSketchLine([O, P_bot], 0x2e5a88, false));
+    if (ex.situation === 'flat_rect_triangle') contentGroup.add(makeSketchLine([new THREE.Vector3(L.stX, L.stG, 0), O], 0xb45309, false));
+
+    // Símbolo de 90° ancorado exatamente no encontro da horizontal D com o eixo vertical do alvo
+    const sq = Math.min(1.6, L.D * 0.055);
+    const sqS = Math.abs(L.topY - L.eyeY) > 0.25 ? (L.topY >= L.eyeY ? 1 : -1) : (L.baseY >= L.eyeY ? 1 : -1);
+    contentGroup.add(makeSketchLine([
       new THREE.Vector3(L.tgtX - sq, L.eyeY, 0), new THREE.Vector3(L.tgtX - sq, L.eyeY + sq * sqS, 0), new THREE.Vector3(L.tgtX, L.eyeY + sq * sqS, 0),
     ], 0xc93b2b, false));
 
-    const arcR = Math.min(5.2, Math.max(2.6, L.D * 0.16));
-    const a1 = makeArc(O, dirUp, P_top.clone().sub(O), arcR, 0x2e5a88);
+    // Arcos com raios claramente distintos para Z₁ (interno) e Z₂ (externo) sem sobreposição
+    const r1 = Math.min(4.8, Math.max(2.8, L.D * 0.14));
+    const a1 = makeArc(O, dirUp, P_top.clone().sub(O), r1, 0x2e5a88, 1.24);
     if (a1.line) contentGroup.add(a1.line);
-    addTag('Zênite (0°)', 'is-blue', zenithTop.clone().add(new THREE.Vector3(0, 0.9, 0)));
-    addTag(`D = ${L.D} m`, 'is-red', O.clone().lerp(P_hor, 0.5).add(new THREE.Vector3(0, -1.1, 0)));
+    addTag('Zênite (0°)', 'is-blue', zenithTop.clone().add(new THREE.Vector3(0, 1.15, 0)));
+    addTag(`D = ${L.D} m`, 'is-red', O.clone().lerp(P_hor, 0.52).add(new THREE.Vector3(0, -1.2, 0)));
     addTag(`Z₁ = ${fmtBR(ex.Z1, 1)}°`, 'is-blue', a1.mid);
 
     if (ex.Z2 !== null && ex.Z2 !== undefined) {
-      const a2 = makeArc(O, dirUp, P_bot.clone().sub(O), arcR * 1.28, 0x2e5a88);
+      const a2 = makeArc(O, dirUp, P_bot.clone().sub(O), r1 * 1.62, 0x1e40af, 1.22);
       if (a2.line) contentGroup.add(a2.line);
       addTag(`Z₂ = ${fmtBR(ex.Z2, 1)}°`, 'is-blue', a2.mid);
     } else if (ex.hi) {
-      addTag(`hᵢ = ${fmtBR(ex.hi, 2)} m`, 'is-amber', new THREE.Vector3(L.stX - 1.8, (L.stG + L.eyeY) * 0.5, 0));
+      addTag(`hᵢ = ${fmtBR(ex.hi, 2)} m`, 'is-amber', new THREE.Vector3(L.stX - 2.0, (L.stG + L.eyeY) * 0.5, 0));
     }
 
-    // Cota externa H = ? (sem revelar o valor numérico)
+    // Cota externa H = ? (sem spoiler)
     const hx = L.tgtX + bw * 0.5 + 2.2;
     contentGroup.add(
-      makeLine([new THREE.Vector3(hx, L.baseY, 0), new THREE.Vector3(hx, L.topY, 0)], 0x991b1b, false),
-      makeLine([new THREE.Vector3(hx - 0.5, L.baseY, 0), new THREE.Vector3(hx + 0.5, L.baseY, 0)], 0x991b1b, false),
-      makeLine([new THREE.Vector3(hx - 0.5, L.topY, 0), new THREE.Vector3(hx + 0.5, L.topY, 0)], 0x991b1b, false)
+      makeSketchLine([new THREE.Vector3(hx, L.baseY, 0), new THREE.Vector3(hx, L.topY, 0)], 0x991b1b, false),
+      makeSketchLine([new THREE.Vector3(hx - 0.5, L.baseY, 0), new THREE.Vector3(hx + 0.5, L.baseY, 0)], 0x991b1b, false),
+      makeSketchLine([new THREE.Vector3(hx - 0.5, L.topY, 0), new THREE.Vector3(hx + 0.5, L.topY, 0)], 0x991b1b, false)
     );
-    addTag('H = ?', 'is-total', new THREE.Vector3(hx + 1.5, (L.baseY + L.topY) * 0.5, 0));
+    addTag('H = ?', 'is-total', new THREE.Vector3(hx + 1.6, (L.baseY + L.topY) * 0.5, 0));
 
     const midY = (Math.min(L.stG, L.baseY) + Math.max(L.topY, L.eyeY)) * 0.5;
-    const span = Math.max(L.D * 1.15, L.H * 1.45, 22), dist = span * 1.38;
-    const center = new THREE.Vector3(0, midY, 0);
-    controls.minDistance = Math.max(4, span * 0.25); controls.maxDistance = span * 3.6;
+    const dist = span * 1.38, center = new THREE.Vector3(0, midY, 0);
+    controls.minDistance = Math.max(4, span * 0.25); controls.maxDistance = span * 3.4;
     presets = {
       profile:     { pos: new THREE.Vector3(0, midY, dist), target: center.clone() },
       perspective: { pos: new THREE.Vector3(-dist * 0.42, midY + dist * 0.34, dist * 0.84), target: center.clone() },
@@ -289,13 +208,21 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     }
     controls.update();
     renderer.render(scene, camera);
-    const w = stage.clientWidth, h = stage.clientHeight;
+
+    // Projeção 3D -> 2D com repulsão vertical leve para evitar qualquer sobreposição de rótulos
+    const w = stage.clientWidth, h = stage.clientHeight, placed = [];
     for (const a of anchors) {
       proj.copy(a.pos).project(camera);
       if (proj.z < -1 || proj.z > 1) { a.el.hidden = true; continue; }
+      const sx = (proj.x * 0.5 + 0.5) * w;
+      let sy = (-proj.y * 0.5 + 0.5) * h;
+      for (const p of placed) {
+        if (Math.abs(sx - p.x) < 78 && Math.abs(sy - p.y) < 24) sy = p.y + (sy >= p.y ? 24 : -24);
+      }
+      placed.push({ x: sx, y: sy });
       a.el.hidden = false;
-      a.el.style.left = `${((proj.x * 0.5 + 0.5) * w).toFixed(1)}px`;
-      a.el.style.top = `${((-proj.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+      a.el.style.left = `${sx.toFixed(1)}px`;
+      a.el.style.top = `${sy.toFixed(1)}px`;
     }
   }
 

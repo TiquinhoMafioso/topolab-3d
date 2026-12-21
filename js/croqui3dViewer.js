@@ -48,10 +48,13 @@ function computeLayout(ex) {
   return { D, H, hi, stX: -D * 0.5, tgtX: D * 0.5, stG: stG - shift, eyeY: eyeY - shift, baseY: baseY - shift, topY: topY - shift };
 }
 
+const ICON_CUBE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+const ICON_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
 export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button'; toggleBtn.className = 'croqui-3d-toggle';
-  toggleBtn.innerHTML = '🧊 Ver em 3D';
+  toggleBtn.innerHTML = `${ICON_CUBE}<span>Ver em 3D</span>`;
 
   const stage = document.createElement('div');
   stage.className = 'croqui-3d-stage';
@@ -240,7 +243,7 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     stage.classList.remove('is-visible', 'is-leaving');
     canvas2dEl.style.opacity = '1';
     toggleBtn.classList.remove('is-active');
-    toggleBtn.innerHTML = '🧊 Ver em 3D';
+    toggleBtn.innerHTML = `${ICON_CUBE}<span>Ver em 3D</span>`;
   }
 
   function show() {
@@ -250,7 +253,7 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     buildSceneForExercise(currentEx); resize();
     controls.enabled = true;
     toggleBtn.classList.add('is-active');
-    toggleBtn.innerHTML = '✏️ Voltar ao croqui 2D';
+    toggleBtn.innerHTML = `${ICON_2D}<span>Voltar ao croqui 2D</span>`;
     stage.classList.remove('is-leaving');
 
     if (prefersReducedMotion()) {

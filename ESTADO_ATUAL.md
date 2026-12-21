@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `8dd2a4e` — Backup antes de corrigir Pular exercício e ajuda de Ângulos Sobrepostos)
+> Última atualização: 20/12/2026 (Último commit Git: `2151db4` — Backup antes de padronizar botões do Caderno de Exercícios na estética de caderneta)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -10,7 +10,7 @@ Terreno interativo/
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu/Nivelamento Caderneta e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (181 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
+├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
 ├── fase1-revisao.html            (178 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
@@ -25,10 +25,10 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── croqui3dViewer.css        (162 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e barra de câmeras)
+│   ├── croqui3dViewer.css        (165 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e barra de câmeras)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
-│   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
+│   ├── fase1Exercises.css        (270 linhas — tema Base de Corte #2F4D47, folha espiral pautada e botões/carimbos de caderneta)
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
@@ -45,7 +45,7 @@ Terreno interativo/
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── sketchMode3d.css          (109 linhas — etiquetas manuscritas projetadas, aviso fora do alvo e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
-│   ├── studyFlow.css             (94 linhas — pílulas Respiro Mental / Revisão Ativa, badge `🔁 X` e cartão de equação manuscrita)
+│   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
 │   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
@@ -54,7 +54,7 @@ Terreno interativo/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
-    ├── croqui3dViewer.js         (312 linhas)
+    ├── croqui3dViewer.js         (315 linhas)
     ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -76,7 +76,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (370 linhas)
+    │   ├── exercisesApp.js       (372 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)

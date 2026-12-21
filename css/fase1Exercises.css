@@ -176,21 +176,29 @@ html, body {
   display: flex; flex-direction: column; gap: 7px; max-width: 470px;
 }
 .ex-help-panel[hidden] { display: none; }
-.ex-help-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ex-help-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 2px; }
 
 .ex-topolab-btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
-  background: #0f172a; color: #fef08a; border: 1px solid #334155; text-decoration: none;
+  background: #243f38; color: #faf5e8; border: 1.5px solid #2d2622; text-decoration: none;
   font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22); transition: transform 0.12s ease;
+  box-shadow: 2px 2px 0 #2d2622; transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.12s ease;
 }
-.ex-topolab-btn:hover { background: #1e293b; transform: translateY(-1px); }
+.ex-topolab-btn:hover { background: #2e7d5b; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #2d2622; }
+.ex-topolab-btn.is-secondary {
+  background: #f5efe0; color: #2d2622; border: 1.5px solid rgba(45, 38, 34, 0.55);
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.15);
+}
+.ex-topolab-btn.is-secondary:hover { background: #efe6d2; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(45, 38, 34, 0.2); }
 
 .ex-steps-btn {
-  padding: 6px 11px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff;
-  color: #1e293b; font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 8px;
+  border: 1.5px dashed rgba(45, 38, 34, 0.58); background: #f5efe0; color: #2d2622;
+  font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.12); transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.12s ease;
 }
-.ex-steps-btn:hover { background: #e2e8f0; }
+.ex-steps-btn:hover { background: #efe6d2; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(45, 38, 34, 0.18); }
+.ex-topolab-btn svg, .ex-steps-btn svg { flex-shrink: 0; }
 
 .ex-solution-box {
   padding: 9px 11px; border-radius: 7px; background: rgba(255, 255, 255, 0.9);

@@ -174,7 +174,8 @@ function startExercise(playFlip = false, excludeSit = null) {
   ui.btnHelp.hidden = false;
   ui.helpPanel.hidden = true;
   ui.solutionBox.hidden = true;
-  ui.btnSteps.textContent = '📝 Ver Passo a Passo';
+  const stepsLbl = ui.btnSteps.querySelector('span');
+  if (stepsLbl) stepsLbl.textContent = 'Ver Passo a Passo';
   ui.solutionBox.innerHTML = buildHighlightedStepsHtml(currentEx);
   croqui3d.setExercise(currentEx);
 
@@ -305,7 +306,8 @@ ui.btnHelp.addEventListener('click', () => {
 ui.btnSteps.addEventListener('click', () => {
   showingSteps = ui.solutionBox.hidden;
   ui.solutionBox.hidden = !showingSteps;
-  ui.btnSteps.textContent = showingSteps ? '📝 Ocultar Passo a Passo' : '📝 Ver Passo a Passo';
+  const stepsLbl = ui.btnSteps.querySelector('span');
+  if (stepsLbl) stepsLbl.textContent = showingSteps ? 'Ocultar Passo a Passo' : 'Ver Passo a Passo';
 
   // Consultar o passo a passo antes de acertar trava o exercício: não pontua e não vale para sequência
   if (showingSteps && !solvedCurrent && !usedStepHelp) {

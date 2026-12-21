@@ -61,11 +61,6 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
   stage.innerHTML = `
     <div class="croqui-3d-canvas-wrap"></div>
     <div class="c3d-labels"></div>
-    <div class="c3d-cam-bar" role="group" aria-label="Câmeras 3D">
-      <button type="button" class="c3d-cam-btn" data-cam="profile">Perfil (2D)</button>
-      <button type="button" class="c3d-cam-btn is-active" data-cam="perspective">Perspectiva 3D</button>
-      <button type="button" class="c3d-cam-btn" data-cam="ocular">Pela Luneta</button>
-    </div>
     <span class="c3d-hint">Arraste para girar · Scroll para zoom</span>
   `;
   wrapEl.appendChild(toggleBtn);
@@ -73,7 +68,6 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
 
   const canvasWrap = stage.querySelector('.croqui-3d-canvas-wrap');
   const labelsLayer = stage.querySelector('.c3d-labels');
-  const camBtns = stage.querySelectorAll('.c3d-cam-btn');
 
   let renderer = null, scene = null, camera = null, controls = null;
   let contentGroup = null, rafId = 0, isOpen = false, isTransitioning = false, currentEx = null;
@@ -182,13 +176,11 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     presets = {
       profile:     { pos: new THREE.Vector3(0, midY, dist), target: center.clone() },
       perspective: { pos: new THREE.Vector3(-dist * 0.42, midY + dist * 0.34, dist * 0.84), target: center.clone() },
-      ocular:      { pos: new THREE.Vector3(L.stX + 0.6, L.eyeY + 0.2, 0.3), target: new THREE.Vector3(L.tgtX, (L.baseY + L.topY) * 0.5, 0) },
     };
   }
 
   function goPreset(name, durMs = 600, fromProfile = false) {
     if (!presets?.[name]) return;
-    camBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.cam === name));
     if (fromProfile && presets.profile) {
       camera.position.copy(presets.profile.pos); controls.target.copy(presets.profile.target); controls.update();
     }
@@ -260,7 +252,6 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
       camera.position.copy(presets.perspective.pos);
       controls.target.copy(presets.perspective.target);
       controls.update();
-      camBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.cam === 'perspective'));
     } else {
       goPreset('perspective', 750, true);
     }
@@ -298,7 +289,6 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
   }
 
   toggleBtn.addEventListener('click', () => (isOpen ? hide(false) : show()));
-  camBtns.forEach((b) => b.addEventListener('click', () => { if (!isTransitioning) goPreset(b.dataset.cam, 550, false); }));
   new ResizeObserver(() => resize()).observe(wrapEl);
 
   return {

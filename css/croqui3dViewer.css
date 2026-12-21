@@ -110,35 +110,6 @@
 .c3d-tag.is-amber { color: #b45309; }
 .c3d-tag.is-total { color: #991b1b; background: rgba(254, 242, 242, 0.95); font-size: 15.5px; }
 
-.c3d-cam-bar {
-  position: absolute;
-  left: 10px;
-  bottom: 8px;
-  z-index: 12;
-  display: inline-flex;
-  gap: 5px;
-  padding: 4px;
-  border-radius: 8px;
-  background: rgba(250, 246, 238, 0.94);
-  border: 1.2px solid rgba(45, 38, 34, 0.35);
-  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.14);
-  transition: opacity 0.2s ease;
-}
-.c3d-cam-btn {
-  padding: 4px 9px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  color: #2d2622;
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.13s, color 0.13s;
-}
-.c3d-cam-btn:hover { background: #efe6d2; }
-.c3d-cam-btn.is-active { background: #2d2622; color: #faf6ee; }
-
 .c3d-hint {
   position: absolute;
   right: 10px;
@@ -152,7 +123,6 @@
 }
 
 /* Fade-out imediato da UI sobreposta ao iniciar retorno 3D -> 2D */
-.croqui-3d-stage.is-leaving .c3d-cam-bar,
 .croqui-3d-stage.is-leaving .c3d-hint,
 .croqui-3d-stage.is-leaving .c3d-labels {
   opacity: 0;
@@ -161,5 +131,4 @@
 
 @media (max-width: 640px) {
   .c3d-hint { display: none; }
-  .c3d-cam-btn { padding: 3px 6px; font-size: 10px; }
 }

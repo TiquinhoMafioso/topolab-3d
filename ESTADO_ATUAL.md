@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `d143daf` — Backup antes de melhorar didática e espaçamento de todos os modais de ajuda)
+> Última atualização: 21/12/2026 (Último commit Git: `f80463d` — Backup antes de remover barra de perspectivas do croqui 3D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -26,7 +26,7 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── croqui3dViewer.css        (165 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e barra de câmeras)
+│   ├── croqui3dViewer.css        (134 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e dica de órbita)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (270 linhas — tema Base de Corte #2F4D47, folha espiral pautada e botões/carimbos de caderneta)
@@ -57,7 +57,7 @@ Terreno interativo/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
-    ├── croqui3dViewer.js         (315 linhas)
+    ├── croqui3dViewer.js         (305 linhas)
     ├── fieldTransition.js        (214 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
     ├── helpModalRenderer.js      (35 linhas)
@@ -177,7 +177,7 @@ Terreno interativo/
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/croqui3dSketchProps.js`: Gerador procedural de texturas de papel com hachura a lápis (`terrain`, `wall`, `shade`, `tree` e sombras diagonais hachuradas), terreno contínuo cor de papel creme (`#EFE7D6`, sem grid), 4 árvores estilizadas de escala fora do plano de visada, teodolito e os 7 alvos arquitetônicos com contornos em grafite (`#3A3A3A`).
-- `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler, animação de perfil → perspectiva 3D e 3 presets de câmera).
+- `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler e transição suave perfil ↔ perspectiva 3D).
 - `js/fieldTransition.js`: Transição em moldura de folha sobre a mesa/caderno usando `assets/transition/mapa-fazenda-didatica.jpeg` (`2688×1512`) entrando da direita (`750 ms`), caminhonete percorrendo a estrada (~`2,5 s` com aceleração/freada) e pausa de `2,05 s` no desfecho 50/50 (barro + `nene-debochado.png` / árvore + `nene-bravo.png` + `*POF!*` + folhas) antes do fade-out (`450 ms`), sincronizada com `fieldTransitionAudio.js` e corte imediato via `Espaço / Clique`.
 - `js/fieldTransitionAudio.js`: Sintetizador Web Audio API dedicado à transição do mapa (`playMapUnfold`, `startEngine`/`updateEngine`/`stopEngine` com cascalho, `playMudStuck`, `playTreeCrash` + folhas, `playMascotComment` estilo *Animal Crossing* e `stopAll()` imediato ao pular/concluir).
 - `js/helpModalRenderer.js`: Renderizador compartilhado (`renderHelpModalContent`) dos 4 blocos didáticos espaçados (`.help-lead`, `.help-formula-card`, `.help-steps` numerado e `.help-example-card`) para os modais *"Preciso de ajuda?"* das 3 páginas de revisão, com suporte a overrides dinâmicos.

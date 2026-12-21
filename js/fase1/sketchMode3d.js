@@ -197,7 +197,7 @@ function buildTriangleRig({ station, hi, targetH, baseY, hasAimed, aimZ, aimHz, 
 }
 
 export function createSketchMode3d({
-  scene, camera, renderer, container, worldGroup, buildingGroup, theoGroup, playerGroup, getContext, onStateChange,
+  scene, camera, renderer, container, worldGroup, buildingGroup, theoGroup, playerGroup, internGroup, getContext, onStateChange,
 }) {
   let state = 'off', progress = 0, flyYaw = 0, flyPitch = 0, drag = null;
   let origBg = null, origFog = null, rig = null;
@@ -260,8 +260,9 @@ export function createSketchMode3d({
     const p = ctx.playerPos || ctx.station;
     const origin = new THREE.Vector3(p.x, p.y, p.z);
     wave.prepare(origin, {
-      excludeRoots: [rig.group, playerGroup].filter(Boolean),
+      excludeRoots: [rig.group].filter(Boolean),
       edgeRoots: [buildingGroup, theoGroup, worldGroup].filter(Boolean),
+      softEdgeRoots: [playerGroup, internGroup].filter(Boolean),
     });
 
     idealPos.copy(rig.idealPos);

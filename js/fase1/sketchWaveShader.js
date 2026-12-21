@@ -100,7 +100,7 @@ export function createSketchWave(scene) {
     mat.needsUpdate = true;
   }
 
-  function prepare(originVec, { excludeRoots = [], edgeRoots = [] } = {}) {
+  function prepare(originVec, { excludeRoots = [], edgeRoots = [], softEdgeRoots = [] } = {}) {
     uniforms.uSketchOrigin.value.copy(originVec);
     uniforms.uSketchRadius.value = 0;
     uniforms.uSketchActive.value = 1;
@@ -112,26 +112,34 @@ export function createSketchWave(scene) {
 
     scene.traverse((obj) => {
       if (!obj.isMesh || !obj.visible) return;
+      if (obj.geometry?.type === 'RingGeometry') return;
       if (isDescendantOfAny(obj, excludeRoots)) return;
 
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach(patchMaterial);
 
-      if (obj.geometry && isDescendantOfAny(obj, edgeRoots)) {
-        // Evita gerar arestas densas sobre o plano gigante do mar
+      const isSoft = obj.geometry && isDescendantOfAny(obj, softEdgeRoots);
+      const isHard = !isSoft && obj.geometry && isDescendantOfAny(obj, edgeRoots);
+      if (isHard || isSoft) {
         if (obj.geometry.type === 'PlaneGeometry' && (obj.geometry.parameters?.width || 0) > 120) return;
         obj.updateWorldMatrix(true, false);
         tmpBox.setFromObject(obj);
+        if (isSoft) {
+          const sz = tmpBox.getSize(new THREE.Vector3());
+          // Evita poluir olhos, bochechas e pequenos detalhes esféricos do rosto
+          if (Math.max(sz.x, sz.y, sz.z) < 0.16) return;
+          if (obj.geometry.type === 'SphereGeometry' && (obj.geometry.parameters?.radius || 0) < 0.22) return;
+        }
         tmpBox.getCenter(tmpCenter);
         const dist = tmpCenter.distanceTo(originVec);
 
-        const eGeo = new THREE.EdgesGeometry(obj.geometry, 24);
+        const eGeo = new THREE.EdgesGeometry(obj.geometry, isSoft ? 32 : 24);
         const eMat = new THREE.LineBasicMaterial({ color: 0x3b4852, transparent: true, opacity: 0 });
         const lines = new THREE.LineSegments(eGeo, eMat);
         lines.matrixAutoUpdate = false;
         lines.matrix.copy(obj.matrixWorld);
         edgesGroup.add(lines);
-        edgeItems.push({ mat: eMat, dist });
+        edgeItems.push({ mat: eMat, dist, maxOp: isSoft ? 0.42 : 0.56, soft: isSoft });
       }
     });
 
@@ -142,7 +150,10 @@ export function createSketchWave(scene) {
     uniforms.uSketchRadius.value = radius;
     uniforms.uSketchActive.value = active;
     for (const item of edgeItems) {
-      item.mat.opacity = smoothstep(item.dist - 2.2, item.dist + 2.8, radius) * 0.56 * active;
+      const w = item.soft
+        ? smoothstep(item.dist - 0.8, item.dist + 1.8, radius)
+        : smoothstep(item.dist - 2.2, item.dist + 2.8, radius);
+      item.mat.opacity = w * item.maxOp * active;
     }
   }
 

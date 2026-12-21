@@ -1,4 +1,5 @@
 import { drawSimpleSvg, drawCompoundSvg, drawTacheoSvg } from './altimetryLabDraw.js';
+import { animateSvgSketch } from '../fase1/svgSketchAnimator.js';
 import { enforcePhaseAccess } from '../phaseLocks.js';
 
 /**
@@ -48,6 +49,12 @@ function initLab() {
   };
 
   let mode = 'simple';
+  let inputDebounce = null;
+
+  function renderSvg(svgHtml, { animate = false, erasePrev = false } = {}) {
+    if (animate) animateSvgSketch(ui.svgWrap, svgHtml, { erasePrev });
+    else ui.svgWrap.innerHTML = svgHtml;
+  }
 
   function showWarn(msg) {
     ui.pill.textContent = msg;
@@ -56,7 +63,7 @@ function initLab() {
     ui.steps.innerHTML = `<div class="is-err">⚠️ ${msg}</div>`;
   }
 
-  function renderSimple() {
+  function renderSimple(opts) {
     ui.title.textContent = 'Nivelamento Geométrico Simples';
     ui.resLbl.textContent = 'Cota B Encontrada';
     const cotaA = parseNum(inputs.sCota), re = parseNum(inputs.sRe), vante = parseNum(inputs.sVa);
@@ -72,7 +79,7 @@ function initLab() {
     ui.pill.classList.remove('is-warn');
     ui.pill.textContent = state;
     ui.resVal.textContent = `${fmtBR(cotaB)} m`;
-    ui.svgWrap.innerHTML = drawSimpleSvg({ cotaA, re, vante, deltaH, cotaB });
+    renderSvg(drawSimpleSvg({ cotaA, re, vante, deltaH, cotaB }), opts);
     ui.steps.innerHTML = [
       `<div class="hl-step is-t1">1) ${tag('is-t1', 'Visada de Ré (Estaca A)')}: ${tag('is-t1', `Ré = ${fmtBR(re)} m`)} → Altura do Instrumento: AI = ${fmtBR(cotaA)} + ${fmtBR(re)} = ${tag('is-t1', `${fmtBR(ai)} m`)}</div>`,
       `<div class="hl-step is-t2">2) ${tag('is-t2', 'Visada de Vante (Estaca B)')}: ${tag('is-t2', `Vante = ${fmtBR(vante)} m`)}</div>`,
@@ -81,7 +88,7 @@ function initLab() {
     ].join('');
   }
 
-  function renderCompound() {
+  function renderCompound(opts) {
     ui.title.textContent = 'Nivelamento Geométrico Composto (2 Lances)';
     ui.resLbl.textContent = 'Cota B Encontrada';
     const cotaA = parseNum(inputs.cCota);
@@ -99,7 +106,7 @@ function initLab() {
     ui.pill.classList.remove('is-warn');
     ui.pill.textContent = `Cota PM = ${fmtBR(cotaPM)} m · Δh = ${sign}${fmtBR(deltaH)} m`;
     ui.resVal.textContent = `${fmtBR(cotaB)} m`;
-    ui.svgWrap.innerHTML = drawCompoundSvg({ cotaA, re1, va1, re2, va2, cotaPM, deltaH, cotaB });
+    renderSvg(drawCompoundSvg({ cotaA, re1, va1, re2, va2, cotaPM, deltaH, cotaB }), opts);
     ui.steps.innerHTML = [
       `<div class="hl-step is-t1">1) ${tag('is-t1', 'Soma das Ré')}: ΣRé = ${fmtBR(re1)} + ${fmtBR(re2)} = ${tag('is-t1', `${fmtBR(sumRe)} m`)}</div>`,
       `<div class="hl-step is-t2">2) ${tag('is-t2', 'Soma das Vantes')}: ΣVante = ${fmtBR(va1)} + ${fmtBR(va2)} = ${tag('is-t2', `${fmtBR(sumVa)} m`)}</div>`,
@@ -108,7 +115,7 @@ function initLab() {
     ].join('');
   }
 
-  function renderTacheo() {
+  function renderTacheo(opts) {
     ui.title.textContent = 'Taqueometria & Mira Falante (K = 100)';
     ui.resLbl.innerHTML = 'Distância Horizontal (D<sub>H</sub>)';
     const fs = parseNum(inputs.tFs), fi = parseNum(inputs.tFi), zDeg = parseNum(inputs.tZ);
@@ -126,7 +133,7 @@ function initLab() {
     ui.pill.classList.remove('is-warn');
     ui.pill.textContent = Math.abs(zDeg - 90) < 0.05 ? `Visada Horizontal (Z = 90°) · FM = ${fmtBR(fm)} m` : `Visada Inclinada (Z = ${fmtBR(zDeg, 1)}°) · FM = ${fmtBR(fm)} m`;
     ui.resVal.textContent = `${fmtBR(dh)} m`;
-    ui.svgWrap.innerHTML = drawTacheoSvg({ fs, fm, fi, zDeg, dh });
+    renderSvg(drawTacheoSvg({ fs, fm, fi, zDeg, dh }), opts);
     ui.steps.innerHTML = [
       `<div class="hl-step is-t1">1) ${tag('is-t1', 'Conferência e intervalo')}: FM = (${fmtBR(fs)} + ${fmtBR(fi)}) ÷ 2 = ${tag('is-t1', `${fmtBR(fm)} m`)} · FS − FI = ${tag('is-t1', `${fmtBR(diff)} m`)}</div>`,
       `<div class="hl-step is-t2">2) ${tag('is-t2', `Fator trigonométrico Z = ${fmtBR(zDeg, 1)}°`)}: sen(${fmtBR(zDeg, 1)}°) = ${sinZ.toFixed(4).replace('.', ',')} → ${tag('is-t2', `sen²(Z) = ${sin2.toFixed(4).replace('.', ',')}`)}</div>`,
@@ -134,27 +141,33 @@ function initLab() {
     ].join('');
   }
 
-  function update() {
-    if (mode === 'simple') renderSimple();
-    else if (mode === 'compound') renderCompound();
-    else renderTacheo();
+  function update(opts = {}) {
+    if (mode === 'simple') renderSimple(opts);
+    else if (mode === 'compound') renderCompound(opts);
+    else renderTacheo(opts);
   }
 
-  function setMode(next) {
+  function setMode(next, { animate = true, erasePrev = true } = {}) {
+    clearTimeout(inputDebounce);
     mode = panels[next] ? next : 'simple';
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-    Object.entries(panels).forEach(([k, el]) => { el.hidden = k !== mode; });
-    update();
+    Object.entries(panels).forEach(([k, el]) => {
+      const hide = k !== mode;
+      el.hidden = hide;
+      el.classList.toggle('is-hidden', hide);
+    });
+    update({ animate, erasePrev });
   }
 
   function applyDefaults(m) {
+    clearTimeout(inputDebounce);
     const d = DEFAULTS[m];
     if (m === 'simple') { inputs.sCota.value = d.cotaA; inputs.sRe.value = d.re; inputs.sVa.value = d.vante; }
     else if (m === 'compound') {
       inputs.cCota.value = d.cotaA; inputs.cRe1.value = d.re1; inputs.cVa1.value = d.va1;
       inputs.cRe2.value = d.re2; inputs.cVa2.value = d.va2;
     } else { inputs.tFs.value = d.fs; inputs.tFi.value = d.fi; inputs.tZ.value = d.z; }
-    update();
+    update({ animate: true, erasePrev: true });
   }
 
   function hydrateFromUrl() {
@@ -166,21 +179,24 @@ function initLab() {
     };
     if (m === 'simple') {
       setIf('cotaA', inputs.sCota); setIf('re', inputs.sRe); setIf('vante', inputs.sVa);
-      setMode('simple');
+      setMode('simple', { animate: true, erasePrev: false });
     } else if (m === 'compound') {
       setIf('cotaA', inputs.cCota); setIf('re1', inputs.cRe1); setIf('va1', inputs.cVa1);
       setIf('re2', inputs.cRe2); setIf('va2', inputs.cVa2);
-      setMode('compound');
+      setMode('compound', { animate: true, erasePrev: false });
     } else if (m === 'tacheo') {
       setIf('fs', inputs.tFs); setIf('fi', inputs.tFi); setIf('z', inputs.tZ, 1);
-      setMode('tacheo');
+      setMode('tacheo', { animate: true, erasePrev: false });
     } else {
-      setMode('simple');
+      setMode('simple', { animate: true, erasePrev: false });
     }
   }
 
-  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  Object.values(inputs).forEach((el) => el.addEventListener('input', update));
+  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode, { animate: true, erasePrev: true })));
+  Object.values(inputs).forEach((el) => el.addEventListener('input', () => {
+    clearTimeout(inputDebounce);
+    inputDebounce = setTimeout(() => update({ animate: false }), 320);
+  }));
   ui.btnReset.addEventListener('click', () => applyDefaults(mode));
   hydrateFromUrl();
 }

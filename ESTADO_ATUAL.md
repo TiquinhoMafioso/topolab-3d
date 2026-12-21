@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `93806fb` — Backup antes de criar Laboratório de Resolução da Fase 02 Altimetria)
+> Última atualização: 21/12/2026 (Último commit Git: `1029257` — Backup antes de corrigir abas da caderneta, animação e rótulos do altimetria-lab)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,7 +8,7 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
 ├── altimetria-exercicios.html    (176 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Passo a Passo colorido inline + atalho TopoLab 3D)
-├── altimetria-lab.html           (112 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG ao vivo nos 3 modos)
+├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
 ├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
@@ -31,7 +31,7 @@ Terreno interativo/
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (270 linhas — tema Base de Corte #2F4D47, folha espiral pautada e botões/carimbos de caderneta)
-│   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
+│   ├── fase1Lab.css              (160 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fases 01/02 com `[hidden]` defensivo)
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
 │   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
@@ -131,8 +131,8 @@ Terreno interativo/
     │   ├── altimetryDrillGenerator.js   (237 linhas)
     │   ├── altimetryExerciseGenerator.js (335 linhas)
     │   ├── altimetryExercisesApp.js     (326 linhas)
-    │   ├── altimetryLabApp.js           (188 linhas)
-    │   ├── altimetryLabDraw.js          (149 linhas)
+    │   ├── altimetryLabApp.js           (204 linhas)
+    │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (250 linhas)
     │   ├── altimetryNotebook.js         (270 linhas)

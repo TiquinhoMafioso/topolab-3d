@@ -10,6 +10,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden], .is-hidden { display: none !important; }
 
 html, body {
   min-height: 100%; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -129,7 +130,7 @@ html, body {
 .tl-sheet-head h2 { font-family: var(--hand-font); font-size: 24px; font-weight: 700; color: #0f172a; line-height: 28px; }
 .tl-sheet-sub { font-family: var(--hand-font); font-size: 16px; color: #64748b; }
 
-.tl-sketch-wrap { width: 100%; height: clamp(270px, 42vh, 370px); margin: 6px 0 12px; }
+.tl-sketch-wrap { position: relative; width: 100%; height: clamp(270px, 42vh, 370px); margin: 6px 0 12px; }
 #tl-sketch-canvas { display: block; width: 100%; height: 100%; }
 
 .tl-steps-card {

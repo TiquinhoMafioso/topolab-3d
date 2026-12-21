@@ -33,12 +33,12 @@ function badge(x, y, text, pal, w = 112) {
 export function drawSimpleSvg({ cotaA, re, vante, deltaH, cotaB }) {
   const flat = Math.abs(deltaH) < 0.005;
   const climbing = deltaH > 0;
-  const yA = flat ? 186 : climbing ? 214 : 154;
-  const yB = flat ? 186 : climbing ? 154 : 214;
-  const sightY = 92;
+  const yA = flat ? 192 : climbing ? 220 : 162;
+  const yB = flat ? 192 : climbing ? 162 : 220;
+  const sightY = 104;
   const sign = deltaH >= 0 ? '+' : '';
 
-  return `<svg viewBox="0 0 600 285" aria-label="Croqui ao vivo de Nivelamento Simples">
+  return `<svg viewBox="0 0 600 292" aria-label="Croqui ao vivo de Nivelamento Simples">
     <path d="M 44 ${yA} L 210 ${yA} C 275 ${yA}, 325 ${yB}, 390 ${yB} L 556 ${yB}" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
     ${miniMira(106, yA - 134, 134, 16)}
     ${miniMira(478, yB - 134, 134, 16)}
@@ -47,19 +47,20 @@ export function drawSimpleSvg({ cotaA, re, vante, deltaH, cotaB }) {
     <line x1="122" y1="${sightY}" x2="282" y2="${sightY}" stroke="${C1.stroke}" stroke-width="3.2" stroke-dasharray="7 4"/>
     <rect x="474" y="${sightY}" width="24" height="${yB - sightY}" rx="3" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.2"/>
     <line x1="318" y1="${sightY}" x2="478" y2="${sightY}" stroke="${C2.stroke}" stroke-width="3.2" stroke-dasharray="7 4"/>
-    <!-- Nível Óptico central -->
+    <!-- Nível Óptico central + título bem acima sem colisão -->
     <rect x="282" y="${sightY - 9}" width="36" height="18" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.8"/>
     <line x1="300" y1="${sightY + 9}" x2="284" y2="${(yA + yB) / 2}" stroke="#1e293b" stroke-width="2.2"/>
     <line x1="300" y1="${sightY + 9}" x2="316" y2="${(yA + yB) / 2}" stroke="#1e293b" stroke-width="2.2"/>
-    <text x="300" y="${sightY - 18}" text-anchor="middle" fill="#0f766e" font-size="14.5" font-weight="800">Nível Óptico (Z = 90°)</text>
-    ${badge(194, sightY - 16, `Ré = ${fmtBR(re)} m`, C1, 114)}
-    ${badge(406, sightY - 16, `Vante = ${fmtBR(vante)} m`, C2, 128)}
+    <line x1="300" y1="52" x2="300" y2="${sightY - 13}" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.65"/>
+    <text x="300" y="42" text-anchor="middle" fill="#0f766e" font-size="15.5" font-weight="800">Nível Óptico (Z = 90°)</text>
+    ${badge(194, sightY + 26, `Ré = ${fmtBR(re)} m`, C1, 114)}
+    ${badge(406, sightY + 26, `Vante = ${fmtBR(vante)} m`, C2, 128)}
     <!-- Estacas A e B -->
     <circle cx="114" cy="${yA}" r="5" fill="#1d4ed8"/>
     <circle cx="486" cy="${yB}" r="5" fill="#dc2626"/>
     <text x="114" y="${yA + 24}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="800">Estaca A (${fmtBR(cotaA)} m)</text>
     <text x="486" y="${yB + 24}" text-anchor="middle" fill="#047857" font-size="16.5" font-weight="800">Cota B = ${fmtBR(cotaB)} m</text>
-    <text x="300" y="266" text-anchor="middle" fill="#334155" font-size="16" font-weight="800">Δh = ${sign}${fmtBR(deltaH)} m  ·  AI = ${fmtBR(cotaA + re)} m</text>
+    <text x="300" y="274" text-anchor="middle" fill="#334155" font-size="16" font-weight="800">Δh = ${sign}${fmtBR(deltaH)} m  ·  AI = ${fmtBR(cotaA + re)} m</text>
   </svg>`;
 }
 
@@ -92,12 +93,12 @@ export function drawCompoundSvg({ cotaA, re1, va1, re2, va2, cotaPM, deltaH, cot
     <!-- Estações E1 e E2 -->
     <rect x="176" y="${s1 - 7}" width="26" height="14" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
     <rect x="394" y="${s2 - 7}" width="26" height="14" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
-    <text x="189" y="${s1 - 13}" text-anchor="middle" fill="#475569" font-size="13" font-weight="800">E₁</text>
-    <text x="407" y="${s2 - 13}" text-anchor="middle" fill="#475569" font-size="13" font-weight="800">E₂</text>
-    ${badge(132, s1 - 18, `Ré₁=${fmtBR(re1)}`, C1, 90)}
-    ${badge(244, s1 + 20, `V₁=${fmtBR(va1)}`, C2, 82)}
-    ${badge(350, s2 - 18, `Ré₂=${fmtBR(re2)}`, C1, 90)}
-    ${badge(462, s2 + 20, `V₂=${fmtBR(va2)}`, C2, 82)}
+    <text x="189" y="${s1 - 15}" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="800">E₁</text>
+    <text x="407" y="${s2 - 15}" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="800">E₂</text>
+    ${badge(128, s1 + 24, `Ré₁=${fmtBR(re1)}`, C1, 88)}
+    ${badge(246, s1 - 22, `V₁=${fmtBR(va1)}`, C2, 82)}
+    ${badge(348, s2 + 24, `Ré₂=${fmtBR(re2)}`, C1, 88)}
+    ${badge(464, s2 - 22, `V₂=${fmtBR(va2)}`, C2, 82)}
     <!-- Estacas -->
     <circle cx="75" cy="${yA}" r="4.5" fill="#1d4ed8"/>
     <circle cx="299" cy="${yPM}" r="4.5" fill="#64748b"/>
@@ -129,7 +130,7 @@ export function drawTacheoSvg({ fs, fm, fi, zDeg, dh }) {
     <line x1="${tX}" y1="${tY}" x2="${tX}" y2="${tY - 50}" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="4 3"/>
     <text x="${tX}" y="${tY - 56}" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="800">Zênite (0°)</text>
     <path d="M ${tX} ${tY} L ${tX} ${tY - 36} A 36 36 0 0 1 ${ax.toFixed(1)} ${ay.toFixed(1)} Z" fill="${C2.fill}" stroke="${C2.stroke}" stroke-width="2.4"/>
-    ${badge(tX + 74, tY - (lookingDown ? 20 : 28), `Z = ${fmtBR(zDeg, 1)}°`, C2, 98)}
+    ${badge(tX + 92, tY - (lookingDown ? 14 : 36), `Z = ${fmtBR(zDeg, 1)}°`, C2, 102)}
     <!-- Mira com destaque Verde (FS/FM/FI) -->
     ${miniMira(mX - 8, mTopY, 88, 16)}
     <rect x="${mX - 14}" y="${mTopY + 12}" width="28" height="64" rx="4" fill="${C1.fill}" stroke="${C1.stroke}" stroke-width="2.2"/>

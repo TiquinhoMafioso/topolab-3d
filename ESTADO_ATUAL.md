@@ -1,13 +1,13 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `a81bbed` — Backup antes de corrigir botão 3D, borda e visualização da Mira na Fase 02)
+> Última atualização: 21/12/2026 (Último commit Git: `6dd1ca8` — Backup antes de adicionar Cota da estação, hi e cálculo da Cota do Farol na Fase 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
-├── altimetria-exercicios.html    (186 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Exercício do Farol com Ver em 3D + Passo a Passo colorido inline)
+├── altimetria-exercicios.html    (191 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H e Ver em 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
 ├── altimetria-revisao.html       (174 linhas — Fase 02: Treino Rápido de Altimetria — Mira Falante "E", Ré/Vante, Fios, K=100, i% e 2 Desafios + Consulta 6 abas)
@@ -27,7 +27,7 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── croqui3dViewer.css        (252 linhas — botão Ver em 3D/2D compacto, classe `.is-3d-active` sem borda tracejada, máscara esfumada, botão/card Ver Mira)
+│   ├── croqui3dViewer.css        (137 linhas — botão Ver em 3D/2D compacto, `.is-3d-active` sem borda tracejada, máscara esfumada, Ver Mira e dual-input)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (270 linhas — tema Base de Corte #2F4D47, folha espiral pautada e botões/carimbos de caderneta)
@@ -131,13 +131,13 @@ Terreno interativo/
     │   └── treeGenerator.js      (319 linhas)
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
-    │   ├── altimetryCroqui3d.js         (316 linhas)
+    │   ├── altimetryCroqui3d.js         (309 linhas)
     │   ├── altimetryDrillGenerator.js   (237 linhas)
-    │   ├── altimetryExerciseGenerator.js (339 linhas)
-    │   ├── altimetryExercisesApp.js     (341 linhas)
+    │   ├── altimetryExerciseGenerator.js (341 linhas)
+    │   ├── altimetryExercisesApp.js     (379 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
-    │   ├── altimetryLighthouseExercise.js (182 linhas)
+    │   ├── altimetryLighthouseExercise.js (183 linhas)
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)
     │   ├── altimetryNotebook.js         (250 linhas)

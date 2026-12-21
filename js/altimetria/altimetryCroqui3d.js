@@ -174,38 +174,27 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
       addEdgedMesh(contentGroup, new THREE.BoxGeometry(0.36, 0.45, 0.18), i % 2 === 0 ? 0xfaf5e8 : 0xc93b2b, miraX, baseY + 0.225 + i * 0.45, miraZ, 0x3a3a3a);
     }
 
-    // 3. Triângulos translúcidos + 90° + Linhas de visada limpas
+    // 3. Triângulos translúcidos + 90° + Linhas de visada limpas + Cota A / hᵢ / Cota = ?
     const P_hor = new THREE.Vector3(lhX, eyeY, 0), P_top = new THREE.Vector3(lhX, topY, 0), P_bot = new THREE.Vector3(lhX, baseY, 0);
     const dirUp = new THREE.Vector3(0, 1, 0), zTop = O.clone().add(new THREE.Vector3(0, Math.max(6, D * 0.22), 0));
     contentGroup.add(makeSketchLine([O, zTop], 0x2e5a88, true), makeSketchLine([O, P_hor], 0x2e7d5b, true));
     addTag('Zênite (0°)', 'is-blue', zTop.clone().add(new THREE.Vector3(0, 1.1, 0)));
     addTag('D<sub>H</sub> = ?', 'is-blue', O.clone().lerp(P_hor, 0.48).add(new THREE.Vector3(0, -1.35, 0)));
+    addTag(`Cota A = ${fmtBR(m.cotaA, 2)} m`, 'is-green', new THREE.Vector3(stX, stG - 1.3, 0.6));
+    addTag(`h<sub>i</sub> = ${fmtBR(m.hi, 2)} m`, 'is-amber', new THREE.Vector3(stX - 3.2, (stG + eyeY) * 0.5, 0));
     addTag('Mira', 'is-red', new THREE.Vector3(miraX - 1.9, baseY + 1.9, miraZ + 0.3));
+    addTag('Cota = ?', 'is-total', new THREE.Vector3(lhX + 2.8, baseY - 1.0, 0.5));
 
     const sq = Math.min(1.9, D * 0.055);
-    if (m.isCota) {
-      const pMira = new THREE.Vector3(miraX, baseY + m.fm, 0);
-      const pHorM = new THREE.Vector3(miraX, eyeY, 0);
-      const sqS = pMira.y >= eyeY ? 1 : -1;
-      addTriFill(contentGroup, O, pHorM, pMira, 0x2e7d5b);
-      contentGroup.add(
-        makeSketchLine([O, pMira], 0x2e7d5b, false),
-        makeSketchLine([pHorM, pMira], 0xd97706, false),
-        makeSketchLine([new THREE.Vector3(miraX - sq, eyeY, 0), new THREE.Vector3(miraX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(miraX, eyeY + sq * sqS, 0)], 0x2e7d5b, false)
-      );
-      const aZ = makeArc(O, dirUp, pMira.clone().sub(O), Math.min(5.2, D * 0.14), 0x2e5a88);
-      if (aZ.line) contentGroup.add(aZ.line);
-      addTag(`Z = ${fmtBR(m.zMira, 1)}°`, 'is-blue', aZ.mid);
-      addTag(`RN = ${fmtBR(m.cotaRN, 2)} m`, 'is-amber', new THREE.Vector3(stX, stG - 1.2, 0));
-      addTag(`h<sub>i</sub> = ${fmtBR(m.hi, 2)} m`, 'is-amber', new THREE.Vector3(stX - 2.6, (stG + eyeY) * 0.5, 0));
-      addTag('Cota B = ?', 'is-total', new THREE.Vector3(lhX + 2.8, baseY, 0));
-    } else {
+    const r1 = Math.min(5.0, D * 0.14);
+    addTriFill(contentGroup, O, P_hor, P_bot, 0xd97706);
+    contentGroup.add(makeSketchLine([O, P_bot], 0xd97706, false));
+    const sqS = (m.askHeight ? topY : baseY) >= eyeY ? 1 : -1;
+    contentGroup.add(makeSketchLine([new THREE.Vector3(lhX - sq, eyeY, 0), new THREE.Vector3(lhX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(lhX, eyeY + sq * sqS, 0)], 0x2e7d5b, false));
+
+    if (m.askHeight) {
       addTriFill(contentGroup, O, P_hor, P_top, 0x2e7d5b);
-      addTriFill(contentGroup, O, P_hor, P_bot, 0xd97706);
-      contentGroup.add(makeSketchLine([O, P_top], 0x2e7d5b, false), makeSketchLine([O, P_bot], 0xd97706, false));
-      const sqS = topY >= eyeY ? 1 : -1;
-      contentGroup.add(makeSketchLine([new THREE.Vector3(lhX - sq, eyeY, 0), new THREE.Vector3(lhX - sq, eyeY + sq * sqS, 0), new THREE.Vector3(lhX, eyeY + sq * sqS, 0)], 0x2e7d5b, false));
-      const r1 = Math.min(5.0, D * 0.14);
+      contentGroup.add(makeSketchLine([O, P_top], 0x2e7d5b, false));
       const a1 = makeArc(O, dirUp, P_top.clone().sub(O), r1, 0x2e5a88);
       const a2 = makeArc(O, dirUp, P_bot.clone().sub(O), r1 * 1.55, 0xb45309);
       if (a1.line) contentGroup.add(a1.line); if (a2.line) contentGroup.add(a2.line);
@@ -213,7 +202,11 @@ export function createAltimetryCroqui3d({ wrapEl, svgEl }) {
       addTag(`Z<sub>2</sub> = ${fmtBR(m.z2, 1)}°`, 'is-amber', a2.mid);
       const hx = lhX + 3.4;
       contentGroup.add(makeSketchLine([new THREE.Vector3(hx, baseY, 0), new THREE.Vector3(hx, topY, 0)], 0x991b1b, false));
-      addTag('H = ?', 'is-total', new THREE.Vector3(hx + 2.0, (baseY + topY) * 0.5, 0));
+      addTag('H = ?', 'is-total', new THREE.Vector3(hx + 2.1, (baseY + topY) * 0.5, 0));
+    } else {
+      const a2 = makeArc(O, dirUp, P_bot.clone().sub(O), r1 * 1.25, 0xb45309);
+      if (a2.line) contentGroup.add(a2.line);
+      addTag(`Z<sub>2</sub> = ${fmtBR(m.z2, 1)}°`, 'is-amber', a2.mid);
     }
 
     const midY = (Math.min(stG, baseY) + Math.max(topY, eyeY)) * 0.5;

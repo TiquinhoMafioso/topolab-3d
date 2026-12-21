@@ -288,8 +288,10 @@ function genNivelamentoComposto() {
 }
 
 /** Diagnóstico específico de erros conceituais de Altimetria. */
-export function diagnoseAltimetryAnswer(ex, userVal) {
-  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return diagnoseLighthouseExercise(ex, userVal);
+export function diagnoseAltimetryAnswer(ex, userVal, field = 'cota') {
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota' || ex.type === 'farol_completo') {
+    return diagnoseLighthouseExercise(ex, userVal, field);
+  }
   const m = ex.meta || {};
   if (ex.type === 'taqueometria_dh') {
     const sinZ = Math.sin(m.zDeg * DEG);

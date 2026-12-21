@@ -26,7 +26,7 @@ function svgBadge(x, y, text, pal, w = 88) {
  * Formata o Passo a Passo em HTML com as mesmas classes `.hl-step` e `.hl-chip` da Fase 01.
  */
 export function buildAltimetryStepsHtml(ex) {
-  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return buildLighthouseStepsHtml(ex);
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota' || ex.type === 'farol_completo') return buildLighthouseStepsHtml(ex);
   const m = ex.meta || {};
 
   if (ex.type === 'mira_reading') {
@@ -93,7 +93,7 @@ export function buildAltimetryStepsHtml(ex) {
 }
 
 function buildOverlayMarkup(ex) {
-  if (ex.type === 'farol_altura' || ex.type === 'farol_cota') return buildLighthouseSvgOverlay(ex);
+  if (ex.type === 'farol_altura' || ex.type === 'farol_cota' || ex.type === 'farol_completo') return buildLighthouseSvgOverlay(ex);
   const m = ex.meta || {};
 
   if (ex.type === 'mira_reading') {

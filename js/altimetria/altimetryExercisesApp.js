@@ -52,6 +52,7 @@ function initApp() {
     statPractice: $('alt-stat-practice'), statStreak: $('alt-stat-streak'), statScore: $('alt-stat-score'),
     title: $('alt-title'), prompt: $('alt-prompt'), dataChips: $('alt-data-chips'), svgContent: $('alt-svg-content'),
     askLabel: $('alt-ask-label'), inputAns: $('alt-input-ans'), unit: $('alt-unit'),
+    secondWrap: $('alt-second-wrap'), askLabel2: $('alt-ask-label2'), inputAns2: $('alt-input-ans2'), unit2: $('alt-unit2'),
     btnSkip: $('btn-alt-skip'), btnCheck: $('btn-alt-check'), btnNext: $('btn-alt-next'),
     feedback: $('alt-feedback'), fbTitle: $('alt-fb-title'), fbDetail: $('alt-fb-detail'),
     btnHelp: $('btn-alt-help'), helpPanel: $('alt-help-panel'), btnSteps: $('btn-alt-steps'),
@@ -63,6 +64,7 @@ function initApp() {
   let finishedCurrent = false;
   let revealedSteps = false;
   let stepsVisible = false;
+  let activeInput = ui.inputAns;
 
   const viewer3d = createAltimetryCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
   const studyFlow = createStudyFlow('topolab_recall_f2_alt_ex');
@@ -201,6 +203,17 @@ function initApp() {
 
     ui.inputAns.value = '';
     ui.inputAns.disabled = false;
+    const dual = !isBreather && currentEx.dualAnswer;
+    if (ui.secondWrap) ui.secondWrap.hidden = !dual;
+    if (ui.inputAns2) {
+      ui.inputAns2.value = '';
+      ui.inputAns2.disabled = false;
+      if (dual) {
+        ui.askLabel2.innerHTML = dual.html || dual.label;
+        ui.unit2.textContent = dual.unit || 'm';
+      }
+    }
+    activeInput = ui.inputAns;
     ui.btnCheck.disabled = false;
     ui.btnCheck.textContent = 'Corrigir';
     ui.feedback.hidden = true;
@@ -211,20 +224,27 @@ function initApp() {
   function checkAnswer() {
     if (!currentEx || finishedCurrent || revealedSteps) return;
     const val = parseSignedNumber(ui.inputAns.value);
+    const dual = !currentEx.isBreather && currentEx.dualAnswer;
+    const val2 = dual ? parseSignedNumber(ui.inputAns2.value) : null;
     ui.feedback.hidden = false;
 
-    if (val === null) {
+    if (val === null || (dual && val2 === null)) {
       ui.feedback.className = 'ex-feedback is-err';
-      ui.fbTitle.textContent = 'Digite um número válido (pode usar sinal negativo para Δh).';
+      ui.fbTitle.textContent = dual
+        ? 'Preencha os dois campos (Cota Farol e Altura H) com números válidos.'
+        : 'Digite um número válido (pode usar sinal negativo para Δh).';
       ui.fbDetail.textContent = '';
       return;
     }
 
     const isBreather = Boolean(currentEx.isBreather);
     const tol = isBreather ? (currentEx.tolerance ?? 0.01) : currentEx.tol;
-    if (Math.abs(val - currentEx.answer) <= tol) {
+    const ok1 = Math.abs(val - currentEx.answer) <= tol;
+    const ok2 = !dual || Math.abs(val2 - dual.answer) <= (dual.tol ?? tol);
+    if (ok1 && ok2) {
       finishedCurrent = true;
       ui.inputAns.disabled = true;
+      if (ui.inputAns2) ui.inputAns2.disabled = true;
       ui.btnCheck.disabled = true;
       ui.btnCheck.textContent = 'Correto ✓';
 
@@ -247,7 +267,9 @@ function initApp() {
       missions.recordEvent({ isCorrect: true, usedHelp: false, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
 
       ui.feedback.className = 'ex-feedback is-ok';
-      ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
+      ui.fbTitle.textContent = dual
+        ? `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} m · ${dual.label} ${fmtBR(dual.answer)} m (+${pts} pts)`
+        : `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+${pts} pts)`;
       ui.fbDetail.textContent = isBreather
         ? `☕ ${currentEx.feedback}`
         : flowRes.masteredRecall
@@ -271,10 +293,21 @@ function initApp() {
       missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
     }
     ui.feedback.className = 'ex-feedback is-err';
-    ui.fbTitle.textContent = '✗ Não bateu.';
-    ui.fbDetail.textContent = isBreather
-      ? 'Tente novamente de cabeça — confira a operação e o sinal!'
-      : diagnoseAltimetryAnswer(currentEx, val);
+    if (dual) {
+      ui.fbTitle.textContent = ok1
+        ? '✓ Cota Farol correta! Revise a Altura H.'
+        : ok2
+          ? '✓ Altura H correta! Revise a Cota Farol.'
+          : '✗ Revise os dois valores (Cota Farol e Altura H).';
+      ui.fbDetail.textContent = ok1
+        ? diagnoseAltimetryAnswer(currentEx, val2, 'height')
+        : diagnoseAltimetryAnswer(currentEx, val, 'cota');
+    } else {
+      ui.fbTitle.textContent = '✗ Não bateu.';
+      ui.fbDetail.textContent = isBreather
+        ? 'Tente novamente de cabeça — confira a operação e o sinal!'
+        : diagnoseAltimetryAnswer(currentEx, val);
+    }
   }
 
   function openInlineHelp() {
@@ -296,6 +329,7 @@ function initApp() {
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true, isChallenge: Boolean(currentEx.isChallenge) });
       flowUi.updateQueue(studyFlow.getPendingCount());
       ui.inputAns.disabled = true;
+      if (ui.inputAns2) ui.inputAns2.disabled = true;
       ui.btnCheck.disabled = true;
       ui.btnCheck.textContent = 'Bloqueado';
       ui.feedback.hidden = false;
@@ -315,11 +349,15 @@ function initApp() {
   });
   ui.btnNext.addEventListener('click', () => startExercise(true));
   ui.btnCheck.addEventListener('click', checkAnswer);
+  ui.inputAns.addEventListener('focus', () => { activeInput = ui.inputAns; });
+  ui.inputAns2?.addEventListener('focus', () => { activeInput = ui.inputAns2; });
   ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+  ui.inputAns2?.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
 
   initDeskTools({
     onSendToAnswer: (valStr) => {
-      if (!ui.inputAns.disabled) { ui.inputAns.value = valStr; ui.inputAns.focus(); }
+      const target = activeInput && !activeInput.disabled && !activeInput.closest('[hidden]') ? activeInput : ui.inputAns;
+      if (target && !target.disabled) { target.value = valStr; target.focus(); }
     },
   });
 

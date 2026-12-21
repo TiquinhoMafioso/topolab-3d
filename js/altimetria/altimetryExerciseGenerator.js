@@ -121,14 +121,21 @@ function genNivelamentoComposto() {
       ${drawMiniMira(444, 44, 84, 13)}
       <line x1="79" y1="152" x2="258" y2="152" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="6 4"/>
       <line x1="271" y1="106" x2="444" y2="106" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <!-- Tripés de E₁ e E₂ apoiados exatamente na rampa do terreno -->
+      <line x1="167" y1="158" x2="157" y2="202.4" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="167" y1="158" x2="167" y2="197.1" stroke="#475569" stroke-width="1.5"/>
+      <line x1="167" y1="158" x2="177" y2="191.7" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="356" y1="112" x2="346" y2="156.2" stroke="#1e293b" stroke-width="1.9"/>
+      <line x1="356" y1="112" x2="356" y2="150.4" stroke="#475569" stroke-width="1.5"/>
+      <line x1="356" y1="112" x2="366" y2="144.7" stroke="#1e293b" stroke-width="1.9"/>
       <rect x="155" y="146" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
       <rect x="344" y="100" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/>
       <text x="167" y="140" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₁</text>
       <text x="356" y="94" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">E₂</text>
       <text x="90" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">Ré₁=${fmtBR(re1)}</text>
-      <text x="184" y="168" fill="#1d4ed8" font-size="14.5" font-weight="700">V₁=${fmtBR(va1)}</text>
+      <text x="190" y="145" fill="#1d4ed8" font-size="14.5" font-weight="700">V₁=${fmtBR(va1)}</text>
       <text x="278" y="99" fill="#0f766e" font-size="14.5" font-weight="700">Ré₂=${fmtBR(re2)}</text>
-      <text x="372" y="122" fill="#0f766e" font-size="14.5" font-weight="700">V₂=${fmtBR(va2)}</text>
+      <text x="380" y="99" fill="#0f766e" font-size="14.5" font-weight="700">V₂=${fmtBR(va2)}</text>
       <circle cx="72" cy="218" r="4" fill="#2563eb"/>
       <circle cx="264" cy="174" r="4" fill="#64748b"/>
       <circle cx="450" cy="128" r="4.2" fill="#dc2626"/>

@@ -47,12 +47,13 @@
   color: var(--topbar-text);
 }
 
-/* ---- Palco SVG do exercício ---- */
+/* ---- Palco SVG do exercício (integrado direto sobre as pautas, sem moldura) ---- */
 .dr-svg-wrap {
   position: relative;
-  background: rgba(255, 255, 255, 0.56);
-  border: 1.5px dashed rgba(100, 116, 139, 0.36);
-  border-radius: 10px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   padding: 10px;
   margin: 8px 0 14px;
   min-height: 270px;
@@ -256,8 +257,9 @@
 
 .dr-challenge-stamp {
   position: absolute;
-  top: 14px;
-  right: 16px;
+  top: 10px;
+  left: 14px;
+  right: auto;
   z-index: 6;
   pointer-events: none;
   padding: 4px 11px;

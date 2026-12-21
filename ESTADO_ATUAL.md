@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `8562815` — Backup antes de mover Fios da Mira e Taqueometria para Revisão com 3D)
+> Última atualização: 21/12/2026 (Último commit Git: `71948e0` — Backup antes de corrigir tripé do nivelamento composto, sobreposição do carimbo e borda do croqui)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -51,7 +51,7 @@ Terreno interativo/
 │   ├── sketchMode3d.css          (122 linhas — etiquetas manuscritas projetadas, cartão compacto Mira K=100, subscritos e faixa HUD do Modo Croqui 3D)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
-│   ├── trigReview.css            (338 linhas — Treino Rápido, input GMS 3 campos, botões de escolha rápida caderneta, carimbo de Desafio e Modal Ajuda)
+│   ├── trigReview.css            (340 linhas — Treino Rápido sem moldura no croqui, carimbo Desafio à esquerda, botões escolha rápida e Modal Ajuda)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
     ├── activeRecallQueue.js      (187 linhas)
@@ -134,7 +134,7 @@ Terreno interativo/
     │   ├── altimetryApp.js              (398 linhas)
     │   ├── altimetryCroqui3d.js         (315 linhas)
     │   ├── altimetryDrillGenerator.js   (284 linhas)
-    │   ├── altimetryExerciseGenerator.js (193 linhas)
+    │   ├── altimetryExerciseGenerator.js (200 linhas)
     │   ├── altimetryExercisesApp.js     (390 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)

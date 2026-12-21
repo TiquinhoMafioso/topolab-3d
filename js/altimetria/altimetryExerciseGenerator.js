@@ -73,8 +73,9 @@ function genNivelamentoSimples() {
       ${drawMiniMira(418, yB - 122, 122, 16)}
       <line x1="118" y1="${sightY}" x2="418" y2="${sightY}" stroke="#1d4ed8" stroke-width="2.4" stroke-dasharray="7 4"/>
       <rect x="252" y="${sightY - 8}" width="32" height="16" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="268" y1="${sightY + 8}" x2="255" y2="${(yA + yB) / 2}" stroke="#1e293b" stroke-width="2"/>
-      <line x1="268" y1="${sightY + 8}" x2="281" y2="${(yA + yB) / 2}" stroke="#1e293b" stroke-width="2"/>
+      <line x1="268" y1="${sightY + 8}" x2="255" y2="${(yA + (yB - yA) * ((255 - 185) / 165)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
+      <line x1="268" y1="${sightY + 8}" x2="268" y2="${(yA + (yB - yA) * ((268 - 185) / 165)).toFixed(1)}" stroke="#475569" stroke-width="1.5"/>
+      <line x1="268" y1="${sightY + 8}" x2="281" y2="${(yA + (yB - yA) * ((281 - 185) / 165)).toFixed(1)}" stroke="#1e293b" stroke-width="2"/>
       <text x="268" y="${sightY - 16}" text-anchor="middle" fill="#0f766e" font-size="15" font-weight="700">Nível (Z = 90°)</text>
       <circle cx="110" cy="${yA}" r="4.5" fill="#2563eb"/>
       <circle cx="426" cy="${yB}" r="4.5" fill="#ea580c"/>

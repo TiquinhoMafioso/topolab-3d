@@ -27,7 +27,7 @@ function genMiraReading() {
   };
 }
 
-// 2) Sobe ou Desce? (Ré vs. Vante — escolha rápida em botões de caderneta)
+// 2) Sobe ou Desce? (Ré vs. Vante — croqui neutro sem spoiler + revelação pós-resposta)
 function genSlopeDirection() {
   const mode = pick(['up', 'down', 'up', 'down', 'flat']);
   let re = rndMiraReading(80, 260, 10);
@@ -35,9 +35,51 @@ function genSlopeDirection() {
   if (mode === 'up') vante = Number(Math.max(0.35, re - rndInt(15, 95) / 100).toFixed(2));
   else if (mode === 'down') vante = Number(Math.min(3.45, re + rndInt(15, 95) / 100).toFixed(2));
 
-  const reH = 38 + Math.min(95, re * 32);
-  const vaH = 38 + Math.min(95, vante * 32);
-  const gA = 44 + reH, gB = 44 + vaH;
+  const reH = 44 + Math.min(110, re * 36);
+  const vaH = 44 + Math.min(110, vante * 36);
+  const gA = 46 + reH, gB = 46 + vaH;
+  const gAt = (x) => (x <= 180 ? gA : x >= 360 ? gB : gA + (gB - gA) * ((x - 180) / 180));
+  const yN = 166; // Altura neutra idêntica nas duas miras antes de responder (zero spoiler)
+
+  const headerAndLevel = (yL, yC, yR) => `
+    <line x1="48" y1="46" x2="492" y2="46" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="270" y="34" text-anchor="middle" fill="#dc2626" font-size="14" font-weight="700">Plano Horizontal (Nível Óptico · Z = 90°)</text>
+    <line x1="270" y1="50" x2="254" y2="${yL.toFixed(1)}" stroke="#334155" stroke-width="2.1"/>
+    <line x1="270" y1="50" x2="270" y2="${yC.toFixed(1)}" stroke="#64748b" stroke-width="1.6"/>
+    <line x1="270" y1="50" x2="286" y2="${yR.toFixed(1)}" stroke="#334155" stroke-width="2.1"/>
+    <rect x="258" y="40" width="24" height="11" rx="2.5" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>`;
+
+  const neutralSvg = `<svg viewBox="0 0 540 265" aria-label="Comparação neutra entre Ré e Vante">
+    ${headerAndLevel(yN, yN, yN)}
+    <path d="M 54 ${yN} L 314 ${yN}" fill="none" stroke="#475569" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="318" y="${yN - 16}" width="170" height="36" rx="8" fill="rgba(226,232,240,0.68)" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <text x="366" y="${yN + 6}" text-anchor="middle" fill="#64748b" font-size="15" font-weight="800">Solo ?</text>
+    <rect x="116" y="46" width="10" height="${yN - 46}" fill="#fffdf9" stroke="#1d4ed8" stroke-width="2"/>
+    <rect x="414" y="46" width="10" height="${yN - 46}" fill="#fffdf9" stroke="#ea580c" stroke-width="2"/>
+    <circle cx="121" cy="${yN}" r="4.5" fill="#1d4ed8"/>
+    <circle cx="419" cy="${yN}" r="4.5" fill="#ea580c"/>
+    <text x="121" y="${yN + 24}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">Ponto A</text>
+    <text x="419" y="${yN + 24}" text-anchor="middle" fill="#ea580c" font-size="16" font-weight="700">Ponto B (?)</text>
+    <text x="136" y="${46 + (yN - 46) * 0.5}" fill="#1d4ed8" font-size="20" font-weight="700">Ré = ${fmtBR(re, 2)} m</text>
+    <text x="404" y="${46 + (yN - 46) * 0.5}" text-anchor="end" fill="#ea580c" font-size="20" font-weight="700">Vante = ${fmtBR(vante, 2)} m</text>
+  </svg>`;
+
+  const dirTag = mode === 'up' ? '↗ Subiu' : mode === 'down' ? '↘ Desceu' : '→ Igual';
+  const revealSvg = `<svg viewBox="0 0 540 265" aria-label="Perfil real revelado entre Ponto A e Ponto B">
+    ${headerAndLevel(gAt(254), gAt(270), gAt(286))}
+    <path d="M 54 ${gA.toFixed(1)} L 180 ${gA.toFixed(1)} L 360 ${gB.toFixed(1)} L 486 ${gB.toFixed(1)}" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
+    <rect x="116" y="46" width="10" height="${(gA - 46).toFixed(1)}" fill="#fffdf9" stroke="#1d4ed8" stroke-width="2"/>
+    <rect x="414" y="46" width="10" height="${(gB - 46).toFixed(1)}" fill="#fffdf9" stroke="#ea580c" stroke-width="2"/>
+    <line x1="121" y1="${gA.toFixed(1)}" x2="462" y2="${gA.toFixed(1)}" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <line x1="454" y1="${gA.toFixed(1)}" x2="454" y2="${gB.toFixed(1)}" stroke="#dc2626" stroke-width="2.2"/>
+    <text x="462" y="${((gA + gB) * 0.5 + 5).toFixed(1)}" fill="#dc2626" font-size="14" font-weight="800">${dirTag}</text>
+    <circle cx="121" cy="${gA.toFixed(1)}" r="4.5" fill="#1d4ed8"/>
+    <circle cx="419" cy="${gB.toFixed(1)}" r="4.5" fill="#ea580c"/>
+    <text x="121" y="${(gA + 22).toFixed(1)}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">Ponto A</text>
+    <text x="419" y="${(gB + 22).toFixed(1)}" text-anchor="middle" fill="#ea580c" font-size="16" font-weight="700">Ponto B</text>
+    <text x="136" y="${(46 + (gA - 46) * 0.5).toFixed(1)}" fill="#1d4ed8" font-size="20" font-weight="700">Ré = ${fmtBR(re, 2)} m</text>
+    <text x="404" y="${(46 + (gB - 46) * 0.5).toFixed(1)}" text-anchor="end" fill="#ea580c" font-size="20" font-weight="700">Vante = ${fmtBR(vante, 2)} m</text>
+  </svg>`;
 
   return {
     type: 'slope_direction', helpTab: 1, inputMode: 'choice', title: 'Sobe ou Desce? (Ré vs. Vante)',
@@ -53,24 +95,8 @@ function genSlopeDirection() {
       : mode === 'down'
         ? `Ré (${fmtBR(re, 2)} m) < Vante (${fmtBR(vante, 2)} m) → leitura maior em B significa terreno mais BAIXO!`
         : `Ré (${fmtBR(re, 2)} m) = Vante (${fmtBR(vante, 2)} m) → pontos A e B estão exatamente no mesmo nível!`,
-    svg: `<svg viewBox="0 0 540 265" aria-label="Comparação Ré e Vante">
-      <line x1="48" y1="44" x2="492" y2="44" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>
-      <text x="270" y="34" text-anchor="middle" fill="#dc2626" font-size="14" font-weight="700">Plano Horizontal (Nível Óptico · Z = 90°)</text>
-      <!-- Tripé no centro -->
-      <line x1="270" y1="44" x2="254" y2="112" stroke="#334155" stroke-width="2.2"/>
-      <line x1="270" y1="44" x2="286" y2="112" stroke="#334155" stroke-width="2.2"/>
-      <rect x="260" y="38" width="20" height="11" rx="2" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>
-      <!-- Estacas A e B + terreno -->
-      <path d="M 54 ${gA.toFixed(1)} L 165 ${gA.toFixed(1)} C 235 ${gA.toFixed(1)}, 305 ${gB.toFixed(1)}, 375 ${gB.toFixed(1)} L 486 ${gB.toFixed(1)}" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
-      <rect x="116" y="44" width="10" height="${(gA - 44).toFixed(1)}" fill="#fffdf9" stroke="#1d4ed8" stroke-width="2"/>
-      <rect x="414" y="44" width="10" height="${(gB - 44).toFixed(1)}" fill="#fffdf9" stroke="#ea580c" stroke-width="2"/>
-      <circle cx="121" cy="${gA.toFixed(1)}" r="4.5" fill="#1d4ed8"/>
-      <circle cx="419" cy="${gB.toFixed(1)}" r="4.5" fill="#ea580c"/>
-      <text x="121" y="${(gA + 22).toFixed(1)}" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="700">Ponto A</text>
-      <text x="419" y="${(gB + 22).toFixed(1)}" text-anchor="middle" fill="#ea580c" font-size="16" font-weight="700">Ponto B (?)</text>
-      <text x="136" y="${(44 + (gA - 44) * 0.5).toFixed(1)}" fill="#1d4ed8" font-size="20" font-weight="700">Ré = ${fmtBR(re, 2)} m</text>
-      <text x="404" y="${(44 + (gB - 44) * 0.5).toFixed(1)}" text-anchor="end" fill="#ea580c" font-size="20" font-weight="700">Vante = ${fmtBR(vante, 2)} m</text>
-    </svg>`,
+    svg: neutralSvg,
+    revealSvg,
   };
 }
 
@@ -160,13 +186,15 @@ function genStadiaDist() {
     prompt: 'Com a luneta perfeitamente nivelada (Z = 90°), calcule a distância horizontal Dₕ = ? até a mira.',
     unit: 'm', answer: dh, tol: 0.1, decs: 1,
     svg: `<svg viewBox="0 0 540 265" aria-label="Distância estadimétrica rápida">
+      <line x1="42" y1="232" x2="476" y2="232" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
       <line x1="88" y1="146" x2="412" y2="54" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 4"/>
       <line x1="88" y1="146" x2="412" y2="146" stroke="#dc2626" stroke-width="2.6"/>
       <line x1="88" y1="146" x2="412" y2="222" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>
-      <line x1="88" y1="146" x2="72" y2="226" stroke="#334155" stroke-width="2.2"/>
-      <line x1="88" y1="146" x2="104" y2="226" stroke="#334155" stroke-width="2.2"/>
+      <line x1="88" y1="146" x2="72" y2="232" stroke="#334155" stroke-width="2.2"/>
+      <line x1="88" y1="146" x2="88" y2="232" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="88" y1="146" x2="104" y2="232" stroke="#334155" stroke-width="2.2"/>
       <rect x="78" y="139" width="20" height="12" rx="2" fill="#0f766e" stroke="#1e293b" stroke-width="1.6"/>
-      <rect x="412" y="34" width="16" height="202" fill="#fffdf9" stroke="#1e293b" stroke-width="2.2"/>
+      <rect x="412" y="34" width="16" height="198" fill="#fffdf9" stroke="#1e293b" stroke-width="2.2"/>
       <text x="245" y="136" text-anchor="middle" fill="#dc2626" font-size="22" font-weight="700">D<tspan dy="4" font-size="0.72em">H</tspan><tspan dy="-4"> = ?  (Z = 90° · K = 100)</tspan></text>
       <text x="436" y="60" fill="#1d4ed8" font-size="20" font-weight="700">FS = ${fmtBR(fs, 3)} m</text>
       <text x="436" y="226" fill="#b45309" font-size="20" font-weight="700">FI = ${fmtBR(fi, 3)} m</text>

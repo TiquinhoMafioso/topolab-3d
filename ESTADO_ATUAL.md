@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `71948e0` — Backup antes de corrigir tripé do nivelamento composto, sobreposição do carimbo e borda do croqui)
+> Última atualização: 21/12/2026 (Último commit Git: `d118fd9` — Backup antes de remover spoiler do treino Sobe ou Desce e plantar tripé no chão)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -133,8 +133,8 @@ Terreno interativo/
     ├── altimetria/
     │   ├── altimetryApp.js              (398 linhas)
     │   ├── altimetryCroqui3d.js         (315 linhas)
-    │   ├── altimetryDrillGenerator.js   (284 linhas)
-    │   ├── altimetryExerciseGenerator.js (200 linhas)
+    │   ├── altimetryDrillGenerator.js   (312 linhas)
+    │   ├── altimetryExerciseGenerator.js (201 linhas)
     │   ├── altimetryExercisesApp.js     (390 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
@@ -143,7 +143,7 @@ Terreno interativo/
     │   ├── altimetryMiraSvg.js          (121 linhas)
     │   ├── altimetryMission.js          (303 linhas)
     │   ├── altimetryNotebook.js         (250 linhas)
-    │   ├── altimetryReviewApp.js        (377 linhas)
+    │   ├── altimetryReviewApp.js        (378 linhas)
     │   ├── altimetryReviewData.js       (189 linhas)
     │   ├── altimetryScene.js            (400 linhas)
     │   ├── altimetrySketchGeometry.js   (234 linhas)

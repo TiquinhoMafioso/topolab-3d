@@ -268,6 +268,7 @@ function checkNumericAnswer() {
 
 function checkChoiceAnswer(choiceVal, clickedBtn) {
   if (!currentDrill || solvedCurrent || currentDrill.inputMode !== 'choice') return;
+  if (currentDrill.revealSvg) ui.svgContent.innerHTML = currentDrill.revealSvg;
   if (choiceVal === currentDrill.answerChoice) {
     ui.choiceRow.querySelectorAll('.alt-choice-btn').forEach((b) => { b.disabled = true; });
     clickedBtn.classList.add('is-correct');

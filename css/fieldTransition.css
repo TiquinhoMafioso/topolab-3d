@@ -1,0 +1,132 @@
+/* FieldTransition — Transição em estilo Croqui de Implantação (vista superior) + Barranco */
+
+.ft-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #faf5e8;
+  color: #2d2622;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  cursor: pointer;
+  user-select: none;
+  font-family: 'Inter', system-ui, sans-serif;
+  animation: ft-wipe-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ft-overlay.is-fading {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+
+/* Borda esquerda em talude / barranco topográfico invadindo a tela da direita p/ esquerda */
+.ft-bank-edge { position: absolute; top: 0; bottom: 0; left: -62px; width: 72px; height: 100%; pointer-events: none; }
+
+.ft-stage { position: relative; width: min(940px, 96vw); aspect-ratio: 2 / 1; display: flex; align-items: center; justify-content: center; }
+.ft-stage.is-shake { animation: ft-micro-shake 0.28s ease-out; }
+.ft-svg { width: 100%; height: 100%; overflow: visible; }
+
+.ft-kicker { position: absolute; top: 18px; left: 24px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #7d5234; }
+
+.ft-caption {
+  margin-top: 8px;
+  min-height: 30px;
+  font-family: 'Patrick Hand', 'Segoe Print', cursive;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  color: #2d2622;
+  text-align: center;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.ft-caption.is-pop { animation: ft-caption-pop 0.32s ease-out; }
+
+.ft-skip-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(45, 38, 34, 0.56);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* Efeitos dos 2 desfechos cômicos */
+.ft-truck.is-mud-spin { animation: ft-mud-shudder 0.14s linear infinite; }
+.ft-tree-hit { transform-box: fill-box; transform-origin: center; }
+.ft-tree-hit.is-bump { animation: ft-tree-shake 0.36s ease-out; }
+
+.ft-pof {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ft-pof.is-show {
+  opacity: 1;
+  animation: ft-pof-pop 0.32s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+.ft-leaf { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ft-leaf.is-falling {
+  animation: ft-leaf-fall 0.9s ease-out forwards;
+  animation-delay: var(--d, 0s);
+}
+
+.ft-mud-drop { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ft-mud-drop.is-splashing {
+  animation: ft-mud-spray 0.42s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes ft-wipe-in {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes ft-micro-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  55% { transform: translate(4px, -2px); }
+  80% { transform: translate(-2px, 1px); }
+}
+@keyframes ft-mud-shudder {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.8px, 1.2px); }
+  75% { transform: translate(1.8px, -1.2px); }
+}
+@keyframes ft-tree-shake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.06); }
+  60% { transform: rotate(5deg) scale(0.97); }
+}
+@keyframes ft-pof-pop {
+  0%   { opacity: 0; transform: scale(0.35) rotate(-10deg); }
+  65%  { opacity: 1; transform: scale(1.16) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes ft-leaf-fall {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.85); }
+  100% { opacity: 0; transform: translate(var(--lx, 26px), var(--ly, 34px)) rotate(var(--lr, 140deg)) scale(1.05); }
+}
+@keyframes ft-mud-spray {
+  0%   { opacity: 0.95; transform: translate(0, 0) scale(0.6); }
+  100% { opacity: 0; transform: translate(var(--mx, -28px), var(--my, 12px)) scale(1.2); }
+}
+@keyframes ft-caption-pop {
+  0%   { opacity: 0.3; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-overlay, .ft-stage, .ft-truck, .ft-tree-hit, .ft-pof, .ft-leaf, .ft-mud-drop {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .ft-kicker { top: 12px; left: 14px; font-size: 10px; }
+  .ft-stage { width: 98vw; aspect-ratio: 16 / 10; }
+}

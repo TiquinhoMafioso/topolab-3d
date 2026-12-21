@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `2151db4` — Backup antes de padronizar botões do Caderno de Exercícios na estética de caderneta)
+> Última atualização: 20/12/2026 (Último commit Git: `b90f4c4` — Backup antes de substituir transição de campo por croqui em implantação)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -8,7 +8,7 @@ Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (222 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + Mascote Prof. Netúlio + Escritório ADM no topo)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
-├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu/Nivelamento Caderneta e tela R.E.P.O.)
+├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu Caderneta e transição implantação)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
 ├── fase1-pratica.html            (233 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], trena inclinada Dᵢ e Menu Caderneta)
@@ -32,7 +32,8 @@ Terreno interativo/
 │   ├── fase1Lab.css              (159 linhas — caderneta lateral + folha espiral pautada do TopoLab 3D Fase 01)
 │   ├── fase1Practice.css         (315 linhas — HUD 3D, alerta trena inclinada Dᵢ, tela cheia, nivelamento 3D e ocular/LCD)
 │   ├── fase2.css                 (241 linhas)
-│   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
+│   ├── fieldLoadingScreen.css    (210 linhas — legado R.E.P.O., substituído por fieldTransition.css)
+│   ├── fieldTransition.css       (136 linhas — transição Croqui de Implantação com wipe de barranco, tremor no barro, folhas e *POF!*)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
 │   ├── hubNotebook.css           (354 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
@@ -55,6 +56,7 @@ Terreno interativo/
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
     ├── croqui3dViewer.js         (315 linhas)
+    ├── fieldTransition.js        (225 linhas)
     ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
@@ -168,6 +170,7 @@ Terreno interativo/
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
 - `js/croqui3dSketchProps.js`: Gerador procedural de texturas de papel com hachura a lápis (`terrain`, `wall`, `shade`, `tree` e sombras diagonais hachuradas), terreno contínuo cor de papel creme (`#EFE7D6`, sem grid), 4 árvores estilizadas de escala fora do plano de visada, teodolito e os 7 alvos arquitetônicos com contornos em grafite (`#3A3A3A`).
 - `js/croqui3dViewer.js`: Visualizador 3D inline (`createCroqui3dViewer`) na estética "Croqui a Lápis" da Prática 3D (`THREE.Fog` creme `#EFE7D6`, planos translúcidos coral nos triângulos trigonométricos, ângulo reto `90°` ancorado no encontro de `D`, arcos `Z₁`/`Z₂` em raios distintos com anticolisão 2D de rótulos sem spoiler, animação de perfil → perspectiva 3D e 3 presets de câmera).
+- `js/fieldTransition.js`: Transição animada em estilo **Croqui de Implantação (vista superior)** ao entrar na Prática de Campo 3D (`fase1-pratica.html` e `altimetria-pratica.html`): barranco topográfico entrando da direita para a esquerda sobre papel creme `#FAF5E8`, estrada sinuosa em S com marcas de pneu reveladas, caminhonete em planta com baliza listrada na caçamba, 6 árvores hachuradas, poça de barro, sorteio 50/50 entre atolar no barro (espirrando lama) ou encostar na árvore (`*POF!*` + folhas caindo), atalho `Espaço / Clique para pular` e suporte a `prefers-reduced-motion`.
 - `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).

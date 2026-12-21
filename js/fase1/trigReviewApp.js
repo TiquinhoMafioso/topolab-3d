@@ -126,12 +126,16 @@ function applyChallengeEffects(isChallenge) {
   playChallengeStampSound();
 }
 
-function startDrill(withErase = false) {
-  const dir = studyFlow.pickNextDirective();
+function startDrill(withErase = false, excludeType = null) {
+  const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeType });
   const isBreather = dir.mode === 'breather';
   currentDrill = isBreather
     ? generateMentalBreather()
-    : generateTrigDrill({ allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT, forceType: dir.mode === 'recall' ? dir.skillKey : null });
+    : generateTrigDrill({
+        allowChallenge: drillSolved >= CHALLENGE_UNLOCK_COUNT,
+        forceType: dir.mode === 'recall' ? dir.skillKey : null,
+        excludeType,
+      });
   currentDrill.isRecall = dir.mode === 'recall';
   solvedCurrent = false;
   usedHelp = false;
@@ -293,7 +297,17 @@ function renderHelpTab(idx) {
   });
   ui.helpSvg.innerHTML = tab.svg;
   ui.helpTitle.textContent = tab.title;
-  ui.helpRules.innerHTML = tab.rules.map((r) => `<li>${r}</li>`).join('');
+  let rules = tab.rules;
+  if (tab.id === 'overlap' && currentDrill?.type === 'overlap' && currentDrill.helpMeta) {
+    const { total, arcA, arcB } = currentDrill.helpMeta;
+    const baseTxt = total === 180 ? 'A reta rasa inteira vale 180°.' : 'O ângulo reto inteiro vale 90°.';
+    rules = [
+      `Passo 1 (Conceito): ${baseTxt}`,
+      `Passo 2 (Por que passa de ${total}°?): Ao somar os dois arcos (${arcA}° + ${arcB}°), a região central (?) acaba somada duas vezes pela sobreposição.`,
+      `Passo 3 (Fórmula no seu exercício): Subtraia ${total}° da soma → ? = (${arcA}° + ${arcB}°) − ${total}°`,
+    ];
+  }
+  ui.helpRules.innerHTML = rules.map((r) => `<li>${r}</li>`).join('');
 }
 
 function openHelpModal() {
@@ -301,7 +315,7 @@ function openHelpModal() {
   playPageFlipSound();
   // Abre na aba mais relevante para o tipo atual
   const mapIdx = {
-    comp: 0, supp: 0, parallel: 0, overlap: 0,
+    comp: 0, supp: 0, parallel: 0, overlap: 7,
     tri_sum: 1, quad_sum: 1, pythagoras: 2, trig: 3,
     unit_conv: 5, gms_to_dec: 6, dec_to_gms: 6, zenith_gms: 6,
   };
@@ -326,7 +340,11 @@ ui.btnHelpClose.addEventListener('click', closeHelpModal);
 ui.helpBackdrop.addEventListener('click', (e) => { if (e.target === ui.helpBackdrop) closeHelpModal(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBackdrop.hidden) closeHelpModal(); });
 
-ui.btnSkip.addEventListener('click', () => startDrill(true));
+ui.btnSkip.addEventListener('click', () => {
+  const prevType = currentDrill?.isBreather ? null : currentDrill?.type;
+  if (prevType) studyFlow.skipSkill(prevType);
+  startDrill(true, prevType);
+});
 ui.btnNext.addEventListener('click', () => startDrill(true));
 ui.btnCheck.addEventListener('click', checkAnswer);
 ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `44083b5` — Backup antes de esfumar bordas do croqui 3D e suavizar transição 3D->2D)
+> Última atualização: 20/12/2026 (Último commit Git: `8dd2a4e` — Backup antes de corrigir Pular exercício e ajuda de Ângulos Sobrepostos)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -49,7 +49,7 @@ Terreno interativo/
 │   ├── trigReview.css            (310 linhas — Treino Rápido, input GMS 3 campos, carimbo de Desafio e Modal Ajuda Base de Corte)
 │   └── walkie.css                (392 linhas — HUD do Walkie-Talkie de campo, destaque âmbar `.walkie-briefing`, chamada insistente e conversa)
 └── js/
-    ├── activeRecallQueue.js      (175 linhas)
+    ├── activeRecallQueue.js      (187 linhas)
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
@@ -76,7 +76,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (366 linhas)
+    │   ├── exercisesApp.js       (370 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -109,10 +109,10 @@ Terreno interativo/
     │   ├── tribrach3d.js         (347 linhas)
     │   ├── tribrachBackdrop.js   (202 linhas)
     │   ├── trigConversionDrills.js (178 linhas)
-    │   ├── trigDrillGenerator.js (395 linhas)
+    │   ├── trigDrillGenerator.js (398 linhas)
     │   ├── trigOverlay.js        (250 linhas)
-    │   ├── trigReviewApp.js      (360 linhas)
-    │   ├── trigReviewData.js     (182 linhas)
+    │   ├── trigReviewApp.js      (378 linhas)
+    │   ├── trigReviewData.js     (204 linhas)
     │   ├── walkieBriefings.js    (144 linhas)
     │   ├── walkieDialogues.js    (312 linhas)
     │   └── walkieTalkie.js       (392 linhas)
@@ -204,7 +204,7 @@ Terreno interativo/
 - `js/fase1/trigConversionDrills.js`: Gerador dos 4 tipos de conversão da Fase 01 (GMS → Grau Decimal `±0,01°`, Grau Decimal → GMS com input 3 campos `±1"`, Unidades `cm`/`m`/`km` `±0,001` e **Desafio Zenital em GMS → α decimal**) com croquis SVG estilo caderno.
 - `js/fase1/trigDrillGenerator.js`: Gerador procedural aleatório da Fase 01 integrando geometria, trigonometria, conversões (`trigConversionDrills.js`) e os Desafios (`overlap` e `zenith_gms` liberados após 10 acertos).
 - `js/fase1/trigOverlay.js`: Camada 2D sobreposta projetando `3D → 2D` no plano `Z = 0` (triângulo retângulo, arcos `α`/`Z`, grade projetada, régua métrica e badges sem colisão).
-- `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (7 abas secas, com `06 · Unidades` para `km ↔ m ↔ cm` e `07 · Sexagesimal` dedicada com diagrama `° ↔ ' ↔ "` e exemplos resolvidos) exibida somente dentro do modal *"Preciso de ajuda?"*.
+- `js/fase1/trigReviewData.js`: Folha de consulta rápida enxuta (8 abas secas, com `06 · Unidades`, `07 · Sexagesimal` e `08 · Sobrepostos` para `180°` e `90°` com conta dinâmica montada a partir dos arcos `A` e `B` do exercício atual) exibida somente dentro do modal *"Preciso de ajuda?"*.
 - `js/fase1/trigReviewApp.js`: Controlador do Treino Rápido Minimalista (`fase1-revisao.html`) 100% aleatório com suporte a resposta única e GMS (`[__]° [__]' [__]"`), `TopoCalc FX` + Bloco de Notas, liberação automática de Desafios após 10 acertos (`+35`/`+15 pts`; comuns `+15`/`+5 pts`) e modal de consulta rápida.
 - `js/fase1/tribrach3d.js`: Mini-cena Three.js de um tripé topográfico completo apoiado no cenário imersivo do bioma (`tribrachBackdrop.js`), 3 pernas telescópicas abertas a 22° com travas contrastadas e sapatas no chão, base nivelante verde-musgo (`#7c9a79`), 3 parafusos calantes serrilhados, níveis esférico + tubular e órbita 3D 100% livre (azimute 360°, polar 8°..85°, zoom livre + atalhos `[1]`/`[2]`).
 - `js/fase1/tribrachBackdrop.js`: Cenário imersivo 360° em escala real (`u = tripodH / 1.5`, ~2,4 unidades/m) sincronizado com o bioma ativo (`chalk`, `heather`, `slate`, `frost`) para o modal de Nivelamento 3D — terreno amplo (`96·u`, plano sob o tripé), neblina de horizonte (`18·u..58·u`), 11 árvores em escala real (`5,5·u..8,5·u` a `14·u..30·u`), pedrinhas na escala das sapatas e rochas maiores ao fundo.

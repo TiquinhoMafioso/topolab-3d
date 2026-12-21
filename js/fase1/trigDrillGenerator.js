@@ -293,6 +293,7 @@ function genOverlappingAngles() {
 
     return {
       type: 'overlap', category: 'angles', isChallenge: true, title: 'Ângulos Sobrepostos (180°)',
+      helpMeta: { total: 180, arcA: angEsq, arcB: angDir },
       prompt: 'Os dois arcos se sobrepõem sobre a reta rasa. Descubra o ângulo central ?.',
       unit: '°', answer: x, tol: 0, isDecimal: false,
       svg: `<svg viewBox="0 0 540 265" aria-label="Desafio ângulos sobrepostos na reta rasa">
@@ -336,6 +337,7 @@ function genOverlappingAngles() {
 
   return {
     type: 'overlap', category: 'angles', isChallenge: true, title: 'Ângulos Sobrepostos (90°)',
+    helpMeta: { total: 90, arcA: ang1, arcB: ang2 },
     prompt: 'Os dois arcos se sobrepõem dentro do ângulo reto. Descubra o ângulo central ?.',
     unit: '°', answer: x, tol: 0, isDecimal: false,
     svg: `<svg viewBox="0 0 540 265" aria-label="Desafio ângulos sobrepostos no ângulo reto">
@@ -379,15 +381,16 @@ const GENERATORS = [
 let lastType = null;
 let drillCounter = 0;
 
-export function generateTrigDrill({ allowChallenge = false, forceType = null } = {}) {
-  const challengePool = GENERATORS.filter((g) => g.isChallenge && g.type !== lastType);
-  let chosen = forceType ? GENERATORS.find((g) => g.type === forceType) : null;
+export function generateTrigDrill({ allowChallenge = false, forceType = null, excludeType = null } = {}) {
+  const blocked = (t) => t === lastType || (excludeType && t === excludeType);
+  const challengePool = GENERATORS.filter((g) => g.isChallenge && !blocked(g.type));
+  let chosen = forceType && forceType !== excludeType ? GENERATORS.find((g) => g.type === forceType) : null;
   if (!chosen && allowChallenge && challengePool.length > 0 && Math.random() < 0.22) {
     chosen = pick(challengePool);
   } else if (!chosen) {
     const pool = GENERATORS.filter((g) => !g.isChallenge);
-    const candidates = pool.length > 1 ? pool.filter((g) => g.type !== lastType) : pool;
-    chosen = pick(candidates);
+    const candidates = pool.length > 1 ? pool.filter((g) => !blocked(g.type)) : pool;
+    chosen = pick(candidates.length ? candidates : pool);
   }
   lastType = chosen.type;
   drillCounter += 1;

@@ -179,4 +179,26 @@ export const HELP_TABS = [
       'Ex.: 42,75° → G = 42°  |  0,75 × 60 = 45\'  |  sobra 0 → 42° 45\' 00"',
     ],
   },
+  {
+    id: 'overlap',
+    tabLabel: '08 · Sobrepostos',
+    title: 'Ângulos Sobrepostos (180° e 90°)',
+    svg: `<svg viewBox="0 0 380 155" aria-label="Esquema ângulos sobrepostos na reta rasa">
+      <line x1="34" y1="126" x2="346" y2="126" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="190" y1="126" x2="122" y2="30" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="190" y1="126" x2="254" y2="32" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 142 126 A 48 48 0 0 1 217 86" fill="none" stroke="#1d4ed8" stroke-width="2.6"/>
+      <path d="M 155 77 A 60 60 0 0 1 250 126" fill="none" stroke="#0f5257" stroke-width="2.6"/>
+      <path d="M 146 64 A 76 76 0 0 1 232 63" fill="none" stroke="#dc2626" stroke-width="3.1"/>
+      <text x="86" y="102" fill="#1d4ed8" font-size="18" font-weight="700">A</text>
+      <text x="276" y="102" fill="#0f5257" font-size="18" font-weight="700">B</text>
+      <text x="184" y="42" fill="#dc2626" font-size="21" font-weight="700">?</text>
+      <text x="190" y="148" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="700">Reta rasa inteira = 180°   ·   Ângulo reto = 90°</text>
+    </svg>`,
+    rules: [
+      'Passo 1 (Conceito): A reta rasa inteira vale 180° (e o ângulo reto vale 90°).',
+      'Passo 2 (Por que passa do total?): Ao somar os dois arcos (A + B), a região central (?) é contada duas vezes por causa da sobreposição.',
+      'Passo 3 (Fórmula): Subtraia o total da soma dos dois arcos → ? = (A + B) − 180° (ou − 90° no ângulo reto).',
+    ],
+  },
 ];

@@ -96,8 +96,20 @@ export function createStudyFlow(storageKey) {
       return { masteredRecall };
     },
 
+    /** Adia o tema atual (usado ao clicar em "Pular exercício →") para nunca prender em loop. */
+    skipSkill(skillKey) {
+      if (!skillKey) return;
+      const idx = st.queue.findIndex((it) => it.skillKey === skillKey);
+      if (idx !== -1) {
+        const [item] = st.queue.splice(idx, 1);
+        item.waitRounds = Math.max(1, st.queue.length);
+        st.queue.push(item);
+        save();
+      }
+    },
+
     /** Decide o próximo modo: Priority 1 Respiro -> Priority 2 Active Recall -> Priority 3 Normal. */
-    pickNextDirective() {
+    pickNextDirective({ excludeSkillKey = null } = {}) {
       totalSeen += 1;
       if (
         totalSeen > 1 &&
@@ -110,7 +122,7 @@ export function createStudyFlow(storageKey) {
         return { mode: 'breather', skillKey: null };
       }
 
-      const ready = st.queue.find((it) => it.waitRounds <= 0);
+      const ready = st.queue.find((it) => it.waitRounds <= 0 && it.skillKey !== excludeSkillKey);
       if (ready) {
         return { mode: 'recall', skillKey: ready.skillKey };
       }

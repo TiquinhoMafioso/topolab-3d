@@ -110,8 +110,8 @@ function revealHelpShortcut() {
   ui.helpPanel.hidden = false;
 }
 
-function startExercise(playFlip = false) {
-  const dir = studyFlow.pickNextDirective();
+function startExercise(playFlip = false, excludeSit = null) {
+  const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeSit });
   const isBreather = dir.mode === 'breather';
   currentEx = isBreather ? generateMentalBreather() : generateExercise(dir.mode === 'recall' ? dir.skillKey : null);
   currentEx.isRecall = dir.mode === 'recall';
@@ -288,7 +288,11 @@ function evaluateAnswer() {
 }
 
 // Eventos
-ui.btnSkip.addEventListener('click', () => startExercise(true));
+ui.btnSkip.addEventListener('click', () => {
+  const prevSit = currentEx?.isBreather ? null : currentEx?.situation;
+  if (prevSit) studyFlow.skipSkill(prevSit);
+  startExercise(true, prevSit);
+});
 ui.btnNext.addEventListener('click', () => startExercise(true));
 ui.btnCheck.addEventListener('click', evaluateAnswer);
 ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') evaluateAnswer(); });

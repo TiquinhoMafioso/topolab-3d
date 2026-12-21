@@ -1,0 +1,307 @@
+/* ============================================================
+   HubNotebook — Tema Caderneta de Campo / Papel Pautado para index.html
+   Paleta: papel #FAF5E8, nanquim #2D2622, cáqui #B8A37E, ardósia #3B4854, baliza #C93B2B
+   ============================================================ */
+
+body { background: #f3f0e6; color: #2d2622; }
+
+.hub-shell {
+  max-width: 1220px;
+  padding: 20px 24px 128px;
+}
+
+/* Cabeçalho superior leve sobre as curvas de nível */
+.hub-header { margin-bottom: 18px; }
+.hub-brand h1 { color: #2d2622; }
+.hub-brand p { color: #5c5047; }
+.hub-brand-icon { box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.22); }
+.auth-office-link {
+  background: #fdfaf2 !important;
+  color: #2d2622 !important;
+  border: 1.5px solid #2d2622 !important;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.16);
+}
+.auth-office-link:hover { background: #f2ead7 !important; }
+
+/* ---- CADERNETA ABERTA (Container principal) ---- */
+.hub-notebook-sheet {
+  position: relative;
+  background-color: #faf5e8;
+  background-image:
+    linear-gradient(90deg, transparent 54px, rgba(201, 59, 43, 0.25) 54px, rgba(201, 59, 43, 0.25) 56px, transparent 56px),
+    repeating-linear-gradient(180deg, transparent 0 23px, rgba(74, 111, 165, 0.14) 23px 24px);
+  border: 1.5px solid #2d2622;
+  border-radius: 12px;
+  padding: 24px 28px 28px 74px;
+  box-shadow:
+    0 4px 0 #ede4ce,
+    0 5px 0 #2d2622,
+    0 9px 0 #e4d8bd,
+    0 10px 0 rgba(45, 38, 34, 0.45),
+    0 22px 44px rgba(45, 38, 34, 0.14);
+}
+.hub-notebook-sheet::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 22px;
+  bottom: 22px;
+  width: 24px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 12px 14px, #3b4854 5px, rgba(45, 38, 34, 0.3) 6px, transparent 7px),
+    linear-gradient(90deg, transparent 0 2px, #2d2622 2px 14px, transparent 14px);
+  background-size: 24px 36px, 24px 36px;
+  background-position: 0 0, 0 12px;
+  background-repeat: repeat-y;
+  opacity: 0.72;
+}
+
+/* Cabeçalho interno da caderneta + checklist de progresso */
+.hub-nb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1.5px dashed rgba(45, 38, 34, 0.28);
+}
+.hub-nb-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #c93b2b;
+  margin-bottom: 3px;
+}
+.hub-nb-head h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.5vw, 27px);
+  font-weight: 800;
+  color: #2d2622;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.hub-nb-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #5c5047;
+}
+
+.nb-progress-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #f2ead7;
+  border: 1.5px solid rgba(45, 38, 34, 0.35);
+}
+.nb-check-list { display: inline-flex; gap: 5px; }
+.nb-chk {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1.5px solid #2d2622;
+  background: #fffdf7;
+  color: transparent;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  transition: background 0.15s, color 0.15s;
+}
+.nb-chk.is-done { background: #c93b2b; border-color: #9e2a1e; color: #faf5e8; }
+.nb-progress-label { font-size: 12px; font-weight: 800; color: #2d2622; white-space: nowrap; }
+
+/* ---- RANKING DA TURMA (Faixa integrada / Carimbo de campo) ---- */
+.hub-ranking-section { margin: 0 0 22px; }
+.hr-card {
+  background: #f2ead7;
+  border: 1.5px dashed rgba(45, 38, 34, 0.35);
+  border-radius: 10px;
+  padding: 13px 16px;
+  box-shadow: none;
+}
+.hr-title { color: #2d2622; font-size: 14px; }
+.hr-live-tag {
+  background: transparent;
+  color: #c93b2b;
+  border: 1.5px solid #c93b2b;
+  border-radius: 4px;
+  padding: 1px 6px;
+  transform: rotate(-2deg);
+  font-weight: 900;
+}
+.hr-full-btn {
+  background: #fffdf7;
+  color: #2d2622;
+  border: 1.5px solid #2d2622;
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.14);
+}
+.hr-full-btn:hover { background: #2d2622; color: #faf5e8; border-color: #2d2622; }
+
+.hr-slot {
+  position: relative;
+  background: #fffdf7;
+  border: 1.5px solid rgba(45, 38, 34, 0.48);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.12);
+}
+.hr-slot::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 34px;
+  height: 9px;
+  transform: translateX(-50%) rotate(-1.5deg);
+  background: rgba(184, 163, 126, 0.55);
+  border-radius: 2px;
+}
+.hr-slot.is-gold   { background: #fef9e7; border-color: #c47d1a; }
+.hr-slot.is-silver { background: #f8f6f0; border-color: #64748b; }
+.hr-slot.is-bronze { background: #fdf3e7; border-color: #b45309; }
+.hr-slot.is-me     { box-shadow: 0 0 0 2px #2d2622; }
+.hr-pos { color: #6e6055; }
+.hr-name { color: #2d2622; }
+.hr-pts { color: #2d2622; }
+
+.hr-runner {
+  background: #fffdf7;
+  border: 1px solid rgba(45, 38, 34, 0.32);
+  border-radius: 6px;
+  color: #2d2622;
+}
+.hr-me-strip {
+  background: rgba(59, 72, 84, 0.08);
+  border-left: 3px solid #3b4854;
+  border-radius: 0 6px 6px 0;
+  color: #2d2622;
+  font-style: italic;
+}
+.hr-me-strip.is-adm { background: rgba(59, 72, 84, 0.09); color: #3b4854; border-left-color: #3b4854; }
+.hr-cta-login { background: #efe6d2; color: #2d2622; border: 1px solid #b8a37e; }
+.hr-cta-login:hover { background: #e5d8bc; }
+
+/* ---- TRILHA E FICHAS DAS 4 FASES ---- */
+.trail-section { padding-top: 2px; }
+.trail-header {
+  justify-content: flex-start;
+  margin-bottom: 14px;
+  color: #5c5047;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.trail-line { display: none; }
+
+.phase-grid { gap: 18px; }
+.phase-card {
+  position: relative;
+  background: #fffdf7;
+  border: 1.5px solid #2d2622;
+  border-top: 4px solid #2d2622;
+  border-radius: 10px;
+  padding: 20px 16px 16px;
+  box-shadow: 3px 3px 0 rgba(45, 38, 34, 0.14);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.phase-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 rgba(45, 38, 34, 0.18);
+}
+
+/* Abas numeradas estilo marcador de página + tons terrosos/técnicos */
+.phase-node {
+  position: absolute;
+  top: -12px;
+  left: 14px;
+  transform: none;
+  width: auto;
+  height: auto;
+  padding: 2px 9px;
+  border-radius: 5px;
+  border: 1.5px solid #2d2622;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #faf5e8;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.18);
+}
+.phase-amber   { border-top-color: #c47d1a; }
+.phase-amber .phase-node   { background: #c47d1a; }
+.phase-amber .phase-code   { color: #a16207; }
+.phase-amber .phase-cta    { background: #c47d1a; border: 1.5px solid #2d2622; color: #fffdf7; }
+.phase-amber .phase-cta:hover { background: #a86812; }
+
+.phase-violet  { border-top-color: #7a3e65; }
+.phase-violet .phase-node  { background: #7a3e65; }
+.phase-violet .phase-code  { color: #7a3e65; }
+.phase-violet .phase-cta   { background: #7a3e65; border: 1.5px solid #2d2622; color: #fffdf7; }
+.phase-violet .phase-cta:hover { background: #633151; }
+
+.phase-blue    { border-top-color: #2e5a88; }
+.phase-blue .phase-node    { background: #2e5a88; }
+.phase-blue .phase-code    { color: #2e5a88; }
+.phase-blue .phase-cta     { background: #2e5a88; border: 1.5px solid #2d2622; color: #fffdf7; }
+.phase-blue .phase-cta:hover { background: #23476c; }
+
+.phase-emerald { border-top-color: #2e7d5b; }
+.phase-emerald .phase-node { background: #2e7d5b; }
+.phase-emerald .phase-code { color: #2e7d5b; }
+.phase-emerald .phase-cta  { background: #2e7d5b; border: 1.5px solid #2d2622; color: #fffdf7; }
+.phase-emerald .phase-cta:hover { background: #246448; }
+
+.phase-card h3 { color: #2d2622; }
+.phase-desc { color: #544940; }
+
+.phase-icon-box {
+  background: #faf5e8 !important;
+  border: 1.5px dashed rgba(45, 38, 34, 0.32) !important;
+  border-radius: 8px;
+}
+.phase-tags span {
+  background: #efe6d2;
+  color: #3a312c;
+  border: 1px solid rgba(45, 38, 34, 0.32);
+  border-radius: 5px;
+  font-weight: 700;
+}
+
+.phase-cta, .phase-review-cta, .phase-practice-cta {
+  border-radius: 7px;
+  box-shadow: 2px 2px 0 rgba(45, 38, 34, 0.14);
+}
+.phase-review-cta {
+  background: #faf5e8;
+  color: #2d2622;
+  border: 1.5px solid rgba(45, 38, 34, 0.45);
+}
+.phase-review-cta:hover { background: #efe6d2; }
+.phase-practice-cta {
+  background: #2d2622;
+  color: #faf5e8;
+  border: 1.5px solid #2d2622;
+}
+.phase-practice-cta:hover { background: #3b4854; }
+
+.ph-modal {
+  background: #faf5e8;
+  border: 1.5px solid #2d2622;
+  box-shadow: 4px 4px 0 rgba(45, 38, 34, 0.25);
+}
+.hub-footer { color: #6e6055; margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .hub-shell { padding: 14px 12px 136px; }
+  .hub-notebook-sheet {
+    padding: 18px 14px 20px;
+    background-image: repeating-linear-gradient(180deg, transparent 0 23px, rgba(74, 111, 165, 0.14) 23px 24px);
+  }
+  .hub-notebook-sheet::before { display: none; }
+  .nb-progress-box { width: 100%; justify-content: space-between; }
+}

@@ -1,12 +1,12 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `a3b2ff0` — Backup antes de implementar mascote Prof. Netúlio com animações CSS no Hub)
+> Última atualização: 20/12/2026 (Último commit Git: `f3910ab` — Backup antes de redesenhar Hub no estilo Caderneta de Campo e remover card Modo Carreira)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (257 linhas — Menu Principal: Ranking da Turma + Mascote Prof. Netúlio + 4 Fases + Prática 3D 100% liberada + ADM)
+├── index.html                    (222 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + Mascote Prof. Netúlio + Escritório ADM no topo)
 ├── altimetria-exercicios.html    (175 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Micromissões + TopoCalc FX + Bloco de Notas)
 ├── altimetria-pratica.html       (241 linhas — Fase 02: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], pílula ESC, Menu/Nivelamento Caderneta e tela R.E.P.O.)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
@@ -34,6 +34,7 @@ Terreno interativo/
 │   ├── fieldLoadingScreen.css    (210 linhas — faixa panorâmica R.E.P.O., paralaxe 3 camadas, freada, voo de carga e fade-out)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
+│   ├── hubNotebook.css           (307 linhas — tema Caderneta de Campo pautada #FAF5E8, espiral lateral, Ranking carimbo/post-it e fichas das 4 Fases)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
@@ -51,7 +52,7 @@ Terreno interativo/
     ├── authUi.js                 (363 linhas)
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
-    ├── hub.js                    (331 linhas)
+    ├── hub.js                    (274 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
@@ -162,7 +163,7 @@ Terreno interativo/
 - `js/authUi.js`: Badge compacto da Top Bar (`👤 Entrar / Criar Perfil` ou `👤 [Nome] | 🏆 Ranking`) e modal com separação limpa entre estado Logado (card + `Sair / Trocar de conta`), aba `Entrar` (apenas Usuário e Senha com mostrar/ocultar + atalho *"Não tem conta? Criar agora"*) e aba `Criar Conta` (Nome de Exibição, Usuário com normalização em tempo real, Senha, `Reescreva a Senha` com validação de coincidência e aviso acadêmico).
 - `js/company.js`: Motor global do Escritório de Topografia (`localStorage['topolab_company_v1']`), cadastro inicial (`ownerName`, `isSetupDone`, `completeSetup`), feedbacks automáticos dos clientes (`feedbacks[]`, `unread`), 5 patentes, loja de 5 itens, avaliação Ranks S/A/B, ranking regional e resumo copiável.
 - `js/companyUi.js`: Badge compacto da empresa na Top Bar de `escritorio.html` e modal *Meu Escritório* com 3 abas (*Perfil & Patente*, *Loja de Equipamentos* e *Classificação*).
-- `js/hub.js`: Menu Principal em 2 portais com trilha recolhível de **4 Fases** (`0/4` exploradas), Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação quando o aluno tem `< 3` exercícios (opção *"Não mostrar novamente"*), `recordPhaseVisit`, controle ADM de bloqueio temporário das Fases 02/03/04 e integração com `hubRanking.js`.
+- `js/hub.js`: Menu Principal em estilo **Caderneta de Campo** com checklist `[✓] 0/4`, trilha das **4 Fases sempre visível**, Prática 3D 100% liberada nas Fases 01 e 02 com modal amigável de recomendação (`< 3` acertos), acesso ADM discreto ao Escritório (`#hub-office-link`) e Pesquisa no topo, controle ADM de bloqueio das Fases 02/03/04 e integração com `hubRanking.js` e `hubMascot.js`.
 - `js/hubMascot.js`: Sistema de frequência diária estilo Duolingo no Menu Principal estrelado pelo **Prof. Netúlio ("Nenê")** com 6 humores (`neutro`, `feliz`, `debochado`, `cobrando`, `triste`, `bravo` em `assets/mascot/`), persistência isolada por usuário (`topolab_streak_v1`), clique interativo (`.is-poked` + easter egg `debochado`), modo minimizado em FAB (`🔥 X`) e barra de teste ADM / atalho `Alt + M`.
 - `js/hubRanking.js`: Widget horizontal de **Ranking da Turma ao Vivo** exibido direto no Menu Principal acima da trilha de fases (Top 3 em pódio ouro/prata/bronze + 4º/5º compactos, posição do aluno logado fora do Top 5, CTA de login para convidados, skeleton/offline e sincronização automática via `onAuthChange`).
 - `js/phaseLocks.js`: Persistência em nuvem (`app_settings` no Supabase + fallback `localStorage`) e guarda de rota (`enforcePhaseAccess`) para o ADM bloquear/liberar temporariamente F2 (`altimetria`), F3 (`fase2`) e F4 (`fase3`), preservando total compatibilidade com chaves legadas.

@@ -7,11 +7,12 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 19.5C9.5 14 12.2 10 14.5 10C16.8 10 18.8 15 22 19.5' stroke='%23f59e0b' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M7.5 22C10.8 18 13.1 15 15 15C16.9 15 18.7 18.2 21 22' stroke='%2334d399' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/hub.css" />
   <link rel="stylesheet" href="css/auth.css" />
   <link rel="stylesheet" href="css/hubRanking.css" />
   <link rel="stylesheet" href="css/hubMascot.css" />
+  <link rel="stylesheet" href="css/hubNotebook.css" />
 </head>
 <body>
   <!-- Fundo cartográfico procedural com curvas de nível reais (Marching Squares) -->
@@ -35,77 +36,40 @@
         </div>
       </div>
       <div class="auth-slot">
+        <a href="escritorio.html" class="auth-research-link auth-office-link" id="hub-office-link" hidden title="Abrir Escritório / Modo Carreira (ADM)">🏢 Escritório (ADM)</a>
         <a href="pesquisa.html" class="auth-research-link" id="hub-research-link" hidden title="Abrir Painel de Pesquisa / Professor">📊 Painel Pesquisa</a>
         <div id="hub-auth-slot"></div>
       </div>
     </header>
 
-    <!-- HERO -->
-    <section class="hub-hero">
-      <span class="hero-kicker">ESCOLHA COMO DESEJA COMEÇAR</span>
-      <h2>Laboratório Didático em Aula ou Prática Real de Campo</h2>
-      <p>
-        Explore a teoria visualmente nas 4 fases interativas do TopoLab 3D ou gerencie seu próprio Escritório de Topografia executando levantamentos reais em 3ª pessoa.
-      </p>
-    </section>
-
-    <!-- DOIS PORTAIS PRINCIPAIS -->
-    <section class="portal-grid" aria-label="Portais principais">
-      <!-- PORTAL 1: TOPOLAB 3D (LABORATÓRIO DIDÁTICO) -->
-      <article class="portal-card portal-lab" id="portal-lab-card">
-        <div class="portal-top">
-          <span class="portal-badge">LABORATÓRIO DIDÁTICO</span>
-          <span class="portal-icon" aria-hidden="true">📐</span>
+    <!-- FOLHA PRINCIPAL DA CADERNETA DE CAMPO -->
+    <div class="hub-notebook-sheet">
+      <div class="hub-nb-head">
+        <div>
+          <span class="hub-nb-kicker">CADERNETA DE CAMPO · LABORATÓRIO DIDÁTICO</span>
+          <h2>Trilha de Topografia — 4 Fases Interativas</h2>
+          <p class="hub-nb-sub">Resolva croquis no caderno pautado e pratique levantamentos reais em campo 3D.</p>
         </div>
-        <h3>TopoLab 3D</h3>
-        <p class="portal-desc">
-          Ferramentas interativas para visualização teórica em aula: trigonometria no teodolito,
-          altimetria com mira falante, planimetria por azimute/Gauss e modelagem planialtimétrica 3D.
-        </p>
-        <div class="portal-meta-box">
-          <div class="progress-meta">
-            <span id="hub-progress-label">Fases exploradas: 0/4</span>
+        <div class="nb-progress-box" aria-label="Progresso das fases exploradas">
+          <div class="nb-check-list" id="hub-progress-checks" aria-hidden="true">
+            <span class="nb-chk" data-chk="fase1">✓</span>
+            <span class="nb-chk" data-chk="altimetria">✓</span>
+            <span class="nb-chk" data-chk="fase2">✓</span>
+            <span class="nb-chk" data-chk="fase3">✓</span>
           </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="hub-progress-fill" style="width: 0%"></div>
-          </div>
+          <span class="nb-progress-label" id="hub-progress-label">Fases exploradas: 0/4</span>
         </div>
-        <button type="button" class="portal-cta cta-lab" id="btn-toggle-lab" aria-expanded="false" aria-controls="topolab-phases-section">
-          <span id="btn-toggle-lab-label">Abrir Fases Didáticas (4 Fases)</span>
-          <span aria-hidden="true" id="btn-toggle-lab-arrow">↓</span>
-        </button>
-      </article>
-
-      <!-- PORTAL 2: ESCRITÓRIO DE TOPOGRAFIA (EM MANUTENÇÃO / DESENVOLVIMENTO) -->
-      <article class="portal-card portal-office is-maintenance">
-        <div class="portal-top">
-          <span class="portal-badge badge-office">MODO CARREIRA</span>
-          <span class="portal-maint-pill">🔧 Em desenvolvimento</span>
-        </div>
-        <h3>Escritório de Topografia</h3>
-        <p class="portal-desc">
-          Gerencie seu escritório, aceite contratos, evolua equipamentos e suba no ranking regional.
-          Este modo está em manutenção — a prática de campo ao vivo já está disponível na Fase 01!
-        </p>
-        <div class="portal-company-box" id="portal-company-summary">
-          <div class="pc-fresh"><strong>Em manutenção</strong> · Disponível em breve</div>
-          <div class="pc-stats"><span class="pc-rank">A Prática de Campo 3D já está 100% liberada nas Fases 01 e 02!</span></div>
-        </div>
-        <button type="button" class="portal-cta cta-office is-disabled" disabled aria-disabled="true">
-          <span>🔧 Modo Carreira em Manutenção</span>
-        </button>
-      </article>
-    </section>
-
-    <!-- PLACAR / PÓDIO AO VIVO DO RANKING DA TURMA -->
-    <section id="hub-ranking-mount" class="hub-ranking-section" aria-label="Ranking da Turma"></section>
-
-    <!-- SEÇÃO RECOLHÍVEL DAS 4 FASES DIDÁTICAS DO TOPOLAB 3D -->
-    <main class="trail-section" id="topolab-phases-section" aria-label="Fases didáticas do TopoLab 3D" hidden>
-      <div class="trail-header">
-        <span>TRILHA DIDÁTICA · 4 FASES DE TOPOGRAFIA</span>
       </div>
-      <div class="trail-line" aria-hidden="true"></div>
+
+      <!-- PLACAR / PÓDIO AO VIVO DO RANKING DA TURMA -->
+      <section id="hub-ranking-mount" class="hub-ranking-section" aria-label="Ranking da Turma"></section>
+
+      <!-- TRILHA DIDÁTICA DAS 4 FASES (SEMPRE VISÍVEL) -->
+      <main class="trail-section" id="topolab-phases-section" aria-label="Fases didáticas do TopoLab 3D">
+        <div class="trail-header">
+          <span>TRILHA DIDÁTICA · FICHAS DE CAMPO</span>
+        </div>
+        <div class="trail-line" aria-hidden="true"></div>
 
       <div class="phase-grid">
         <!-- FASE 01 -->
@@ -244,10 +208,11 @@
         </article>
       </div>
     </main>
+    </div>
 
     <footer class="hub-footer">
-      <span>TopoLab 3D · Laboratório Interativo &amp; Escritório de Topografia</span>
-      <span>Progresso e escritório salvos localmente no navegador</span>
+      <span>TopoLab 3D · Caderneta Digital de Topografia</span>
+      <span>Progresso salvo localmente e sincronizado no seu perfil</span>
     </footer>
   </div>
 

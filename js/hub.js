@@ -1,4 +1,3 @@
-import { getCompany, getRankInfo } from './company.js';
 import { initAuthUi, openAuthModal } from './authUi.js';
 import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
@@ -58,35 +57,6 @@ export function recordPhaseVisit(phaseId) {
   saveProgress(current);
 }
 
-function esc(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function renderOfficePortalSummary() {
-  const box = document.getElementById('portal-company-summary');
-  if (!box) return;
-  const st = getCompany();
-  const rank = getRankInfo(st.reputation).current.title;
-  const started = st.completedContracts > 0 || st.reputation > 0 || st.money > 0;
-
-  if (!started) {
-    box.innerHTML = `
-      <div class="pc-fresh"><strong>Iniciar Escritório</strong> · Nenhum contrato concluído ainda</div>
-      <div class="pc-stats"><span class="pc-rank">${esc(rank)}</span><span class="pc-rep">⭐ 0 Rep</span><span class="pc-money">R$ 0</span></div>
-    `;
-    return;
-  }
-
-  box.innerHTML = `
-    <div class="pc-name">${esc(st.name)}</div>
-    <div class="pc-stats">
-      <span class="pc-rank">${esc(rank)}</span>
-      <span class="pc-rep">⭐ ${st.reputation} Rep</span>
-      <span class="pc-money">R$ ${st.money}</span>
-    </div>
-  `;
-}
-
 function renderPhase1PracticeUnlock() {
   const btn = document.getElementById('btn-f1-practice');
   const lbl = document.getElementById('btn-f1-practice-label');
@@ -94,24 +64,15 @@ function renderPhase1PracticeUnlock() {
 
   const isAdm = isAdminSession();
   const researchLink = document.getElementById('hub-research-link');
+  const officeLink = document.getElementById('hub-office-link');
   if (researchLink) researchLink.hidden = !isAdm;
+  if (officeLink) officeLink.hidden = !isAdm;
 
   btn.classList.remove('is-locked');
   btn.removeAttribute('aria-disabled');
   btn.href = 'fase1-pratica.html';
   lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
   btn.title = 'Abrir Prática de Campo 3D da Fase 01 (Terreno Plano)';
-
-  const officeBtn = document.querySelector('.portal-office .cta-office');
-  if (officeBtn) {
-    officeBtn.disabled = !isAdm;
-    officeBtn.classList.toggle('is-disabled', !isAdm);
-    officeBtn.setAttribute('aria-disabled', String(!isAdm));
-    officeBtn.innerHTML = isAdm
-      ? '<span>🛡️ Abrir Escritório (Modo ADM) →</span>'
-      : '<span>🔧 Modo Carreira em Manutenção</span>';
-    officeBtn.onclick = isAdm ? () => { window.location.href = 'escritorio.html'; } : null;
-  }
 }
 
 function renderPhase2PracticeUnlock() {
@@ -225,9 +186,10 @@ function renderHubState() {
   const progress = loadProgress();
   const count = Math.min(TOTAL_PHASES, progress.visited.length);
   const labelEl = document.getElementById('hub-progress-label');
-  const fillEl = document.getElementById('hub-progress-fill');
   if (labelEl) labelEl.textContent = `Fases exploradas: ${count}/${TOTAL_PHASES}`;
-  if (fillEl) fillEl.style.width = `${(count / TOTAL_PHASES) * 100}%`;
+  document.querySelectorAll('.nb-chk[data-chk]').forEach((el) => {
+    el.classList.toggle('is-done', progress.visited.includes(el.dataset.chk));
+  });
 
   document.querySelectorAll('.phase-card[data-phase]').forEach((card) => {
     const id = card.dataset.phase;
@@ -264,25 +226,6 @@ function initHubPage() {
   });
 
   mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() });
-
-  // Alterna a visibilidade das 3 fases didáticas ao clicar no Portal 1
-  const toggleBtn = document.getElementById('btn-toggle-lab');
-  const phasesSec = document.getElementById('topolab-phases-section');
-  const labCard = document.getElementById('portal-lab-card');
-  const btnLbl = document.getElementById('btn-toggle-lab-label');
-  const btnArr = document.getElementById('btn-toggle-lab-arrow');
-
-  if (toggleBtn && phasesSec) {
-    toggleBtn.addEventListener('click', () => {
-      const opening = phasesSec.hidden;
-      phasesSec.hidden = !opening;
-      toggleBtn.setAttribute('aria-expanded', String(opening));
-      labCard?.classList.toggle('is-expanded', opening);
-      if (btnLbl) btnLbl.textContent = opening ? 'Ocultar Fases Didáticas' : 'Abrir Fases Didáticas (4 Fases)';
-      if (btnArr) btnArr.textContent = opening ? '↑' : '↓';
-      if (opening) phasesSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));

@@ -10,6 +10,7 @@ import { SKETCH_PAPER_HEX, makeSketchLine, buildSketchEnvironment, buildSketchTa
 
 const fmtBR = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 function makeArc(origin, dirA, dirB, radius, color, labelMult = 1.26) {
   const pts = [], a = dirA.clone().normalize(), b = dirB.clone().normalize();
@@ -53,8 +54,9 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
   toggleBtn.innerHTML = '🧊 Ver em 3D';
 
   const stage = document.createElement('div');
-  stage.className = 'croqui-3d-stage'; stage.hidden = true;
+  stage.className = 'croqui-3d-stage';
   stage.innerHTML = `
+    <div class="croqui-3d-canvas-wrap"></div>
     <div class="c3d-labels"></div>
     <div class="c3d-cam-bar" role="group" aria-label="Câmeras 3D">
       <button type="button" class="c3d-cam-btn" data-cam="profile">Perfil (2D)</button>
@@ -66,13 +68,17 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
   wrapEl.appendChild(toggleBtn);
   wrapEl.appendChild(stage);
 
+  const canvasWrap = stage.querySelector('.croqui-3d-canvas-wrap');
   const labelsLayer = stage.querySelector('.c3d-labels');
   const camBtns = stage.querySelectorAll('.c3d-cam-btn');
 
   let renderer = null, scene = null, camera = null, controls = null;
-  let contentGroup = null, rafId = 0, isOpen = false, currentEx = null;
-  let anchors = [], presets = null, tween = null;
+  let contentGroup = null, rafId = 0, isOpen = false, isTransitioning = false, currentEx = null;
+  let anchors = [], presets = null, tween = null, timers = [];
   const proj = new THREE.Vector3();
+
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function after(ms, fn) { const id = setTimeout(fn, ms); timers.push(id); return id; }
 
   function ensureThree() {
     if (renderer) return;
@@ -83,7 +89,7 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(stage.clientWidth || 640, stage.clientHeight || 360, false);
-    stage.prepend(renderer.domElement);
+    canvasWrap.appendChild(renderer.domElement);
     scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd8cdb8, 1.12));
     const sun = new THREE.DirectionalLight(0xffffff, 0.65); sun.position.set(-28, 52, 36); scene.add(sun);
     controls = new OrbitControls(camera, renderer.domElement);
@@ -226,22 +232,70 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
     }
   }
 
+  function finishHide() {
+    clearTimers();
+    isOpen = false; isTransitioning = false;
+    cancelAnimationFrame(rafId); rafId = 0; tween = null;
+    clearContent();
+    stage.classList.remove('is-visible', 'is-leaving');
+    canvas2dEl.style.opacity = '1';
+    toggleBtn.classList.remove('is-active');
+    toggleBtn.innerHTML = '🧊 Ver em 3D';
+  }
+
   function show() {
-    if (!currentEx || currentEx.isBreather || isOpen) return;
-    isOpen = true; stage.hidden = false; canvas2dEl.style.visibility = 'hidden';
-    toggleBtn.classList.add('is-active'); toggleBtn.innerHTML = '✏️ Voltar ao croqui 2D';
-    buildSceneForExercise(currentEx); resize(); goPreset('perspective', 750, true); tick();
+    if (!currentEx || currentEx.isBreather || isOpen || isTransitioning) return;
+    clearTimers();
+    isOpen = true; isTransitioning = true;
+    buildSceneForExercise(currentEx); resize();
+    controls.enabled = true;
+    toggleBtn.classList.add('is-active');
+    toggleBtn.innerHTML = '✏️ Voltar ao croqui 2D';
+    stage.classList.remove('is-leaving');
+
+    if (prefersReducedMotion()) {
+      camera.position.copy(presets.perspective.pos);
+      controls.target.copy(presets.perspective.target);
+      controls.update();
+      camBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.cam === 'perspective'));
+    } else {
+      goPreset('perspective', 750, true);
+    }
+
+    tick();
+    requestAnimationFrame(() => {
+      stage.classList.add('is-visible');
+      canvas2dEl.style.opacity = '0';
+    });
+    after(260, () => { isTransitioning = false; });
   }
 
-  function hide() {
+  function hide(immediate = false) {
     if (!isOpen) return;
-    isOpen = false; cancelAnimationFrame(rafId); rafId = 0; tween = null;
-    clearContent(); stage.hidden = true; canvas2dEl.style.visibility = '';
-    toggleBtn.classList.remove('is-active'); toggleBtn.innerHTML = '🧊 Ver em 3D';
+    if (immediate) { finishHide(); return; }
+    if (isTransitioning) return;
+    clearTimers();
+    isTransitioning = true;
+    if (controls) controls.enabled = false;
+    stage.classList.add('is-leaving');
+
+    if (prefersReducedMotion()) {
+      stage.classList.remove('is-visible');
+      canvas2dEl.style.opacity = '1';
+      after(260, finishHide);
+      return;
+    }
+
+    goPreset('profile', 450, false);
+    after(210, () => {
+      stage.classList.remove('is-visible');
+      canvas2dEl.style.opacity = '1';
+    });
+    after(480, finishHide);
   }
 
-  toggleBtn.addEventListener('click', () => (isOpen ? hide() : show()));
-  camBtns.forEach((b) => b.addEventListener('click', () => goPreset(b.dataset.cam, 550, false)));
+  toggleBtn.addEventListener('click', () => (isOpen ? hide(false) : show()));
+  camBtns.forEach((b) => b.addEventListener('click', () => { if (!isTransitioning) goPreset(b.dataset.cam, 550, false); }));
   new ResizeObserver(() => resize()).observe(wrapEl);
 
   return {
@@ -249,8 +303,8 @@ export function createCroqui3dViewer({ wrapEl, canvas2dEl }) {
       currentEx = ex;
       const isValid = Boolean(ex && !ex.isBreather);
       toggleBtn.hidden = !isValid;
-      if (!isValid) { hide(); return; }
-      if (isOpen) { buildSceneForExercise(ex); resize(); goPreset('perspective', 650, true); }
+      if (!isValid) { hide(true); return; }
+      if (isOpen && !isTransitioning) { buildSceneForExercise(ex); resize(); goPreset('perspective', 650, true); }
     },
     hide,
     isOpen: () => isOpen,

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 20/12/2026 (Último commit Git: `ca43011` — Backup antes de aplicar estética Sketch/Hachura da Prática 3D no croqui3dViewer)
+> Última atualização: 20/12/2026 (Último commit Git: `44083b5` — Backup antes de esfumar bordas do croqui 3D e suavizar transição 3D->2D)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -25,7 +25,7 @@ Terreno interativo/
 │   ├── auth.css                  (351 linhas — badge Perfil/Ranking/ADM, modal limpo Entrar/Criar Conta, toggle olho e `.input-error`)
 │   ├── buildings.css             (380 linhas)
 │   ├── company.css               (153 linhas — badge da empresa na Top Bar e modal Meu Escritório)
-│   ├── croqui3dViewer.css        (125 linhas — botão Ver em 3D/2D, palco inline tracejado, rótulos projetados e barra de câmeras)
+│   ├── croqui3dViewer.css        (162 linhas — botão Ver em 3D/2D, máscara esfumada nos 4 lados sobre pautas, crossfade suave e barra de câmeras)
 │   ├── exDeskTools.css           (269 linhas — TopoCalc FX retrô cinza-pedra fosco + Bloco de Notas manteiga/kraft)
 │   ├── fase1.css                 (257 linhas — tema escuro ardósia compartilhado com escritorio.html)
 │   ├── fase1Exercises.css        (262 linhas — tema Base de Corte de Arquitetura #2F4D47 + folha de caderno espiral pautado)
@@ -54,7 +54,7 @@ Terreno interativo/
     ├── company.js                (344 linhas)
     ├── companyUi.js              (284 linhas)
     ├── croqui3dSketchProps.js    (208 linhas)
-    ├── croqui3dViewer.js         (258 linhas)
+    ├── croqui3dViewer.js         (312 linhas)
     ├── hub.js                    (272 linhas)
     ├── hubMascot.js              (205 linhas)
     ├── hubRanking.js             (150 linhas)

@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * e os 7 alvos arquitetônicos da Fase 01 na estética "Croqui a Lápis" da Prática 3D.
  */
 
-export const SKETCH_PAPER_HEX = 0xefe7d6;
+export const SKETCH_PAPER_HEX = 0xfaf6ee;
 export const GRAPHITE_HEX = 0x3a3a3a;
 
 const texCache = {};
@@ -66,7 +66,7 @@ function makeShadowHatchTex() {
 
 export function getSketchTextures() {
   return {
-    terrain: makeHatchTex('terrain', { bg: '#f4efe2', stroke: '#4a4a4a', alpha: 0.09, step: 22, repeat: 18 }),
+    terrain: makeHatchTex('terrain', { bg: '#faf6ee', stroke: '#4a4a4a', alpha: 0.08, step: 22, repeat: 18 }),
     wall:    makeHatchTex('wall',    { bg: '#f6f1e4', stroke: '#3a3a3a', alpha: 0.25, step: 11, repeat: 2 }),
     shade:   makeHatchTex('shade',   { bg: '#e3d8c3', stroke: '#3a3a3a', alpha: 0.32, step: 9, cross: true, repeat: 2 }),
     tree:    makeHatchTex('tree',    { bg: '#e7dfc9', stroke: '#3a3a3a', alpha: 0.28, step: 9, horizontal: true, repeat: 2 }),

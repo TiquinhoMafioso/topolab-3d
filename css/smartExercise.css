@@ -1,0 +1,116 @@
+/* SmartExercise — Checklist de variedade, Pulos recarregáveis, Selo Prioridade/Dominado e dica Netúlio */
+
+.se-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(244, 236, 216, 0.72);
+  border: 1px dashed rgba(45, 38, 34, 0.28);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+}
+.se-cl-label {
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 2px;
+}
+.se-cl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.2px solid rgba(45, 38, 34, 0.28);
+  background: #faf6ee;
+  color: #334155;
+  font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.se-cl-chip.is-current {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #92400e;
+}
+.se-cl-chip.is-done {
+  border-color: #059669;
+  background: #d1fae5;
+  color: #047857;
+}
+
+/* Selo Prioridade (+50% pts) / Dominado (50% pts) no cabeçalho do exercício */
+.se-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.se-badge[hidden] { display: none !important; }
+.se-badge.is-priority {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.3px solid #d97706;
+  box-shadow: 1.5px 1.5px 0 rgba(180, 83, 9, 0.22);
+}
+.se-badge.is-fatigued {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1.2px dashed #94a3b8;
+}
+
+/* Estado desabilitado/travado do botão Pular */
+.ex-new-btn:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: #f1eadc;
+  color: #64748b;
+  border-color: #94a3b8;
+}
+.ex-new-btn.is-locked-skip {
+  opacity: 0.92;
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #dc2626;
+}
+
+/* Micro-banner acolhedor do Prof. Netúlio na trava pedagógica do Boomerang */
+.se-netulio-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1.4px solid #d97706;
+  background: rgba(254, 243, 199, 0.88);
+  color: #78350f;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 2px 2px 0 rgba(180, 83, 9, 0.16);
+}
+.se-netulio-tip[hidden] { display: none !important; }
+.se-netulio-tip strong { color: #92400e; white-space: nowrap; }
+
+/* Pulso suave no link "Preciso de ajuda?" quando a trava pedagógica estiver ativa */
+.se-help-pulse {
+  color: #b45309 !important;
+  background: rgba(254, 243, 199, 0.85) !important;
+  padding: 2px 8px !important;
+  border-radius: 6px;
+  animation: seHelpPulse 1.5s ease-in-out infinite;
+}
+@keyframes seHelpPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
+}

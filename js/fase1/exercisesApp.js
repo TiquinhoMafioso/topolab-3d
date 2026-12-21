@@ -12,6 +12,8 @@ import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
 import { createMissionTracker } from '../missionTracker.js';
 import { createCroqui3dViewer } from '../croqui3dViewer.js';
+import { createSmartExerciseEngine, F1_SMART_CATEGORIES } from '../smartExerciseEngine.js';
+import { createSmartExerciseUi } from '../smartExerciseUi.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -76,6 +78,14 @@ const missions = createMissionTracker({
   getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: false }),
   onReward: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
 });
+const smartEngine = createSmartExerciseEngine({
+  storageKey: 'topolab_smart_f1_ex', categories: F1_SMART_CATEGORIES, isAdminFn: isAdminSession,
+  onChecklistBonus: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
+});
+const smartUi = createSmartExerciseUi({
+  engine: smartEngine, missionBarEl: $('mission-bar'), headRowEl: document.querySelector('.ex-head-row'),
+  promptEl: ui.prompt, btnSkip: ui.btnSkip, btnHelp: ui.btnHelp,
+});
 
 const PRACTICE_UNLOCK_TARGET = 10;
 
@@ -113,7 +123,12 @@ function revealHelpShortcut() {
 function startExercise(playFlip = false, excludeSit = null) {
   const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeSit });
   const isBreather = dir.mode === 'breather';
-  currentEx = isBreather ? generateMentalBreather() : generateExercise(dir.mode === 'recall' ? dir.skillKey : null);
+  let forcedSit = null;
+  if (!isBreather) {
+    const picked = smartEngine.pickNext({ forceType: dir.mode === 'recall' ? dir.skillKey : null, excludeType: excludeSit });
+    forcedSit = smartEngine.pickTypeForCategory(picked.cat, excludeSit);
+  }
+  currentEx = isBreather ? generateMentalBreather() : generateExercise(forcedSit, excludeSit);
   currentEx.isRecall = dir.mode === 'recall';
   attempts = 0;
   solvedCurrent = false;
@@ -144,6 +159,7 @@ function startExercise(playFlip = false, excludeSit = null) {
     ui.btnHelp.hidden = true;
     ui.helpPanel.hidden = true;
     flowUi.setMode('breather', currentEx);
+    smartUi.render({ isBreather: true });
     ui.inputAns.focus();
     return;
   }
@@ -151,6 +167,7 @@ function startExercise(playFlip = false, excludeSit = null) {
   if (ansLabelEl) ansLabelEl.textContent = 'H =';
   if (ansUnitEl) ansUnitEl.textContent = 'm';
   flowUi.setMode(dir.mode === 'recall' ? 'recall' : 'normal');
+  smartUi.render({ isBreather: false });
   ui.title.textContent = currentEx.meta.title;
   ui.prompt.textContent = currentEx.meta.prompt;
   ui.dataChips.classList.add('is-pending');
@@ -244,11 +261,13 @@ function evaluateAnswer() {
       stats.streak += 1;
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
     }
+    const smartRes = smartEngine.recordCorrect(currentEx.situation, usedStepHelp);
     const baseGained = firstTry ? 100 + (stats.streak - 1) * 20 : 60;
-    const gained = baseGained + (flowRes.masteredRecall ? 10 : 0);
+    const gained = Math.round(baseGained * smartRes.scoreMult) + (flowRes.masteredRecall ? 10 : 0);
     stats.score += gained;
     saveStats(stats);
     renderStats(false);
+    smartUi.render({ isBreather: false });
     streakFx.onHit({ points: gained, newStreak: stats.streak, masteredRecall: flowRes.masteredRecall });
     missions.recordEvent({ isCorrect: true, usedHelp: usedHelpOnCurrent, isChallenge: false, isBreather: false, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
     addBonusScore(gained);
@@ -271,6 +290,7 @@ function evaluateAnswer() {
 
   // Erro
   if (!isBreather) {
+    smartEngine.recordWrong(currentEx.situation);
     studyFlow.recordResult({ skillKey: currentEx.situation, isCorrect: false, usedHelp: false });
     flowUi.updateQueue(studyFlow.getPendingCount());
     const prevStreak = stats.streak;
@@ -290,8 +310,9 @@ function evaluateAnswer() {
 
 // Eventos
 ui.btnSkip.addEventListener('click', () => {
+  if (!smartEngine.canSkip()) return;
   const prevSit = currentEx?.isBreather ? null : currentEx?.situation;
-  if (prevSit) studyFlow.skipSkill(prevSit);
+  if (prevSit) { smartEngine.recordSkip(prevSit); studyFlow.skipSkill(prevSit); }
   startExercise(true, prevSit);
 });
 ui.btnNext.addEventListener('click', () => startExercise(true));
@@ -312,7 +333,9 @@ ui.btnSteps.addEventListener('click', () => {
   // Consultar o passo a passo antes de acertar trava o exercício: não pontua e não vale para sequência
   if (showingSteps && !solvedCurrent && !usedStepHelp) {
     usedStepHelp = true;
+    smartEngine.recordUsedSteps(currentEx?.situation);
     studyFlow.recordResult({ skillKey: currentEx?.situation, isCorrect: false, usedHelp: true });
+    smartUi.render({ isBreather: false });
     flowUi.updateQueue(studyFlow.getPendingCount());
     ui.inputAns.disabled = true;
     ui.btnCheck.disabled = true;
@@ -355,6 +378,8 @@ getCurrentProfile().then(() => {
   studyFlow.reload();
   flowUi.updateQueue(studyFlow.getPendingCount());
   missions.reload();
+  smartEngine.reload();
+  smartUi.render({ isBreather: Boolean(currentEx?.isBreather) });
   renderStats(false);
 });
 initDeskTools({

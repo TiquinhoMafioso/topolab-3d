@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `95f1ef4` — Backup antes de adicionar 3 variações de Transporte de Cota Taqueométrico na Revisão)
+> Última atualização: 21/12/2026 (Último commit Git: `45e0ede` — Backup antes de adicionar Motor de Exercícios Inteligentes nas Fases 01 e 02)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -49,6 +49,7 @@ Terreno interativo/
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
 │   ├── sketchMode3d.css          (122 linhas — etiquetas manuscritas projetadas, cartão compacto Mira K=100, subscritos e faixa HUD do Modo Croqui 3D)
+│   ├── smartExercise.css         (116 linhas — checklist de variedade, selo Prioridade/Dominado, trava Boomerang e micro-banner Prof. Netúlio)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
 │   ├── trigReview.css            (340 linhas — Treino Rápido sem moldura no croqui, carimbo Desafio à esquerda, botões escolha rápida e Modal Ajuda)
@@ -72,6 +73,8 @@ Terreno interativo/
     ├── noContextMenu.js          (26 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
+    ├── smartExerciseEngine.js    (235 linhas)
+    ├── smartExerciseUi.js        (85 linhas)
     ├── streakFeedback.js         (188 linhas)
     ├── supabaseClient.js         (394 linhas)
     ├── topoBg.js                 (218 linhas)
@@ -85,8 +88,8 @@ Terreno interativo/
     │   ├── biomes.js             (235 linhas)
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
-    │   ├── exerciseGenerator.js  (275 linhas)
-    │   ├── exercisesApp.js       (372 linhas)
+    │   ├── exerciseGenerator.js  (274 linhas)
+    │   ├── exercisesApp.js       (397 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -135,7 +138,7 @@ Terreno interativo/
     │   ├── altimetryCroqui3d.js         (315 linhas)
     │   ├── altimetryDrillGenerator.js   (316 linhas)
     │   ├── altimetryExerciseGenerator.js (201 linhas)
-    │   ├── altimetryExercisesApp.js     (390 linhas)
+    │   ├── altimetryExercisesApp.js     (387 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryLevelingCroqui3d.js (258 linhas)

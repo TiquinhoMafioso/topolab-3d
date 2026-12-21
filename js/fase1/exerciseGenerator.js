@@ -45,14 +45,13 @@ const randStep = (min, max, step) => {
 };
 export const fmtBR = (n, dec = 2) => Number(n).toFixed(dec).replace('.', ',');
 
-export function generateExercise(forceType = null) {
+export function generateExercise(forceType = null, excludeType = null) {
   exerciseCounter += 1;
   const forced = forceType ? SITUATIONS.find((s) => s.id === forceType) : null;
-  // Primeira vez inicia na situação clássica (dois triângulos); depois sempre aleatório sem repetir seguido
   const pool = forced
     ? [forced]
-    : (exerciseCounter === 1 ? [SITUATIONS[0]] : SITUATIONS.filter((s) => s.id !== lastSitId));
-  const sit = pool[Math.floor(Math.random() * pool.length)];
+    : SITUATIONS.filter((s) => s.id !== lastSitId && s.id !== excludeType);
+  const sit = (pool.length ? pool : SITUATIONS)[Math.floor(Math.random() * (pool.length ? pool.length : SITUATIONS.length))];
   const sitId = sit.id;
   lastSitId = sitId;
 

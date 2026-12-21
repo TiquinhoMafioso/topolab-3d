@@ -18,6 +18,8 @@ import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
 import { createMissionTracker } from '../missionTracker.js';
+import { createSmartExerciseEngine, F2_SMART_CATEGORIES } from '../smartExerciseEngine.js';
+import { createSmartExerciseUi } from '../smartExerciseUi.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -83,35 +85,23 @@ function initApp() {
     stageEl: $('alt-svg-wrap'),
   });
   const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
+  const grantBonus = (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); };
   const missions = createMissionTracker({
-    storageKey: 'topolab_missions_f2_alt',
-    mode: 'certification',
-    mountEl: $('mission-bar'),
-    practiceUrl: 'altimetria-pratica.html',
-    getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: true }),
-    onReward: (pts) => { stats.score += pts; saveStats(stats); renderStats(false); addBonusScore(pts); },
+    storageKey: 'topolab_missions_f2_alt', mode: 'certification', mountEl: $('mission-bar'), practiceUrl: 'altimetria-pratica.html',
+    getContext: () => ({ pendingRecall: studyFlow.getPendingCount(), challengesUnlocked: true }), onReward: grantBonus,
   });
+  const smartEngine = createSmartExerciseEngine({ storageKey: 'topolab_smart_f2_alt', categories: F2_SMART_CATEGORIES, isAdminFn: isAdminSession, onChecklistBonus: grantBonus });
+  const smartUi = createSmartExerciseUi({ engine: smartEngine, missionBarEl: $('mission-bar'), headRowEl: document.querySelector('.ex-head-row'), promptEl: ui.prompt, btnSkip: ui.btnSkip, btnHelp: ui.btnHelp });
 
   function renderStats(pop = false) {
-    const isAdm = isAdminSession();
-    const clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
-    ui.statPractice.classList.remove('is-locked');
-    ui.statPractice.removeAttribute('aria-disabled');
+    const isAdm = isAdminSession(), clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
+    ui.statPractice.classList.remove('is-locked'); ui.statPractice.removeAttribute('aria-disabled');
     ui.statPractice.href = 'altimetria-pratica.html';
-    ui.statPractice.textContent = isAdm
-      ? '🛡️ Prática 3D (ADM) →'
-      : clamped >= PRACTICE_UNLOCK_TARGET
-        ? '🧭 Prática 3D ✓'
-        : `🧭 Prática 3D (${clamped}/${PRACTICE_UNLOCK_TARGET})`;
+    ui.statPractice.textContent = isAdm ? '🛡️ Prática 3D (ADM) →' : clamped >= PRACTICE_UNLOCK_TARGET ? '🧭 Prática 3D ✓' : `🧭 Prática 3D (${clamped}/${PRACTICE_UNLOCK_TARGET})`;
     ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 02 (liberada)';
-    ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
-    ui.statScore.textContent = `⭐ ${stats.score} pts`;
+    ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`; ui.statScore.textContent = `⭐ ${stats.score} pts`;
     streakFx.applyTier(stats.streak);
-    if (pop) {
-      ui.statStreak.classList.remove('is-pop');
-      void ui.statStreak.offsetWidth;
-      ui.statStreak.classList.add('is-pop');
-    }
+    if (pop) { ui.statStreak.classList.remove('is-pop'); void ui.statStreak.offsetWidth; ui.statStreak.classList.add('is-pop'); }
   }
 
   function applyChallengeEffects(isChallenge) {
@@ -156,9 +146,9 @@ function initApp() {
   function startExercise(withErase = false, excludeType = null) {
     const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeType });
     const isBreather = dir.mode === 'breather';
-    currentEx = isBreather
-      ? generateMentalBreather()
-      : generateAltimetryExercise(dir.mode === 'recall' ? dir.skillKey : null, excludeType);
+    const picked = !isBreather ? smartEngine.pickNext({ forceType: dir.mode === 'recall' ? dir.skillKey : null, excludeType }) : null;
+    const forcedType = picked ? smartEngine.pickTypeForCategory(picked.cat, excludeType) : null;
+    currentEx = isBreather ? generateMentalBreather() : generateAltimetryExercise(forcedType, excludeType);
     currentEx.isRecall = dir.mode === 'recall';
     finishedCurrent = false;
     revealedSteps = false;
@@ -211,6 +201,7 @@ function initApp() {
     }
     if (ui.btnHelp) ui.btnHelp.hidden = isBreather;
     flowUi.updateQueue(studyFlow.getPendingCount());
+    smartUi.render({ isBreather });
 
     ui.inputAns.value = '';
     ui.inputAns.disabled = false;
@@ -265,8 +256,9 @@ function initApp() {
       });
       flowUi.updateQueue(studyFlow.getPendingCount());
 
+      const smartRes = !isBreather ? smartEngine.recordCorrect(currentEx.type, false) : { scoreMult: 1 };
       const basePts = isBreather ? 5 : (isChal ? 35 : 20);
-      const pts = basePts + (flowRes.masteredRecall ? 10 : 0);
+      const pts = Math.round(basePts * smartRes.scoreMult) + (flowRes.masteredRecall ? 10 : 0);
       if (!isBreather) stats.solved += 1;
       stats.streak += 1;
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
@@ -274,6 +266,7 @@ function initApp() {
       saveStats(stats);
       addBonusScore(pts);
       renderStats(false);
+      smartUi.render({ isBreather });
       streakFx.onHit({ points: pts, newStreak: stats.streak, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall });
       missions.recordEvent({ isCorrect: true, usedHelp: false, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
 
@@ -294,6 +287,7 @@ function initApp() {
     }
 
     if (!isBreather) {
+      smartEngine.recordWrong(currentEx.type);
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: false, isChallenge: Boolean(currentEx.isChallenge) });
       flowUi.updateQueue(studyFlow.getPendingCount());
       const prevStreak = stats.streak;
@@ -337,7 +331,9 @@ function initApp() {
     if (willShow && !revealedSteps && !finishedCurrent) {
       revealedSteps = true;
       finishedCurrent = true;
+      smartEngine.recordUsedSteps(currentEx.type);
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true, isChallenge: Boolean(currentEx.isChallenge) });
+      smartUi.render({ isBreather: false });
       flowUi.updateQueue(studyFlow.getPendingCount());
       ui.inputAns.disabled = true;
       if (ui.inputAns2) ui.inputAns2.disabled = true;
@@ -354,8 +350,9 @@ function initApp() {
   ui.btnSteps.addEventListener('click', toggleSteps);
 
   ui.btnSkip.addEventListener('click', () => {
+    if (!smartEngine.canSkip()) return;
     const prevType = currentEx && !currentEx.isBreather ? currentEx.type : null;
-    if (prevType) studyFlow.skipSkill(prevType);
+    if (prevType) { smartEngine.recordSkip(prevType); studyFlow.skipSkill(prevType); }
     startExercise(true, prevType);
   });
   ui.btnNext.addEventListener('click', () => startExercise(true));
@@ -375,11 +372,11 @@ function initApp() {
   initAuthUi({
     mountEl: $('alt-ex-auth-slot'),
     theme: 'dark',
-    onProfileSync: () => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); renderStats(false); },
+    onProfileSync: () => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); smartEngine.reload(); smartUi.render({ isBreather: Boolean(currentEx?.isBreather) }); renderStats(false); },
   });
 
   renderStats(false);
-  getCurrentProfile().then(() => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); renderStats(false); });
+  getCurrentProfile().then(() => { stats = readStats(); studyFlow.reload(); flowUi.updateQueue(studyFlow.getPendingCount()); missions.reload(); smartEngine.reload(); smartUi.render({ isBreather: Boolean(currentEx?.isBreather) }); renderStats(false); });
   startExercise(false);
 }
 

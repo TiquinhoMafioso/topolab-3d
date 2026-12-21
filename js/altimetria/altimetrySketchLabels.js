@@ -8,17 +8,19 @@ import * as THREE from 'three';
 const fmtNum = (v, dec = 2) => Number(v).toFixed(dec).replace('.', ',');
 
 const TAG_DEFS = [
-  { key: 'hi',       cls: 'is-amber' },
-  { key: 'Z',        cls: 'is-blue' },
-  { key: 'Z1',       cls: 'is-green' },
-  { key: 'Z2',       cls: 'is-amber' },
-  { key: 'miraCard', cls: 'sk3d-mira-card' },
-  { key: 'DH',       cls: 'is-green' },
-  { key: 'H',        cls: 'is-total' },
-  { key: 're',       cls: 'is-green' },
-  { key: 'vante',    cls: 'is-amber' },
-  { key: 'dh',       cls: 'is-red' },
-  { key: 'cotaB',    cls: 'is-total' },
+  { key: 'rn',        cls: 'is-green' },
+  { key: 'hi',        cls: 'is-amber' },
+  { key: 'Z',         cls: 'is-blue' },
+  { key: 'Z1',        cls: 'is-green' },
+  { key: 'Z2',        cls: 'is-amber' },
+  { key: 'miraCard',  cls: 'sk3d-mira-card' },
+  { key: 'DH',        cls: 'is-green' },
+  { key: 'cotaFarol', cls: 'is-total' },
+  { key: 'H',         cls: 'is-total' },
+  { key: 're',        cls: 'is-green' },
+  { key: 'vante',     cls: 'is-amber' },
+  { key: 'dh',        cls: 'is-red' },
+  { key: 'cotaB',     cls: 'is-total' },
 ];
 
 export function createAltimetrySketchLabels({ container, onRequestExit }) {
@@ -80,7 +82,7 @@ export function createAltimetrySketchLabels({ container, onRequestExit }) {
     }
   }
 
-  function update({ anchors, camera, width, height, equipment = 'theodolite', aim = {}, sightMem = {}, measuredHi = null, opacity = 1 }) {
+  function update({ anchors, camera, width, height, equipment = 'theodolite', aim = {}, sightMem = {}, measuredHi = null, rn = null, opacity = 1 }) {
     if (!anchors || !camera || opacity <= 0.05) { layer.style.opacity = '0'; return; }
     layer.style.opacity = String(Math.min(1, opacity));
 
@@ -101,17 +103,19 @@ export function createAltimetrySketchLabels({ container, onRequestExit }) {
     const z2Val = sightMem.z2 ?? (aim.z >= 90 ? aim.z : null);
 
     const htmlMap = {
-      hi:       hasHi ? `h<sub>i</sub> = ${fmtNum(measuredHi, 2)} m` : 'h<sub>i</sub> = ?',
-      Z:        isLevel ? 'Z = 90° (Plano Horizontal)' : `Z = ${fmtNum(aim.z, 2)}°`,
-      Z1:       z1Val !== null ? `Z<sub>1</sub> = ${fmtNum(z1Val, 2)}°` : '',
-      Z2:       z2Val !== null ? `Z<sub>2</sub> = ${fmtNum(z2Val, 2)}°` : '',
-      miraCard: '<span class="sk3d-mc-title">Mira (K = 100)</span><span class="sk3d-mc-wires">FS · FM · FI</span>',
-      DH:       'D<sub>H</sub> = ?',
-      H:        'H = ?',
-      re:       'Ré (Estaca A)',
-      vante:    'Vante (Estaca B)',
-      dh:       'Δh = ?',
-      cotaB:    'Cota B = ?',
+      rn:        rn ? `RN · Cota = ${fmtNum(rn.cota, 2)} m` : '',
+      hi:        hasHi ? `h<sub>i</sub> = ${fmtNum(measuredHi, 2)} m` : 'h<sub>i</sub> = ?',
+      Z:         isLevel ? 'Z = 90° (Plano Horizontal)' : `Z = ${fmtNum(aim.z, 2)}°`,
+      Z1:        z1Val !== null ? `Z<sub>1</sub> = ${fmtNum(z1Val, 2)}°` : '',
+      Z2:        z2Val !== null ? `Z<sub>2</sub> = ${fmtNum(z2Val, 2)}°` : '',
+      miraCard:  '<span class="sk3d-mc-title">Mira (K = 100)</span><span class="sk3d-mc-wires">FS · FM · FI</span>',
+      DH:        'D<sub>H</sub> = ?',
+      cotaFarol: 'Cota = ?',
+      H:         'H = ?',
+      re:        'Ré (Estaca A)',
+      vante:     'Vante (Estaca B)',
+      dh:        'Δh = ?',
+      cotaB:     'Cota B = ?',
     };
 
     const placed = [];

@@ -178,7 +178,7 @@ export function createAltimetrySketchMode3d({
       anchors: rig?.anchors, camera, width: dom.clientWidth || window.innerWidth,
       height: dom.clientHeight || window.innerHeight, equipment: ctx?.equipment,
       aim: { hasAimed: ctx?.hasAimed, z: ctx?.aimZ }, sightMem: sightMem.get(),
-      measuredHi: ctx?.measuredHi, opacity: labelOp,
+      measuredHi: ctx?.measuredHi, rn: ctx?.rn || null, opacity: labelOp,
     });
     return true;
   }

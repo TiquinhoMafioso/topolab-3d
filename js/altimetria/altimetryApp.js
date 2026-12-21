@@ -113,12 +113,10 @@ function initAltimetryApp() {
       parts.push(st.leveled
         ? `<button type="button" class="pr-chip-btn is-amber" data-act="ocular"><kbd>E</kbd> Usar ${scene.equipment === 'level' ? 'Nível Óptico' : 'Teodolito'}</button>`
         : '<button type="button" class="pr-chip-btn is-amber" data-act="level"><kbd>E</kbd> Nivelar Aparelho</button>');
-      parts.push(`<button type="button" class="pr-chip-btn" data-act="v-tape"><kbd>T</kbd> ${scene.vTape?.isActive() ? 'Recolher Trena' : 'Medir hᵢ (Trena)'}</button>`);
-      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
-      parts.push('<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
-    } else {
-      parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
-    }
+      parts.push(`<button type="button" class="pr-chip-btn" data-act="v-tape"><kbd>T</kbd> ${scene.vTape?.isActive() ? 'Recolher Trena' : 'Medir hᵢ (Trena)'}</button>`,
+        '<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>',
+        '<button type="button" class="pr-chip-btn" data-act="pickup"><kbd>R</kbd> Recolher Tripé</button>');
+    } else parts.push('<button type="button" class="pr-chip-btn" data-act="sketch-3d"><kbd>B</kbd> Croqui 3D</button>');
     ui.promptsBar.innerHTML = parts.join('');
   }
 
@@ -128,7 +126,13 @@ function initAltimetryApp() {
       if (!res.ok) { showToast(res.reason); return; }
       st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
       leveling.randomizeInitialState(scene.hi);
-      showToast('Tripé montado! Pressione [E] para nivelar o aparelho.'); renderPrompts();
+      const rn = st.mission?.rn;
+      showToast(rn
+        ? (Math.abs(scene.station.y - rn.y) <= 0.08
+          ? `✓ Estação na RN (Cota = ${rn.cota.toFixed(2).replace('.', ',')} m)! Pressione [E] para nivelar.`
+          : '⚠️ Atenção: você está fora do nível da RN (Cota conhecida está no marco verde).')
+        : 'Tripé montado! Pressione [E] para nivelar o aparelho.');
+      renderPrompts();
     } else if (act === 'level') {
       scene.releasePointerLock(); scene.setMode('level');
       ui.levelOverlay.hidden = false; leveling.start(st.scenario?.biome?.id); renderPrompts();
@@ -160,14 +164,14 @@ function initAltimetryApp() {
     }
   }
 
-  function startNewMission(selection = null, biomeId = null) {
+  function startNewMission(forcedKind = null, biomeId = null, forcedVariant = null) {
     const chosenBiome = biomeId || pickRand(BIOME_IDS, lastBiomeId);
     lastTerrainId = 'hills'; lastBiomeId = chosenBiome;
-    const isSelTaq = selection === 'taq_below' || selection === 'taq_mid' || selection === 'taq_above';
-    const forcedMode = isSelTaq ? 'taqueometria' : (selection === 'nivelamento' ? 'nivelamento' : null);
-    const hillsVariant = isSelTaq ? selection.slice(4) : pickRand(forcedMode === 'nivelamento' ? ['below', 'mid'] : ['below', 'mid', 'above']);
+    const hillsVariant = ['below', 'mid', 'above'].includes(forcedVariant)
+      ? forcedVariant
+      : pickRand(forcedKind === 'nivelamento' ? ['below', 'mid'] : ['below', 'mid', 'above']);
     st.scenario = createPracticeScenario('hills', chosenBiome, { hillsVariant });
-    st.mission = createAltimetryMission(st.scenario, forcedMode);
+    st.mission = createAltimetryMission(st.scenario, forcedKind);
     st.leveled = false; st.ocularAimInitialized = false; st.measuredHi = null;
     ui.levelOverlay.hidden = true; ui.ocularOverlay.hidden = true;
     leveling.stop(); leveling.setBiome(st.scenario.biome?.id);
@@ -229,6 +233,7 @@ function initAltimetryApp() {
       station: scene.station, hi: scene.hi, equipment: scene.equipment,
       hasAimed: st.ocularAimInitialized, aimZ: scene.zenithDeg, aimHz: scene.hzDeg,
       miraHeld: scene.isMiraHeldByIntern(), miraPos: scene.mira.getPosition(), lighthouse: st.scenario?.lighthouse,
+      rn: st.mission?.rn || null, missionKind: st.mission?.missionKind || null,
       targetBoxes: scene.staticBoxes, stakes: st.mission?.stakes || null,
       measuredHi: st.measuredHi, playerPos: { x: scene.player.x, y: scene.player.y, z: scene.player.z },
     }),
@@ -245,15 +250,14 @@ function initAltimetryApp() {
       ['Q', 'Estagiário: Mira'], ['N', 'Estagiário: Nivelar'], ['T', 'Medir hᵢ (Trena)'], ['B', 'Modo Croqui 3D'], ['G', 'Gritar na ocular'],
     ],
     adminTools: {
-      maps: [
-        { id: 'taq_below', label: 'Farol: Abaixo' }, { id: 'taq_mid', label: 'Farol: Meio' },
-        { id: 'taq_above', label: 'Farol: Acima' }, { id: 'nivelamento', label: 'Nivelamento (A→B)' },
-      ],
+      mapsLabel: 'Missão:',
+      maps: [{ id: 'nivelamento', label: 'Nivelamento' }, { id: 'farol_altura', label: 'Farol: Altura' }, { id: 'farol_cota', label: 'Farol: Cota' }, { id: 'farol_completo', label: 'Farol: Completo' }],
+      levels: [{ id: 'below', label: 'Abaixo' }, { id: 'mid', label: 'Meio' }, { id: 'above', label: 'Acima' }],
       biomes: BIOME_IDS.map((id) => ({ id, label: ISLAND_BIOMES[id].name })),
-      getActiveMap: () => (st.mission?.mode === 'nivelamento' ? 'nivelamento' : `taq_${st.scenario?.hillsVariant || 'mid'}`),
-      getActiveBiome: () => st.scenario?.biome?.id,
-      onSelectMap: (sel) => startNewMission(sel, st.scenario?.biome?.id || null),
-      onSelectBiome: (bId) => startNewMission(st.mission?.mode === 'nivelamento' ? 'nivelamento' : `taq_${st.scenario?.hillsVariant || 'mid'}`, bId),
+      getActiveMap: () => st.mission?.missionKind, getActiveLevel: () => st.scenario?.hillsVariant, getActiveBiome: () => st.scenario?.biome?.id,
+      onSelectMap: (k) => startNewMission(k, st.scenario?.biome?.id || null, st.scenario?.hillsVariant || null),
+      onSelectLevel: (v) => startNewMission(st.mission?.missionKind || 'farol_completo', st.scenario?.biome?.id || null, v),
+      onSelectBiome: (bId) => startNewMission(st.mission?.missionKind || null, bId, st.scenario?.hillsVariant || null),
     },
   });
   leveling = new PracticeLeveling(ui.levelMount, {

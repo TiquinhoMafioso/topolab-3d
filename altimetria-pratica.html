@@ -171,6 +171,7 @@
             <div class="nb-pane" id="nb-pane-notes">
               <!-- Bloco Taqueometria -->
               <div id="alt-nb-taq">
+                <div id="alt-rn-ref" hidden style="margin-bottom:8px;padding:6px 10px;border-radius:7px;background:rgba(46,125,91,0.12);border:1.5px solid #2e7d5b;color:#14532d;font-size:12px;line-height:1.4;"></div>
                 <div class="nb-section-label">Leitura na Mira (K = 100)</div>
                 <div class="alt-nb-grid">
                   <label class="alt-nb-field">FS (m)<input type="text" inputmode="decimal" id="alt-in-fs" placeholder="2,45" /></label>
@@ -179,7 +180,7 @@
                 </div>
                 <div class="alt-nb-grid" style="grid-template-columns:1fr 1fr">
                   <label class="alt-nb-field">Z Mira (°)<input type="text" inputmode="decimal" id="alt-in-z" placeholder="95,40" /></label>
-                  <label class="alt-nb-field">D_H calc. (m)<input type="text" inputmode="decimal" id="alt-in-dh" placeholder="49,55" /></label>
+                  <label class="alt-nb-field">D<sub>H</sub> calc. (m)<input type="text" inputmode="decimal" id="alt-in-dh" placeholder="49,55" /></label>
                 </div>
               </div>
 
@@ -218,6 +219,11 @@
             <div class="nb-answer-line">
               <label for="alt-in-answer" id="alt-answer-label">Altura Total H:</label>
               <input type="text" inputmode="decimal" id="alt-in-answer" class="nb-underline-input" placeholder="____" autocomplete="off" />
+              <span>m</span>
+            </div>
+            <div class="nb-answer-line" id="alt-answer-row-2" hidden>
+              <label for="alt-in-answer-2" id="alt-answer-label-2">2. Altura total do Farol (H):</label>
+              <input type="text" inputmode="decimal" id="alt-in-answer-2" class="nb-underline-input" placeholder="____" autocomplete="off" />
               <span>m</span>
             </div>
             <button type="button" class="nb-stamp-btn" id="btn-nb-submit">Entregar Relatório</button>

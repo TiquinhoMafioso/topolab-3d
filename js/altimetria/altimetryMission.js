@@ -153,10 +153,41 @@ function pickLevelingStakes(scenario) {
   return { stakeA: chosen.stakeA, stakeB: chosen.stakeB, cotaA, deltaH, cotaB, isCompound };
 }
 
-function buildBriefing(mode, scenario, levelInfo) {
+function buildBriefing(kind, scenario, extra) {
   const sender = pickSender();
 
-  if (mode === 'taqueometria') {
+  if (kind === 'farol_completo') {
+    const cStr = `${fmtCota(extra.rn.cota)} m`;
+    const vHint = scenario.hillsVariant === 'above'
+      ? 'Suba até o Marco RN verde no topo da colina mirante para instalar o tripé!'
+      : 'Instale o Teodolito no mesmo terraço do Marco RN verde!';
+    return {
+      id: `alt_brief_full_${scenario.hillsVariant}`,
+      caller: 'Chefe Ricardo (Sócio)', icon: '👔', pitch: 195,
+      text: `Alô, equipe! A engenharia vai reformar o Farol distante e precisamos do SERVIÇO COMPLETO: (1) a Cota da base do rochedo partindo da RN (${cStr}) e (2) a Altura total H da torre! ${vHint} Meça hᵢ com [T], mande o Estagiário nadar com a Mira ([Q]) e feche os dois valores na caderneta!`,
+      options: [
+        { label: 'Pode deixar! Marco RN + hᵢ + Mira no Farol + Z₁/Z₂.', reply: 'Isso aí! Transporte de cota + 2 triângulos no mesmo relatório. Câmbio!' },
+        { label: 'Entendido — vou conferir tudo no Modo Croqui 3D [B] antes de entregar.', reply: 'Excelente! Precisão total pra reforma do Farol!' },
+      ],
+      mandatory: true,
+    };
+  }
+
+  if (kind === 'farol_cota') {
+    const cStr = `${fmtCota(extra.rn.cota)} m`;
+    return {
+      id: `alt_brief_cota_${scenario.hillsVariant}_${sender.key}`,
+      caller: sender.caller, icon: sender.icon, pitch: sender.pitch,
+      text: `Oi, campo! Precisamos transportar a Cota do Marco RN verde (${cStr}) até a base do rochedo do Farol! Instale o Teodolito no platô da RN, meça hᵢ com [T], envie o Estagiário com a Mira ([Q]) e calcule Cota = Cota RN + hᵢ + Δh − FM!`,
+      options: [
+        { label: 'Combinado! Vou montar na RN, medir hᵢ e ler FS/FM/FI/Z.', reply: 'Perfeito! Atenção ao sinal de Δh quando Z > 90°!' },
+        { label: 'Já vou mandar o Estagiário nadar até a base do Farol!', reply: 'Show! Boa leitura na ocular 12×!' },
+      ],
+      mandatory: true,
+    };
+  }
+
+  if (kind === 'farol_altura') {
     const v = scenario.hillsVariant || 'mid';
     const hint = v === 'above'
       ? 'Suba pulando os degraus até o topo da colina mirante mais alta da ilha para ficar acima do topo do Farol (Z₁ > 90° e Z₂ > 90°)!'
@@ -179,6 +210,8 @@ function buildBriefing(mode, scenario, levelInfo) {
       mandatory: true,
     };
   }
+
+  const levelInfo = extra;
 
   const cotaStr = `${fmtCota(levelInfo.cotaA)} m`;
   const dirTxt = levelInfo.deltaH >= 0 ? 'em subida (aclive)' : 'em descida (declive, atenção ao sinal negativo!)';
@@ -205,33 +238,45 @@ function buildBriefing(mode, scenario, levelInfo) {
   };
 }
 
-/** Cria uma missão completa de Fase 02 em Colinas (50/50 entre 2 Triângulos no Farol e Nivelamento). */
-export function createAltimetryMission(scenario, forcedMode = null) {
-  const mode = (forcedMode === 'taqueometria' || forcedMode === 'nivelamento')
-    ? forcedMode
-    : (lastMode ? (Math.random() < 0.72 ? (lastMode === 'taqueometria' ? 'nivelamento' : 'taqueometria') : lastMode) : (Math.random() < 0.5 ? 'taqueometria' : 'nivelamento'));
-  lastMode = mode;
+const MISSION_KINDS = ['nivelamento', 'farol_altura', 'farol_cota', 'farol_completo'];
 
-  if (mode === 'taqueometria') {
+/** Cria uma missão da Fase 02 em Colinas (`nivelamento`, `farol_altura`, `farol_cota` ou `farol_completo`). */
+export function createAltimetryMission(scenario, forcedKind = null) {
+  const pool = MISSION_KINDS.filter((k) => k !== lastMode);
+  const kind = MISSION_KINDS.includes(forcedKind) ? forcedKind : pick(pool.length ? pool : MISSION_KINDS);
+  lastMode = kind;
+
+  if (kind !== 'nivelamento') {
     const lh = scenario.lighthouse;
     const v = scenario.hillsVariant || 'mid';
-    const vTag = v === 'below' ? 'Abaixo (Z₁<90°, Z₂<90°)' : v === 'above' ? 'Acima (Z₁>90°, Z₂>90°)' : 'Meio (Z₁<90°, Z₂>90°)';
-    const initialMira = lh ? { ...lh.miraPos } : { x: 45.6, y: 2.1, z: -11.4 };
+    const needsRn = kind === 'farol_cota' || kind === 'farol_completo';
+    const baseCota = pickCotaA();
+    const rnPt = scenario.rnPos || { x: -24, y: 1.34, z: -12 };
+    const rn = needsRn ? { x: rnPt.x, y: rnPt.y, z: rnPt.z, cota: Number((baseCota + rnPt.y).toFixed(2)) } : null;
+    const cotaFarol = rn && lh ? Number((rn.cota + (lh.baseY - rn.y)).toFixed(2)) : null;
+    const badgeMap = { farol_altura: 'FAROL · ALTURA H', farol_cota: 'FAROL · COTA (RN)', farol_completo: 'REFORMA DO FAROL · COMPLETO' };
+    const titleMap = { farol_altura: 'Altura do Farol (2 Triângulos)', farol_cota: 'Transporte de Cota até o Farol', farol_completo: 'Serviço Completo — Reforma do Farol' };
+    const descMap = {
+      farol_altura: 'Envie o Estagiário com a Mira para a base do Farol ([Q]), calcule Dₕ e feche a altura total H com Z₁ (topo) e Z₂ (base).',
+      farol_cota: `Monte o Teodolito no Marco RN (${fmtCota(rn?.cota ?? 100)} m), meça hᵢ ([T]), leia FS/FM/FI/Z na Mira do Farol e calcule a Cota da base.`,
+      farol_completo: `Monte o Teodolito no Marco RN (${fmtCota(rn?.cota ?? 100)} m), meça hᵢ ([T]), leia a Mira no Farol e entregue a Cota da base + a Altura total H.`,
+    };
     return {
       mode: 'taqueometria',
+      missionKind: kind,
       hillsVariant: v,
-      badge: `FAROL · ${vTag}`,
-      title: `Farol Distante (${vTag})`,
-      shortDesc: v === 'above'
-        ? 'Suba até o topo da colina mirante mais alta, mande o Estagiário nadar até a base do Farol ([Q]), calcule Dₕ pela Mira e feche H olhando para baixo (Z₁ > 90° e Z₂ > 90°).'
-        : 'Envie o Estagiário com a Mira Falante para a base do Farol ([Q]), leia FS, FI e Z no Teodolito para calcular Dₕ e feche a altura total H com Z₁ (topo) e Z₂ (base).',
+      badge: badgeMap[kind],
+      title: titleMap[kind],
+      shortDesc: descMap[kind],
       recommendedEquip: 'theodolite',
       enforceStationZone: false,
       targetH: lh ? lh.targetH : scenario.targetH,
       lighthouse: lh || null,
-      initialMira,
+      rn,
+      cotaFarol,
+      initialMira: lh ? { ...lh.miraPos } : { x: 45.6, y: 2.1, z: -11.4 },
       stakes: null,
-      briefing: buildBriefing('taqueometria', scenario, null),
+      briefing: buildBriefing(kind, scenario, { rn }),
     };
   }
 
@@ -240,6 +285,7 @@ export function createAltimetryMission(scenario, forcedMode = null) {
   const dirLabel = levelInfo.deltaH >= 0 ? 'aclive' : 'declive';
   return {
     mode: 'nivelamento',
+    missionKind: 'nivelamento',
     badge: 'NIVELAMENTO GEOMÉTRICO',
     title: `Nivelamento · ${scenario.title}`,
     shortDesc: `Trecho em ${dirLabel}: com Cota A = ${cotaStr}, use o Nível Óptico e a Mira Falante para obter Ré e Vante e calcular a Cota da Estaca B${levelInfo.isCompound ? ' (2 lances pelos degraus)' : ''}.`,
@@ -249,6 +295,7 @@ export function createAltimetryMission(scenario, forcedMode = null) {
     deltaH: levelInfo.deltaH,
     cotaB: levelInfo.cotaB,
     isCompound: levelInfo.isCompound,
+    rn: null,
     initialMira: { ...levelInfo.stakeA },
     stakes: { a: levelInfo.stakeA, b: levelInfo.stakeB },
     briefing: buildBriefing('nivelamento', scenario, levelInfo),

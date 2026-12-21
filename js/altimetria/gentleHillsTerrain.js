@@ -9,7 +9,7 @@ import {
 } from '../fase1/islandMeshBuilder.js';
 import { populateMapTrees } from '../field3d/treeGenerator.js';
 import { populateHillsDetails } from './hillsProps.js';
-import { createLighthouseConfig, buildDistantLighthouse } from './distantLighthouse3d.js';
+import { createLighthouseConfig, buildDistantLighthouse, buildRnBenchmark3D } from './distantLighthouse3d.js';
 
 /**
  * GentleHillsTerrain — Mapa único "Ilha Colinas" (`id: 'hills'`) da Fase 02 no estilo Bad North:
@@ -106,6 +106,8 @@ export function createGentleHillsScenario(biomeId = null, hillsVariant = null) {
   const lighthouse = createLighthouseConfig(variant);
   const summitY = terraces[terraces.length - 1].topY;
   const spawn = variant === 'above' ? { x: -12, z: 8.5 } : { x: -24, z: 3.0 };
+  const rnRaw = variant === 'above' ? { x: -25, z: -8 } : variant === 'mid' ? { x: -24, z: -13.5 } : { x: 4, z: -1 };
+  const rnPos = { x: rnRaw.x, z: rnRaw.z, y: Number(getGroundHeight(rnRaw.x, rnRaw.z).toFixed(3)) };
 
   const canStepTo = (x, z, nx, nz) => {
     const ny = getGroundHeight(nx, nz);
@@ -136,6 +138,7 @@ export function createGentleHillsScenario(biomeId = null, hillsVariant = null) {
     targetH: lighthouse.targetH,
     buildingBaseY: lighthouse.baseY,
     lighthouse,
+    rnPos,
     hideTargetBuilding: true,
     isSmoothTerrain: false,
     cottagePos: COTTAGE_POS,
@@ -185,6 +188,7 @@ export function buildGentleHillsEnvironment(worldGroup, scenario, options = {}) 
   // 4. Ruínas costeiras, casinhas, vegetação e Farol distante calibrado
   const details = populateHillsDetails(worldGroup, scenario, cBiome, options.treeExcludePoints || []);
   const lh = scenario.lighthouse ? buildDistantLighthouse(worldGroup, cBiome, scenario.lighthouse) : null;
+  if (options.rnBenchmark) buildRnBenchmark3D(worldGroup, options.rnBenchmark);
 
   // 5. Máximo 3–4 árvores só nas bordas externas (mantendo visada do Farol 100% limpa)
   const trees = populateMapTrees(worldGroup, {

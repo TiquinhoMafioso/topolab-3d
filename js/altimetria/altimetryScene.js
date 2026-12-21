@@ -118,7 +118,7 @@ export class AltimetryScene {
     const treeExcludePoints = mission.stakes
       ? [{ x: mission.stakes.a.x, z: mission.stakes.a.z, r: 2.6 }, { x: mission.stakes.b.x, z: mission.stakes.b.z, r: 2.6 }]
       : [];
-    const env = buildScenarioEnvironment(this.worldGroup, null, scenario, { treeExcludePoints });
+    const env = buildScenarioEnvironment(this.worldGroup, null, scenario, { treeExcludePoints, rnBenchmark: mission.rn });
     this.obstacles = env.treeColliders || [];
     this.envUpdate = env.update || null;
 

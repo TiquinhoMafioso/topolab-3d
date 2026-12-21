@@ -145,11 +145,18 @@ export function createPracticePauseMenu({
     }
     el.admBox.hidden = false;
     const activeMap = adminTools.getActiveMap?.() || null;
+    const activeLvl = adminTools.getActiveLevel?.() || null;
     const activeBiome = adminTools.getActiveBiome?.() || null;
 
     const mapHtml = adminTools.maps?.length
-      ? `<div class="adm-row"><span class="adm-row-lbl">Mapa:</span><div class="adm-chips">${adminTools.maps
+      ? `<div class="adm-row"><span class="adm-row-lbl">${adminTools.mapsLabel || 'Mapa:'}</span><div class="adm-chips">${adminTools.maps
           .map((m) => `<button type="button" class="adm-chip ${m.id === activeMap ? 'is-active' : ''}" data-adm-map="${m.id}">${m.label}</button>`)
+          .join('')}</div></div>`
+      : '';
+
+    const lvlHtml = adminTools.levels?.length
+      ? `<div class="adm-row"><span class="adm-row-lbl">Nível do Farol:</span><div class="adm-chips">${adminTools.levels
+          .map((l) => `<button type="button" class="adm-chip ${l.id === activeLvl ? 'is-active' : ''}" data-adm-lvl="${l.id}">${l.label}</button>`)
           .join('')}</div></div>`
       : '';
 
@@ -159,21 +166,16 @@ export function createPracticePauseMenu({
           .join('')}</div></div>`
       : '';
 
-    el.admBox.innerHTML = `<span class="adm-stamp">🛡️ CONTROLE ADM</span>${mapHtml}${biomeHtml}`;
+    el.admBox.innerHTML = `<span class="adm-stamp">🛡️ CONTROLE ADM</span>${mapHtml}${lvlHtml}${biomeHtml}`;
   }
 
   el.admBox.addEventListener('click', (e) => {
     const mBtn = e.target.closest('[data-adm-map]');
-    if (mBtn && adminTools?.onSelectMap) {
-      adminTools.onSelectMap(mBtn.dataset.admMap);
-      renderAdminTools();
-      return;
-    }
+    if (mBtn && adminTools?.onSelectMap) { adminTools.onSelectMap(mBtn.dataset.admMap); renderAdminTools(); return; }
+    const lBtn = e.target.closest('[data-adm-lvl]');
+    if (lBtn && adminTools?.onSelectLevel) { adminTools.onSelectLevel(lBtn.dataset.admLvl); renderAdminTools(); return; }
     const bBtn = e.target.closest('[data-adm-biome]');
-    if (bBtn && adminTools?.onSelectBiome) {
-      adminTools.onSelectBiome(bBtn.dataset.admBiome);
-      renderAdminTools();
-    }
+    if (bBtn && adminTools?.onSelectBiome) { adminTools.onSelectBiome(bBtn.dataset.admBiome); renderAdminTools(); }
   });
 
   function applyPrefsToScene() {

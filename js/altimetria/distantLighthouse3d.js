@@ -171,3 +171,35 @@ export function buildDistantLighthouse(worldGroup, biome, cfg) {
     },
   };
 }
+
+/** Constrói o Marco Topográfico RN de concreto com placa verde flutuante `RN · Cota = XXX,XX m`. */
+export function buildRnBenchmark3D(worldGroup, rn) {
+  if (!rn) return null;
+  const g = new THREE.Group();
+  g.position.set(rn.x, rn.y, rn.z);
+
+  const concrete = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.42, 6), makeMat(0xcbd5e1, 0.9));
+  concrete.position.y = 0.21; concrete.castShadow = true; concrete.receiveShadow = true;
+  const brass = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8), makeMat(0xd99b26, 0.45));
+  brass.position.y = 0.43;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.45, 0.62, 18),
+    new THREE.MeshBasicMaterial({ color: 0x2e7d5b, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03;
+
+  const cv = document.createElement('canvas');
+  cv.width = 360; cv.height = 84;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#faf5e8'; ctx.strokeStyle = '#2e7d5b'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.roundRect(6, 6, 348, 72, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2e7d5b'; ctx.font = '800 28px Inter, sans-serif'; ctx.textAlign = 'center';
+  const cotaTxt = Number(rn.cota).toFixed(2).replace('.', ',');
+  ctx.fillText(`RN · Cota = ${cotaTxt} m`, 180, 52);
+
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+  sp.scale.set(3.2, 0.75, 1); sp.position.set(0, 1.38, 0);
+  g.add(concrete, brass, ring, sp);
+  worldGroup.add(g);
+  return g;
+}

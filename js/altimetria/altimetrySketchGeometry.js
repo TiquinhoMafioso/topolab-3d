@@ -93,7 +93,7 @@ function makeProfileCamera(pA, pB, dirUp, extraSpanY = 4) {
 }
 
 export function buildAltimetryRig(ctx) {
-  const { station, hi, equipment, hasAimed, aimZ, aimHz, miraHeld, miraPos, stakes, lighthouse, sightMem } = ctx;
+  const { station, hi, equipment, hasAimed, aimZ, aimHz, miraHeld, miraPos, stakes, lighthouse, sightMem, rn, missionKind } = ctx;
   const group = new THREE.Group();
   group.name = 'altimetry-sketch-rig';
   const dirUp = new THREE.Vector3(0, 1, 0);
@@ -171,6 +171,10 @@ export function buildAltimetryRig(ctx) {
     hi: P_ground.clone().lerp(O, 0.45).addScaledVector(cam.side, -2.2),
     DH: O.clone().lerp(P_hor, 0.48).add(new THREE.Vector3(0, -1.3, 0)),
   };
+  if (rn) {
+    anchors.rn = P_ground.clone().addScaledVector(cam.side, 2.4).add(new THREE.Vector3(0, -0.4, 0));
+    anchors.cotaFarol = P_bot.clone().addScaledVector(cam.dirH, -2.2).add(new THREE.Vector3(0, -0.8, 0));
+  }
 
   // Feixe estadimétrico verde na Mira Falante (se posicionada no farol) + 1 cartão compacto afastado
   if (miraHeld && miraPos) {
@@ -213,16 +217,18 @@ export function buildAltimetryRig(ctx) {
     anchors.Z = aZ.mid;
   }
 
-  // Colchete vertical H = ? afastado ao lado do Farol (evidenciando soma ou subtração)
-  const hOff = cam.dirH.clone().multiplyScalar(5.0);
-  const hBot = P_bot.clone().add(hOff), hTop = P_top.clone().add(hOff);
-  const tick = cam.dirH.clone().multiplyScalar(1.0);
-  group.add(
-    makeLine([hBot, hTop], RED, false),
-    makeLine([hBot.clone().sub(tick), hBot.clone().add(tick)], RED, false),
-    makeLine([hTop.clone().sub(tick), hTop.clone().add(tick)], RED, false)
-  );
-  anchors.H = hBot.clone().lerp(hTop, 0.5).addScaledVector(cam.dirH, 2.2);
+  // Colchete vertical H = ? afastado ao lado do Farol (exibido em `farol_altura` e `farol_completo`)
+  if (missionKind !== 'farol_cota') {
+    const hOff = cam.dirH.clone().multiplyScalar(5.0);
+    const hBot = P_bot.clone().add(hOff), hTop = P_top.clone().add(hOff);
+    const tick = cam.dirH.clone().multiplyScalar(1.0);
+    group.add(
+      makeLine([hBot, hTop], RED, false),
+      makeLine([hBot.clone().sub(tick), hBot.clone().add(tick)], RED, false),
+      makeLine([hTop.clone().sub(tick), hTop.clone().add(tick)], RED, false)
+    );
+    anchors.H = hBot.clone().lerp(hTop, 0.5).addScaledVector(cam.dirH, 2.2);
+  }
 
   return { group, anchors, ...cam, revealDist: Math.max(5, D * 0.32) };
 }

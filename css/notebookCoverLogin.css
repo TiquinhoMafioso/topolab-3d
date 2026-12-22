@@ -20,10 +20,10 @@ html, body { overflow-x: hidden; }
   position: absolute;
   inset: 0;
   border-radius: 4px 14px 14px 4px;
-  background: linear-gradient(90deg, rgba(8, 18, 14, 0.52) 0%, rgba(8, 18, 14, 0.14) 45%, transparent 100%);
+  background: linear-gradient(90deg, rgba(6, 16, 12, 0.62) 0%, rgba(6, 16, 12, 0.24) 48%, transparent 100%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.65s ease;
+  transition: opacity 0.9s ease;
 }
 .nb-cover-stage.is-opening .nb-cover-shadow { opacity: 1; }
 .nb-cover-stage.is-opening-fade .nb-cover-shadow { opacity: 0; }
@@ -34,19 +34,32 @@ html, body { overflow-x: hidden; }
   top: 2px; right: 2px; bottom: 2px; left: 38px;
   border-radius: 0 12px 12px 0;
   background-color: #faf6ee;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(148, 163, 184, 0.34) 27px, rgba(148, 163, 184, 0.34) 28px);
+  background-image:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.1) 0%, transparent 14%),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(148, 163, 184, 0.34) 27px, rgba(148, 163, 184, 0.34) 28px);
   border: 1px solid #d5cab2;
-  box-shadow: 4px 6px 18px rgba(8, 18, 14, 0.25);
+  box-shadow: 6px 8px 24px rgba(8, 18, 14, 0.32);
   transform-origin: left center;
   transform: rotateY(0deg);
   backface-visibility: hidden;
-  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  transition: transform 0.95s cubic-bezier(0.42, 0.08, 0.24, 1), box-shadow 0.95s ease;
 }
 .nb-leaf.is-leaf-2 { z-index: 2; }
 .nb-leaf.is-leaf-1 { z-index: 3; }
-.nb-cover-stage.is-opening .nb-leaf.is-leaf-1 { transform: rotateY(-172deg); transition-delay: 110ms; }
-.nb-cover-stage.is-opening .nb-leaf.is-leaf-2 { transform: rotateY(-170deg); transition-delay: 220ms; }
-.nb-cover-stage.is-closing .nb-leaf { transform: rotateY(0deg); transition-duration: 0.48s; transition-delay: 0ms; }
+.nb-cover-stage.is-opening .nb-leaf.is-leaf-1 {
+  transform: rotateY(-172deg);
+  transition-delay: 0.42s;
+  box-shadow: -14px 10px 30px rgba(8, 18, 14, 0.38);
+}
+.nb-cover-stage.is-opening .nb-leaf.is-leaf-2 {
+  transform: rotateY(-170deg);
+  transition-delay: 0.78s;
+  box-shadow: -14px 10px 30px rgba(8, 18, 14, 0.38);
+}
+.nb-cover-stage.is-closing .nb-leaf {
+  transform: rotateY(0deg);
+  transition: transform 0.85s ease-in-out 0ms;
+}
 
 /* Camada 1 — Capa Dura 3D (frente verde-floresta + verso kraft escuro) */
 .nb-cover-door {
@@ -56,10 +69,13 @@ html, body { overflow-x: hidden; }
   transform-origin: 38px center;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
-  transition: transform 0.88s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1.25s cubic-bezier(0.45, 0.05, 0.25, 1) 80ms;
 }
 .nb-cover-stage.is-opening .nb-cover-door { transform: rotateY(-172deg); }
-.nb-cover-stage.is-closing .nb-cover-door { transform: rotateY(0deg); transition-duration: 0.55s; }
+.nb-cover-stage.is-closing .nb-cover-door {
+  transform: rotateY(0deg);
+  transition: transform 0.85s ease-in-out 0ms;
+}
 
 .nb-cover-front,
 .nb-cover-back {

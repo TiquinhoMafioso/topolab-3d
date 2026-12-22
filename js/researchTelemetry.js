@@ -1,12 +1,14 @@
-import { getClient, getCachedProfile, isAdminSession } from './supabaseClient.js';
+import { getClient, getCachedProfile, getCurrentProfile, isAdminSession } from './supabaseClient.js';
 
 /**
  * ResearchTelemetry — Telemetria pedagógica unificada (Fases 01 e 02).
- * Grava tentativas e pulos no Supabase (`exercise_attempts`) com espelho/fallback
- * resiliente no `localStorage`, além de agregar KPIs para o Resumo do Aluno e Pesquisa ADM.
+ * Salva sempre primeiro no `localStorage` (`topolab_exercise_attempts_v1`), sincroniza
+ * com a tabela `exercise_attempts` no Supabase usando a sessão real autenticada,
+ * reporta erros reais via `console.warn` e mescla dados sem duplicar.
  */
 
-const LOCAL_KEY = 'topolab_telemetry_v1';
+const LOCAL_KEY = 'topolab_exercise_attempts_v1';
+const LEGACY_KEY = 'topolab_telemetry_v1';
 const MAX_LOCAL = 1200;
 
 export const CATEGORY_LABELS = {
@@ -66,9 +68,13 @@ export function mapRawCategory(phase, rawType) {
 }
 
 function readLocalEvents() {
-  try { const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
-  catch { return []; }
+  try {
+    const cur = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    const leg = JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]');
+    return mergeUniqueRows(Array.isArray(cur) ? cur : [], Array.isArray(leg) ? leg : []);
+  } catch { return []; }
 }
+
 function appendLocalEvent(row) {
   try {
     const arr = readLocalEvents();
@@ -78,12 +84,39 @@ function appendLocalEvent(row) {
   } catch { /* modo privado */ }
 }
 
+function rowSig(r) {
+  const sec = String(r.created_at || '').slice(0, 19);
+  return `${r.user_id || r.username}|${r.category}|${r.event_type}|${r.attempt_number}|${r.duration_ms}|${sec}`;
+}
+
+function mergeUniqueRows(primary, secondary) {
+  const seen = new Set();
+  const out = [];
+  for (const r of [...primary, ...secondary]) {
+    if (!r || typeof r !== 'object') continue;
+    const key = rowSig(r);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+  }
+  return out;
+}
+
 export async function logExerciseEvent(evt) {
-  const prof = getCachedProfile();
+  const sb = getClient();
+  let prof = getCachedProfile();
+  if (!prof && sb) {
+    try { prof = await getCurrentProfile(); } catch { /* segue offline */ }
+  }
+  let userId = prof?.id || null;
+  if (!userId && sb) {
+    try { const { data } = await sb.auth.getSession(); userId = data?.session?.user?.id || null; } catch { /* convidado */ }
+  }
+
   const row = {
-    user_id: prof?.id || null,
-    username: prof?.username || 'convidado',
-    is_admin: isAdminSession() === true,
+    user_id: userId,
+    username: prof?.username || (userId ? 'aluno' : 'convidado'),
+    is_admin: Boolean(prof?.is_admin) || isAdminSession() === true,
     phase: evt.phase === 'fase1' ? 'fase1' : 'fase2',
     mode: evt.mode === 'revisao' ? 'revisao' : 'exercicios',
     category: String(evt.category || 'geral'),
@@ -100,12 +133,17 @@ export async function logExerciseEvent(evt) {
     duration_ms: Math.max(0, Math.round(Number(evt.duration_ms) || 0)),
     created_at: new Date().toISOString(),
   };
+
+  // Salva sempre primeiro localmente antes de tentar enviar ao Supabase
   appendLocalEvent(row);
 
-  const sb = getClient();
   if (!sb || !row.user_id) return;
-  try { await sb.from('exercise_attempts').insert(row); }
-  catch { /* fallback local silencioso */ }
+  try {
+    const { error } = await sb.from('exercise_attempts').insert(row);
+    if (error) console.warn('[Telemetria] Erro ao inserir no Supabase:', error.code || '', error.message);
+  } catch (err) {
+    console.warn('[Telemetria] Falha de rede ao inserir no Supabase:', err?.message || err);
+  }
 }
 
 export function createAttemptTracker({ phase, mode, stageEl }) {
@@ -151,26 +189,38 @@ export function createAttemptTracker({ phase, mode, stageEl }) {
 }
 
 export async function fetchStudentEvents() {
-  const prof = getCachedProfile();
-  const local = readLocalEvents().filter((r) => (prof?.id ? (r.user_id === prof.id || r.username === prof.username) : r.username === 'convidado'));
   const sb = getClient();
-  if (!sb || !prof?.id) return { source: 'local', rows: local };
+  const prof = getCachedProfile() || (sb ? await getCurrentProfile().catch(() => null) : null);
+  const local = readLocalEvents().filter((r) => (prof?.id ? (r.user_id === prof.id || r.username === prof.username) : r.username === 'convidado'));
+  if (!sb || !prof?.id) return { source: 'local', rows: local, errorMsg: null };
   try {
     const { data, error } = await sb.from('exercise_attempts').select('*').eq('user_id', prof.id).order('created_at', { ascending: false }).limit(800);
-    if (error || !Array.isArray(data) || data.length === 0) return { source: 'local', rows: local };
-    return { source: 'supabase', rows: data };
-  } catch { return { source: 'local', rows: local }; }
+    if (error) {
+      console.warn('[Telemetria] Erro ao ler resumo do aluno:', error.code || '', error.message);
+      return { source: 'error', rows: local, errorMsg: `${error.code || ''} ${error.message}`.trim() };
+    }
+    return { source: 'supabase', rows: mergeUniqueRows(data || [], local), errorMsg: null };
+  } catch (err) {
+    console.warn('[Telemetria] Falha ao ler resumo:', err?.message || err);
+    return { source: 'error', rows: local, errorMsg: String(err?.message || err) };
+  }
 }
 
 export async function fetchClassEvents() {
   const local = readLocalEvents();
   const sb = getClient();
-  if (!sb) return { source: 'local', rows: local };
+  if (!sb) return { source: 'local', rows: local, errorMsg: null };
   try {
     const { data, error } = await sb.from('exercise_attempts').select('*').order('created_at', { ascending: false }).limit(4000);
-    if (error || !Array.isArray(data)) return { source: 'local', rows: local };
-    return { source: data.length ? 'supabase' : 'local', rows: data.length ? data : local };
-  } catch { return { source: 'local', rows: local }; }
+    if (error) {
+      console.warn('[Telemetria] Erro ao ler dados da turma:', error.code || '', error.message);
+      return { source: 'error', rows: local, errorMsg: `${error.code || ''} ${error.message}`.trim() };
+    }
+    return { source: 'supabase', rows: mergeUniqueRows(data || [], local), errorMsg: null };
+  } catch (err) {
+    console.warn('[Telemetria] Falha ao ler dados da turma:', err?.message || err);
+    return { source: 'error', rows: local, errorMsg: String(err?.message || err) };
+  }
 }
 
 export function aggregateEvents(rows) {

@@ -62,6 +62,12 @@ html, body {
   background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
 }
 .rd-source-pill.is-cloud { background: #d1fae5; color: #047857; border-color: #10b981; }
+.rd-source-pill.is-err { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+.rd-adm-notice {
+  padding: 9px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+  background: rgba(254, 243, 199, 0.94); color: #92400e; border: 1.4px solid #f59e0b;
+}
+.rd-adm-notice[hidden] { display: none !important; }
 
 .rd-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .rd-kpi {

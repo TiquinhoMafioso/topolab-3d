@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 22/12/2026 (Último commit Git: `e129467` — Backup antes de corrigir reabertura da capa ao voltar para o Menu)
+> Última atualização: 22/12/2026 (Último commit Git: `7386b90` — Backup antes de corrigir gravação e leitura da telemetria em pesquisa.html)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -19,9 +19,9 @@ Terreno interativo/
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
 ├── fase2-revisao.html            (172 linhas — Fase 03 (visual): Treino Rápido + Ordens de Serviço + Desafios Senos/Cossenos + Consulta 6 abas)
 ├── fase3-planialtimetria.html    (618 linhas — Fase 04 (visual): Planialtimetria 3D; arquivo mantido sem renomear)
-├── pesquisa.html                 (110 linhas — Painel de Pesquisa Científica ADM: 4 blocos analíticos, 2D vs 3D, taxonomia de erros e CSV/JSON anonimizado)
+├── pesquisa.html                 (111 linhas — Painel de Pesquisa Científica ADM: 4 blocos analíticos, 2D vs 3D, aviso ADM oculto e CSV/JSON anonimizado)
 ├── sql/
-│   └── exercise_attempts.sql     (49 linhas — schema Supabase + RLS para telemetria pedagógica; rodar no SQL Editor do Supabase)
+│   └── exercise_attempts.sql     (53 linhas — schema Supabase + GRANT + RLS idempotente; rodar no SQL Editor do Supabase)
 ├── server.ps1                    (83 linhas)
 ├── styles.css                    (1257 linhas — estilos da Fase 03; pendente dividir em css/)
 ├── css/
@@ -51,7 +51,7 @@ Terreno interativo/
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — legado dashboard acadêmico)
-│   ├── researchDashboard.css     (104 linhas — relatório técnico/caderno do Painel de Pesquisa ADM)
+│   ├── researchDashboard.css     (110 linhas — relatório técnico/caderno do Painel de Pesquisa ADM)
 │   ├── sketchMode3d.css          (122 linhas — etiquetas manuscritas projetadas, cartão compacto Mira K=100, subscritos e faixa HUD do Modo Croqui 3D)
 │   ├── smartExercise.css         (116 linhas — checklist de variedade, selo Prioridade/Dominado, trava Boomerang e micro-banner Prof. Netúlio)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
@@ -78,8 +78,8 @@ Terreno interativo/
     ├── noContextMenu.js          (26 linhas)
     ├── notebookCoverLogin.js     (220 linhas)
     ├── phaseLocks.js             (100 linhas)
-    ├── researchDashboard.js      (155 linhas)
-    ├── researchTelemetry.js      (217 linhas)
+    ├── researchDashboard.js      (174 linhas)
+    ├── researchTelemetry.js      (267 linhas)
     ├── smartExerciseEngine.js    (235 linhas)
     ├── smartExerciseUi.js        (85 linhas)
     ├── streakFeedback.js         (188 linhas)

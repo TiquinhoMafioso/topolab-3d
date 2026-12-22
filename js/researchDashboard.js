@@ -10,6 +10,7 @@ import { fetchClassEvents, aggregateEvents } from './researchTelemetry.js';
 const $ = (id) => document.getElementById(id);
 let allRows = [];
 let dataSource = 'local';
+let dataError = null;
 
 function anonymizeRows(rows) {
   const map = new Map();
@@ -50,12 +51,29 @@ function getFilteredRows() {
 function render() {
   const rows = getFilteredRows();
   const agg = aggregateEvents(rows);
+  const noAdm = $('rd-f-noadm').checked;
+  const hiddenAdmCount = noAdm ? allRows.filter((r) => r.is_admin).length : 0;
 
   const srcEl = $('rd-source-pill');
-  srcEl.className = `rd-source-pill ${dataSource === 'supabase' ? 'is-cloud' : ''}`;
-  srcEl.textContent = dataSource === 'supabase'
-    ? `Fonte: Supabase (${rows.length} eventos)`
-    : `Fonte: Cache local (${rows.length} eventos · rode sql/exercise_attempts.sql no Supabase)`;
+  if (dataSource === 'supabase') {
+    srcEl.className = 'rd-source-pill is-cloud';
+    srcEl.textContent = `Fonte: Supabase (${allRows.length} eventos totais · ${rows.length} exibidos)`;
+  } else if (dataSource === 'error') {
+    srcEl.className = 'rd-source-pill is-err';
+    srcEl.textContent = `Supabase indisponível (${dataError || 'erro'}) · usando Cache local (${allRows.length} eventos)`;
+  } else {
+    srcEl.className = 'rd-source-pill';
+    srcEl.textContent = `Fonte: Cache local (${allRows.length} eventos · ${rows.length} exibidos)`;
+  }
+
+  const noticeEl = $('rd-adm-notice');
+  if (noticeEl) {
+    const showNotice = noAdm && hiddenAdmCount > 0 && rows.length === 0;
+    noticeEl.hidden = !showNotice;
+    if (showNotice) {
+      noticeEl.textContent = `ℹ️ Há ${hiddenAdmCount} evento(s) registrado(s) em contas ADM ocultos pelo filtro acima — desmarque "Excluir registros de teste do ADM" para visualizar.`;
+    }
+  }
 
   // Bloco 1: KPIs da Turma
   $('rd-kpis').innerHTML = `
@@ -118,6 +136,7 @@ function render() {
 async function loadData() {
   const res = await fetchClassEvents();
   dataSource = res.source;
+  dataError = res.errorMsg || null;
   allRows = res.rows || [];
   render();
 }

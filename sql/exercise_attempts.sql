@@ -1,5 +1,5 @@
 -- TopoLab 3D — Tabela de Telemetria Pedagógica (`exercise_attempts`)
--- Execute este script no SQL Editor do painel do Supabase.
+-- Script idempotente: pode ser executado novamente no SQL Editor do Supabase com segurança.
 
 create table if not exists public.exercise_attempts (
   id bigint generated always as identity primary key,
@@ -25,6 +25,10 @@ create table if not exists public.exercise_attempts (
 
 create index if not exists idx_ex_attempts_user_time on public.exercise_attempts (user_id, created_at desc);
 create index if not exists idx_ex_attempts_phase_cat on public.exercise_attempts (phase, mode, category);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.exercise_attempts to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 
 alter table public.exercise_attempts enable row level security;
 

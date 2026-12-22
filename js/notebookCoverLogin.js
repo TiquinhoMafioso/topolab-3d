@@ -97,7 +97,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
   const fName = q('#nb-f-name'), fPass2 = q('#nb-f-pass2'), tabBtns = stage.querySelectorAll('.nb-lbl-tab');
 
   let mode = 'login', isOpen = skipInitially, hadSignedUser = Boolean(getCachedProfile()) || skipInitially;
-  let initiatedFromCover = false, endTimer = null, revealTimer = null;
+  let initiatedFromCover = false, coverFinished = skipInitially, endTimer = null, revealTimer = null;
   const setMsg = (txt) => { msgEl.textContent = txt || ''; msgEl.hidden = !txt; };
 
   function setMode(next) {
@@ -108,47 +108,60 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     setMsg('');
   }
 
-  function finishOpenClean() {
+  function finishCoverOpen() {
+    if (coverFinished) return;
+    coverFinished = true;
     clearTimeout(endTimer); clearTimeout(revealTimer);
     initiatedFromCover = false;
     document.documentElement.classList.add('hub-skip-cover');
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    document.body.style.pointerEvents = '';
+    stage.style.pointerEvents = 'none';
+    stage.style.display = 'none';
     stage.classList.remove('is-opening', 'is-closing');
     stage.classList.add('is-open-done');
     stage.hidden = true;
     sheetEl.classList.remove('is-revealing');
-    onCoverStateChange?.(false);
+    try { onCoverStateChange?.(false); } catch (err) { console.error('[Hub Signup]', err); }
   }
 
   function openNotebook(instant = false) {
     clearTimeout(endTimer); clearTimeout(revealTimer);
-    if (instant) { isOpen = true; finishOpenClean(); return; }
+    if (instant) { isOpen = true; coverFinished = false; finishCoverOpen(); return; }
     if (isOpen) return;
     isOpen = true;
+    coverFinished = false;
     document.documentElement.classList.remove('hub-skip-cover');
     playCoverFlipSound(false);
     stage.hidden = false;
+    stage.style.display = '';
+    stage.style.pointerEvents = 'none';
     stage.classList.remove('is-open-done', 'is-closing', 'is-opening');
     sheetEl.classList.remove('is-revealing');
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!isOpen) return;
+      if (!isOpen || coverFinished) return;
       stage.classList.add('is-opening');
       sheetEl.classList.add('is-revealing');
     }));
     revealTimer = setTimeout(() => { sheetEl.classList.remove('is-revealing'); }, 950);
-    endTimer = setTimeout(() => { if (isOpen) finishOpenClean(); }, 1750);
+    endTimer = setTimeout(finishCoverOpen, 1850);
   }
 
   function closeNotebook() {
     clearTimeout(endTimer); clearTimeout(revealTimer);
     isOpen = false;
+    coverFinished = false;
     initiatedFromCover = false;
     document.documentElement.classList.remove('hub-skip-cover');
-    onCoverStateChange?.(true);
+    try { onCoverStateChange?.(true); } catch (err) { console.error('[Hub Signup]', err); }
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     form.reset(); setMode('login');
     playCoverFlipSound(true);
     sheetEl.classList.remove('is-revealing');
     stage.hidden = false;
+    stage.style.display = '';
+    stage.style.pointerEvents = '';
     stage.classList.remove('is-open-done', 'is-opening', 'is-closing');
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (isOpen) return;
@@ -202,10 +215,17 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     }
     submitBtn.disabled = true;
     initiatedFromCover = true;
-    const res = mode === 'signup'
-      ? await signUpUser(user, inName.value.trim() || user, pass)
-      : await signInUser(user, pass);
-    submitBtn.disabled = false;
+    let res = null;
+    try {
+      res = mode === 'signup'
+        ? await signUpUser(user, inName.value.trim() || user, pass)
+        : await signInUser(user, pass);
+    } catch (err) {
+      console.error('[Hub Signup]', err);
+      res = { error: 'Não foi possível concluir o acesso. Tente novamente.' };
+    } finally {
+      submitBtn.disabled = false;
+    }
     if (res?.error) {
       initiatedFromCover = false;
       setMsg(typeof res.error === 'string' ? res.error : (res.error.message || 'Erro ao autenticar.'));
@@ -213,7 +233,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     }
     hadSignedUser = true;
     openNotebook(false);
-    onAuthenticated?.();
+    try { onAuthenticated?.(); } catch (err) { console.error('[Hub Signup]', err); }
   });
 
   return { openNotebook, closeNotebook };

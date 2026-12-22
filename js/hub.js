@@ -257,7 +257,11 @@ function initHubPage() {
     else if (act === 'login') coverCtrl ? coverCtrl.closeNotebook() : openAuthModal('account');
   });
 
-  const syncAll = () => { renderHubState(); renderHeaderStamp(); mascot?.syncProfile?.(isAdminSession() === true); };
+  const syncAll = () => {
+    try { renderHubState(); } catch (err) { console.error('[Hub Signup]', err); }
+    try { renderHeaderStamp(); } catch (err) { console.error('[Hub Signup]', err); }
+    try { mascot?.syncProfile?.(isAdminSession() === true); } catch (err) { console.error('[Hub Signup]', err); }
+  };
   initAuthUi({
     mountEl: document.createElement('div'),
     theme: 'light',

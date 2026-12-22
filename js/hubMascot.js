@@ -217,7 +217,15 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
     setCoverHidden(closed) {
       hiddenByCover = Boolean(closed);
       root.hidden = hiddenByCover;
-      if (!hiddenByCover && !manuallyMinimized) { minimized = false; render(); }
+      root.style.display = hiddenByCover ? 'none' : '';
+      if (!hiddenByCover) {
+        minimized = false;
+        manuallyMinimized = false;
+        render();
+        elExpanded.style.animation = 'none';
+        void elExpanded.offsetWidth;
+        elExpanded.style.animation = '';
+      }
     },
     syncProfile(nextIsAdmin) {
       canDebug = nextIsAdmin === true;

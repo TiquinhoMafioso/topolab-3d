@@ -3,156 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel de Pesquisa &amp; Professor — TopoLab 3D</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%230f172a'/%3E%3Cpath d='M6 20 L11 13 L16 16 L22 8' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Pesquisa Pedagógica (ADM) — TopoLab 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%231b312c'/%3E%3Cpath d='M6 20 L11 13 L16 16 L22 8' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/auth.css" />
-  <link rel="stylesheet" href="css/research.css" />
+  <link rel="stylesheet" href="css/researchDashboard.css" />
   <script src="js/noContextMenu.js"></script>
 </head>
 <body>
-  <!-- ESTADO DE VERIFICAÇÃO / BLOQUEIO DE ACESSO -->
-  <section class="res-gate" id="res-gate">
-    <div class="res-gate-card">
-      <div class="res-gate-icon" id="res-gate-icon">🔒</div>
-      <h1 id="res-gate-title">Verificando permissões...</h1>
-      <p id="res-gate-desc">Aguarde enquanto conferimos sua conta de pesquisador/professor.</p>
-      <div class="res-gate-actions" id="res-gate-actions" hidden>
-        <a href="index.html" class="res-btn res-btn-primary">← Voltar ao Menu Principal</a>
-        <button type="button" class="res-btn res-btn-ghost" id="btn-gate-login">Entrar como ADM</button>
+  <!-- BLOQUEIO DE ACESSO (NÃO-ADM) -->
+  <section class="rd-gate" id="rd-gate">
+    <div class="rd-gate-card">
+      <div class="rd-gate-icon" id="rd-gate-icon">🔒</div>
+      <h1 id="rd-gate-title">Verificando permissões ADM...</h1>
+      <p id="rd-gate-desc">Aguarde enquanto conferimos sua conta de pesquisador/professor.</p>
+      <div class="rd-gate-actions" id="rd-gate-actions" hidden>
+        <a href="index.html" class="rd-btn is-primary">← Voltar ao Hub</a>
+        <button type="button" class="rd-btn" id="btn-rd-login">Entrar como ADM</button>
       </div>
     </div>
   </section>
 
-  <!-- DASHBOARD ACADÊMICO (EXIBIDO APENAS PARA is_admin === true) -->
-  <div class="res-shell" id="res-dashboard" hidden>
-    <header class="res-topbar">
-      <div class="res-top-left">
-        <a href="index.html" class="res-back-link">← Menu Principal</a>
-        <div class="res-title-wrap">
-          <span class="res-kicker">PESQUISA ACADÊMICA · ADM</span>
-          <h1>Painel do Professor — Evolução e Diagnósticos</h1>
+  <!-- PAINEL DE PESQUISA CIENTÍFICA (EXCLUSIVO ADM) -->
+  <div class="rd-shell" id="rd-main" hidden>
+    <header class="rd-topbar">
+      <div class="rd-top-left">
+        <a href="index.html" class="rd-back">← Voltar ao Hub</a>
+        <div>
+          <span class="rd-kicker">PESQUISA PEDAGÓGICA · ADM</span>
+          <h1>Telemetria da Turma — TopoLab 3D</h1>
         </div>
       </div>
-      <div class="res-top-right">
-        <span class="res-updated" id="res-last-sync"></span>
-        <div id="res-auth-slot"></div>
+      <div class="rd-top-actions">
+        <button type="button" class="rd-btn" id="btn-rd-refresh">↻ Atualizar</button>
+        <button type="button" class="rd-btn is-primary" id="btn-rd-csv">⬇ Exportar CSV (Anonimizado)</button>
+        <button type="button" class="rd-btn" id="btn-rd-json">⬇ Exportar JSON (Anonimizado)</button>
       </div>
     </header>
 
-    <main class="res-main">
-      <!-- BARRA DE FILTROS E EXPORTAÇÃO -->
-      <section class="res-toolbar" aria-label="Filtros e exportação">
-        <div class="res-filters">
-          <label class="res-field">
-            <span>Aluno</span>
-            <select id="res-filter-student">
-              <option value="all">Todos os alunos</option>
-            </select>
-          </label>
-          <label class="res-field">
-            <span>Cenário</span>
-            <select id="res-filter-scenario">
-              <option value="all">Todos os cenários</option>
-            </select>
-          </label>
-          <button type="button" class="res-btn res-btn-secondary" id="btn-res-refresh">↻ Atualizar Dados</button>
-        </div>
+    <!-- FILTROS E FONTE DE DADOS -->
+    <section class="rd-filters" aria-label="Filtros da pesquisa">
+      <label class="rd-filter">
+        <span>Fase</span>
+        <select id="rd-f-phase">
+          <option value="all">Todas</option>
+          <option value="fase1">Fase 01 (Trigonometria)</option>
+          <option value="fase2">Fase 02 (Altimetria)</option>
+        </select>
+      </label>
+      <label class="rd-filter">
+        <span>Modo</span>
+        <select id="rd-f-mode">
+          <option value="all">Todos</option>
+          <option value="exercicios">Caderno de Exercícios</option>
+          <option value="revisao">Revisão</option>
+        </select>
+      </label>
+      <label class="rd-toggle">
+        <input type="checkbox" id="rd-f-noadm" checked />
+        <span>Excluir registros de teste do ADM</span>
+      </label>
+      <span class="rd-source-pill" id="rd-source-pill">Fonte: carregando...</span>
+    </section>
 
-        <div class="res-export-box">
-          <label class="res-check">
-            <input type="checkbox" id="chk-res-anon" />
-            <span>Anonimizar alunos (Aluno_01, Aluno_02...)</span>
-          </label>
-          <button type="button" class="res-btn res-btn-primary" id="btn-res-csv">⬇ Exportar CSV</button>
-        </div>
-      </section>
+    <!-- BLOCO 1: KPIs DA TURMA -->
+    <section class="rd-kpis" id="rd-kpis" aria-label="Indicadores gerais da turma"></section>
 
-      <div class="res-alert" id="res-alert" hidden></div>
+    <!-- BLOCO 2: MAPA DE GARGALOS & TAXONOMIA DE ERROS -->
+    <div class="rd-grid-2">
+      <article class="rd-card">
+        <h2>1. Mapa de Gargalos (Acerto por Categoria)</h2>
+        <p class="rd-sub">Ordenado da categoria mais difícil para a mais fácil.</p>
+        <div id="rd-cat-bars" class="rd-bars"></div>
+      </article>
 
-      <!-- 4 CARDS DE KPIS DA TURMA -->
-      <section class="res-kpi-grid" aria-label="Indicadores da turma">
-        <article class="res-kpi-card">
-          <span class="kpi-label">Alunos Participantes</span>
-          <strong class="kpi-value" id="kpi-students">0</strong>
-          <span class="kpi-sub" id="kpi-students-sub">Com registros no filtro atual</span>
-        </article>
-        <article class="res-kpi-card">
-          <span class="kpi-label">Total de Tentativas</span>
-          <strong class="kpi-value" id="kpi-attempts">0</strong>
-          <span class="kpi-sub" id="kpi-attempts-sub">Entregas de relatório (erros e acertos)</span>
-        </article>
-        <article class="res-kpi-card is-emerald">
-          <span class="kpi-label">Taxa de Aprovação</span>
-          <strong class="kpi-value" id="kpi-approval">0%</strong>
-          <span class="kpi-sub" id="kpi-approval-sub">Dentro da tolerância (±35 cm)</span>
-        </article>
-        <article class="res-kpi-card is-amber">
-          <span class="kpi-label">Erro Médio Geral</span>
-          <strong class="kpi-value" id="kpi-avg-err">—</strong>
-          <span class="kpi-sub" id="kpi-avg-err-sub">Desvio absoluto médio em cm</span>
-        </article>
-      </section>
+      <article class="rd-card">
+        <h2>2. Taxonomia de Erros (Top 5 Conceituais)</h2>
+        <p class="rd-sub">Principais diagnósticos registrados nas tentativas incorretas.</p>
+        <div id="rd-err-list" class="rd-bars"></div>
+      </article>
+    </div>
 
-      <!-- 2 GRÁFICOS (CHART.JS) -->
-      <section class="res-charts-grid" aria-label="Gráficos de análise">
-        <article class="res-card">
-          <div class="res-card-head">
-            <div>
-              <h2>1 | Evolução da Precisão</h2>
-              <p id="chart-precision-sub">Erro médio da turma (cm) por tentativa sequencial</p>
-            </div>
-          </div>
-          <div class="res-chart-wrap">
-            <canvas id="chart-precision"></canvas>
-          </div>
-        </article>
+    <!-- BLOCO 3 & 4: IMPACTO DO 3D, ESCADA DE AUTONOMIA E EVASÃO/BOOMERANG -->
+    <div class="rd-grid-2">
+      <article class="rd-card">
+        <h2>3. Impacto do Croqui 3D &amp; Escada de Autonomia</h2>
+        <p class="rd-sub">Comparativo de acerto com vs. sem Croqui 3D e nível de apoio usado.</p>
+        <div id="rd-3d-impact"></div>
+        <div id="rd-autonomy-ladder"></div>
+      </article>
 
-        <article class="res-card">
-          <div class="res-card-head">
-            <div>
-              <h2>2 | Principais Causas de Erro</h2>
-              <p>Distribuição de diagnósticos conceituais (excluindo aprovados)</p>
-            </div>
-          </div>
-          <div class="res-chart-wrap">
-            <canvas id="chart-causes"></canvas>
-          </div>
-        </article>
-      </section>
-
-      <!-- TABELA DETALHADA DE TENTATIVAS -->
-      <section class="res-card res-table-card" aria-label="Tabela detalhada de tentativas">
-        <div class="res-card-head">
-          <div>
-            <h2>3 | Registro Detalhado de Tentativas</h2>
-            <p id="res-table-count">0 registros exibidos</p>
-          </div>
-        </div>
-        <div class="res-table-scroll">
-          <table class="res-table">
-            <thead>
-              <tr>
-                <th>Data / Hora</th>
-                <th>Aluno</th>
-                <th>Cenário</th>
-                <th class="is-num">Tentativa nº</th>
-                <th class="is-num">Erro (cm)</th>
-                <th class="is-num">Tempo (s)</th>
-                <th>Diagnóstico</th>
-              </tr>
-            </thead>
-            <tbody id="res-table-body"></tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+      <article class="rd-card">
+        <h2>4. Evasão &amp; Motor Inteligente</h2>
+        <p class="rd-sub">Categorias mais puladas, retorno pelo Boomerang e Revisão Ativa.</p>
+        <div id="rd-smart-metrics"></div>
+        <div id="rd-skip-bars" class="rd-bars"></div>
+      </article>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script type="module" src="js/researchDashboard.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import { initAuthUi, openAuthModal } from './authUi.js';
 import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
 import { initNotebookCoverLogin } from './notebookCoverLogin.js';
+import { openStudentSummaryModal } from './studentSummaryModal.js';
 import { launchFieldTransition } from './fieldTransition.js';
 import { isAdminSession, getCachedProfile } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
@@ -233,6 +234,7 @@ function initHubPage() {
       stampActions.innerHTML = `
         <span class="nb-stamp-guest-tag">CONVIDADO</span>
         <button type="button" class="nb-stamp-btn" data-stamp-act="login">Entrar / Criar Perfil</button>
+        <button type="button" class="nb-stamp-btn" data-stamp-act="summary">📊 Meu Desempenho</button>
         <button type="button" class="nb-stamp-btn is-rank" data-stamp-act="ranking">🏆 Ranking</button>`;
       return;
     }
@@ -241,6 +243,7 @@ function initHubPage() {
     const admTag = isAdm ? '<span class="nb-stamp-adm-tag">ADM</span>' : '';
     stampActions.innerHTML = `
       <button type="button" class="nb-stamp-btn" data-stamp-act="account" title="Abrir Perfil ou Sair / Trocar usuário">${admTag}<span>👤 ${name}</span></button>
+      <button type="button" class="nb-stamp-btn" data-stamp-act="summary" title="Ver meu desempenho, autonomia e dicas">📊 Meu Desempenho</button>
       <button type="button" class="nb-stamp-btn is-rank" data-stamp-act="ranking" title="Ver Ranking da Turma">🏆 Ranking</button>`;
   }
 
@@ -250,6 +253,7 @@ function initHubPage() {
     const act = btn.dataset.stampAct;
     if (act === 'ranking') openAuthModal('ranking');
     else if (act === 'account') openAuthModal('account');
+    else if (act === 'summary') openStudentSummaryModal();
     else if (act === 'login') coverCtrl ? coverCtrl.closeNotebook() : openAuthModal('account');
   });
 

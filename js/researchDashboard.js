@@ -1,351 +1,155 @@
-import { fetchAllResearchData, getCurrentProfile, isAdminProfile } from './supabaseClient.js';
-import { initAuthUi, openAuthModal } from './authUi.js';
+import { getCurrentProfile, isAdminSession } from './supabaseClient.js';
+import { openAuthModal } from './authUi.js';
+import { fetchClassEvents, aggregateEvents } from './researchTelemetry.js';
 
 /**
- * ResearchDashboard — Controlador do Painel de Pesquisa/Professor (`pesquisa.html`).
- * Calcula KPIs da turma, renderiza gráficos Chart.js sem vazamento de instâncias,
- * exibe tabela detalhada de tentativas e exporta CSV UTF-8 com anonimização determinística.
+ * ResearchDashboard — Painel Científico ADM (`pesquisa.html`) com 4 blocos analíticos,
+ * filtros por Fase/Modo/ADM e exportação CSV/JSON anonimizada (`ALUNO_01`, `ALUNO_02`, ...).
  */
 
-const SCENARIO_LABELS = { flat: 'Plana', mid: 'Dois Platôs', below: 'Acrópole', above: 'Mirante' };
-const DIAG_META = {
-  aprovado: { label: 'Aprovado', cls: 'is-ok', color: '#10b981' },
-  esqueceu_hi: { label: 'Esqueceu hᵢ', cls: 'is-hi', color: '#f59e0b' },
-  zenital_sem_conversao: { label: 'Zenital (Z) sem converter', cls: 'is-zen', color: '#ef4444' },
-  visada_ou_distancia: { label: 'Visada / Distância (D)', cls: 'is-vis', color: '#3b82f6' },
-};
-
 const $ = (id) => document.getElementById(id);
-const ui = {
-  gate: $('res-gate'), gateIcon: $('res-gate-icon'), gateTitle: $('res-gate-title'),
-  gateDesc: $('res-gate-desc'), gateActions: $('res-gate-actions'), btnGateLogin: $('btn-gate-login'),
-  dashboard: $('res-dashboard'), authSlot: $('res-auth-slot'), lastSync: $('res-last-sync'),
-  alert: $('res-alert'), selStudent: $('res-filter-student'), selScenario: $('res-filter-scenario'),
-  btnRefresh: $('btn-res-refresh'), chkAnon: $('chk-res-anon'), btnCsv: $('btn-res-csv'),
-  kpiStudents: $('kpi-students'), kpiAttempts: $('kpi-attempts'),
-  kpiApproval: $('kpi-approval'), kpiAvgErr: $('kpi-avg-err'),
-  chartPrecSub: $('chart-precision-sub'), canvasPrec: $('chart-precision'),
-  canvasCauses: $('chart-causes'), tableCount: $('res-table-count'), tableBody: $('res-table-body'),
-};
+let allRows = [];
+let dataSource = 'local';
 
-const state = {
-  profiles: [], attempts: [], profileMap: new Map(), anonMap: new Map(),
-  precisionChart: null, causesChart: null, loadedOnce: false,
-};
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtScenario = (c) => SCENARIO_LABELS[c] || c || '—';
-const diagInfo = (c) => DIAG_META[c] || { label: c || 'Outro', cls: 'is-vis', color: '#64748b' };
-const studentKey = (a) => (a.user_id ? String(a.user_id) : '__guest__');
-
-function fmtDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? String(iso)
-    : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-
-function buildLookupMaps() {
-  state.profileMap = new Map();
-  state.anonMap = new Map();
-  for (const p of state.profiles) state.profileMap.set(String(p.id), p);
-
-  // Anonimização determinística baseada na ordem dos user_ids únicos
-  const orderedIds = [];
-  const seen = new Set();
-  for (const a of state.attempts) {
-    if (a.user_id && !seen.has(String(a.user_id))) {
-      seen.add(String(a.user_id));
-      orderedIds.push(String(a.user_id));
-    }
-  }
-  for (const p of state.profiles) {
-    if (!p.is_admin && !seen.has(String(p.id))) {
-      seen.add(String(p.id));
-      orderedIds.push(String(p.id));
-    }
-  }
-  orderedIds.forEach((id, idx) => state.anonMap.set(id, `Aluno_${String(idx + 1).padStart(2, '0')}`));
-}
-
-function getStudentLabel(uid, forceAnon = null) {
-  const anon = forceAnon ?? ui.chkAnon.checked;
-  if (!uid || uid === '__guest__') return 'Convidado';
-  const id = String(uid);
-  if (anon) return state.anonMap.get(id) || 'Aluno_00';
-  const p = state.profileMap.get(id);
-  return p ? (p.display_name || p.username || id.slice(0, 8)) : `Usuário (${id.slice(0, 6)})`;
-}
-
-function populateFilters() {
-  const prevStudent = ui.selStudent.value || 'all';
-  const prevScenario = ui.selScenario.value || 'all';
-
-  const studentIds = new Set();
-  let hasGuest = false;
-  for (const a of state.attempts) { if (a.user_id) studentIds.add(String(a.user_id)); else hasGuest = true; }
-  for (const p of state.profiles) { if (!p.is_admin) studentIds.add(String(p.id)); }
-
-  const studentOpts = [...studentIds]
-    .map((id) => ({ id, label: getStudentLabel(id) }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
-
-  ui.selStudent.innerHTML = '<option value="all">Todos os alunos</option>'
-    + studentOpts.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')
-    + (hasGuest ? '<option value="__guest__">Convidados (sem login)</option>' : '');
-  if ([...ui.selStudent.options].some((o) => o.value === prevStudent)) ui.selStudent.value = prevStudent;
-
-  const scenSet = new Set(['flat', 'mid', 'below', 'above']);
-  for (const a of state.attempts) if (a.scenario) scenSet.add(a.scenario);
-  ui.selScenario.innerHTML = '<option value="all">Todos os cenários</option>'
-    + [...scenSet].map((s) => `<option value="${esc(s)}">${esc(fmtScenario(s))}</option>`).join('');
-  if ([...ui.selScenario.options].some((o) => o.value === prevScenario)) ui.selScenario.value = prevScenario;
-}
-
-function getFilteredAttempts() {
-  const stu = ui.selStudent.value;
-  const scen = ui.selScenario.value;
-  return state.attempts.filter((a) => (stu === 'all' || studentKey(a) === stu) && (scen === 'all' || a.scenario === scen));
-}
-
-function renderKpis(rows) {
-  const participants = new Set(rows.map(studentKey));
-  const total = rows.length;
-  const approved = rows.filter((r) => Boolean(r.is_approved)).length;
-  const rate = total > 0 ? Math.round((approved / total) * 100) : 0;
-  const avgErrCm = total > 0
-    ? rows.reduce((acc, r) => acc + Math.abs(Number(r.error_m) || 0) * 100, 0) / total
-    : null;
-
-  ui.kpiStudents.textContent = String(participants.size);
-  ui.kpiAttempts.textContent = String(total);
-  ui.kpiApproval.textContent = `${rate}%`;
-  ui.kpiAvgErr.textContent = avgErrCm === null ? '—' : `${avgErrCm.toFixed(1)} cm`;
-}
-
-function renderPrecisionChart(rows) {
-  if (state.precisionChart) { state.precisionChart.destroy(); state.precisionChart = null; }
-  if (!window.Chart) return;
-
-  const isSingle = ui.selStudent.value !== 'all';
-  ui.chartPrecSub.textContent = isSingle
-    ? `Curva individual de erro (cm) de ${getStudentLabel(ui.selStudent.value)}`
-    : 'Erro médio da turma (cm) por tentativa sequencial';
-
-  let labels = [];
-  let values = [];
-  let counts = [];
-
-  if (isSingle) {
-    labels = rows.map((_, i) => `${i + 1}ª`);
-    values = rows.map((r) => Number((Math.abs(Number(r.error_m) || 0) * 100).toFixed(1)));
-    counts = rows.map(() => 1);
-  } else {
-    const perUserIdx = new Map();
-    const buckets = new Map();
-    for (const r of rows) {
-      const k = studentKey(r);
-      const seq = (perUserIdx.get(k) || 0) + 1;
-      perUserIdx.set(k, seq);
-      const b = buckets.get(seq) || { sum: 0, n: 0 };
-      b.sum += Math.abs(Number(r.error_m) || 0) * 100;
-      b.n += 1;
-      buckets.set(seq, b);
-    }
-    const keys = [...buckets.keys()].sort((a, b) => a - b);
-    labels = keys.map((k) => `${k}ª`);
-    values = keys.map((k) => Number((buckets.get(k).sum / buckets.get(k).n).toFixed(1)));
-    counts = keys.map((k) => buckets.get(k).n);
-  }
-
-  state.precisionChart = new window.Chart(ui.canvasPrec, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [{
-        label: isSingle ? 'Erro da tentativa (cm)' : 'Erro médio da turma (cm)',
-        data: values,
-        borderColor: '#2563eb',
-        backgroundColor: 'rgba(37, 99, 235, 0.12)',
-        borderWidth: 2.5,
-        pointRadius: 4,
-        pointBackgroundColor: '#2563eb',
-        tension: 0.25,
-        fill: true,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => (isSingle
-              ? `Erro: ${ctx.parsed.y} cm`
-              : `Erro médio: ${ctx.parsed.y} cm (n=${counts[ctx.dataIndex] || 1})`),
-          },
-        },
-      },
-      scales: {
-        x: { title: { display: true, text: 'Tentativa sequencial' }, grid: { display: false } },
-        y: { beginAtZero: true, title: { display: true, text: 'Erro (cm)' } },
-      },
-    },
+function anonymizeRows(rows) {
+  const map = new Map();
+  let seq = 0;
+  return rows.map((r) => {
+    const rawKey = r.user_id || r.username || 'convidado';
+    if (!map.has(rawKey)) { seq += 1; map.set(rawKey, `ALUNO_${String(seq).padStart(2, '0')}`); }
+    return {
+      aluno_id: map.get(rawKey),
+      phase: r.phase, mode: r.mode, category: r.category,
+      event_type: r.event_type, is_correct: r.is_correct, attempt_number: r.attempt_number,
+      error_code: r.error_code || '', used_3d: r.used_3d, time_3d_ms: r.time_3d_ms,
+      used_mira_lens: r.used_mira_lens, help_level: r.help_level,
+      was_boomerang: r.was_boomerang, was_review_queue: r.was_review_queue,
+      duration_ms: r.duration_ms, created_at: r.created_at,
+    };
   });
 }
 
-function renderCausesChart(rows) {
-  if (state.causesChart) { state.causesChart.destroy(); state.causesChart = null; }
-  if (!window.Chart) return;
-
-  const counts = new Map([['esqueceu_hi', 0], ['zenital_sem_conversao', 0], ['visada_ou_distancia', 0]]);
-  for (const r of rows) {
-    if (r.is_approved || r.error_diagnosis === 'aprovado') continue;
-    const key = r.error_diagnosis || 'visada_ou_distancia';
-    counts.set(key, (counts.get(key) || 0) + 1);
-  }
-
-  const entries = [...counts.entries()];
-  state.causesChart = new window.Chart(ui.canvasCauses, {
-    type: 'bar',
-    data: {
-      labels: entries.map(([k]) => diagInfo(k).label),
-      datasets: [{
-        label: 'Ocorrências',
-        data: entries.map(([, v]) => v),
-        backgroundColor: entries.map(([k]) => diagInfo(k).color),
-        borderRadius: 7,
-        maxBarThickness: 54,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Quantidade de erros' } },
-      },
-    },
-  });
-}
-
-function renderTable(rows) {
-  ui.tableCount.textContent = `${rows.length} registro(s) exibido(s)`;
-  if (rows.length === 0) {
-    ui.tableBody.innerHTML = '<tr class="res-empty-row"><td colspan="7">Nenhuma tentativa encontrada para o filtro selecionado.</td></tr>';
-    return;
-  }
-  ui.tableBody.innerHTML = rows.slice().reverse().map((r) => {
-    const errCm = Math.round(Math.abs(Number(r.error_m) || 0) * 100);
-    const diag = diagInfo(r.error_diagnosis || (r.is_approved ? 'aprovado' : 'visada_ou_distancia'));
-    return `<tr>
-      <td>${esc(fmtDate(r.created_at))}</td>
-      <td><strong>${esc(getStudentLabel(r.user_id))}</strong></td>
-      <td>${esc(fmtScenario(r.scenario))}</td>
-      <td class="is-num">${Number(r.attempt_number) || 1}</td>
-      <td class="is-num">${errCm} cm</td>
-      <td class="is-num">${Number(r.time_spent_sec) || 0} s</td>
-      <td><span class="diag-pill ${diag.cls}">${esc(diag.label)}</span></td>
-    </tr>`;
-  }).join('');
-}
-
-function renderAll() {
-  const rows = getFilteredAttempts();
-  renderKpis(rows);
-  renderPrecisionChart(rows);
-  renderCausesChart(rows);
-  renderTable(rows);
-}
-
-const csvCell = (val) => {
-  const s = String(val ?? '');
-  return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-function exportCsv() {
-  const rows = getFilteredAttempts();
-  const anon = ui.chkAnon.checked;
-  const header = ['data_hora', 'aluno', 'cenario', 'tentativa_n', 'altura_real_m', 'altura_enviada_m', 'erro_cm', 'aprovado', 'tempo_s', 'diagnostico'];
-  const lines = [header.join(',')];
-  for (const r of rows) {
-    lines.push([
-      r.created_at || '',
-      getStudentLabel(r.user_id, anon),
-      r.scenario || '',
-      Number(r.attempt_number) || 1,
-      r.target_h ?? '',
-      r.submitted_h ?? '',
-      (Math.abs(Number(r.error_m) || 0) * 100).toFixed(1),
-      r.is_approved ? 'sim' : 'nao',
-      Number(r.time_spent_sec) || 0,
-      r.error_diagnosis || (r.is_approved ? 'aprovado' : ''),
-    ].map(csvCell).join(','));
-  }
-
-  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `topolab_pesquisa_${new Date().toISOString().slice(0, 10)}${anon ? '_anon' : ''}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function refreshData() {
-  ui.btnRefresh.disabled = true;
-  ui.btnRefresh.textContent = 'Carregando...';
-  ui.alert.hidden = true;
+function getFilteredRows() {
+  const phase = $('rd-f-phase').value;
+  const mode = $('rd-f-mode').value;
+  const noAdm = $('rd-f-noadm').checked;
+  return allRows.filter((r) =>
+    (phase === 'all' || r.phase === phase)
+    && (mode === 'all' || r.mode === mode)
+    && (!noAdm || !r.is_admin)
+  );
+}
 
-  const res = await fetchAllResearchData();
-  ui.btnRefresh.disabled = false;
-  ui.btnRefresh.textContent = '↻ Atualizar Dados';
+function render() {
+  const rows = getFilteredRows();
+  const agg = aggregateEvents(rows);
 
-  if (!res.ok) {
-    ui.alert.textContent = res.error || 'Erro ao carregar dados do Supabase.';
-    ui.alert.hidden = false;
+  const srcEl = $('rd-source-pill');
+  srcEl.className = `rd-source-pill ${dataSource === 'supabase' ? 'is-cloud' : ''}`;
+  srcEl.textContent = dataSource === 'supabase'
+    ? `Fonte: Supabase (${rows.length} eventos)`
+    : `Fonte: Cache local (${rows.length} eventos · rode sql/exercise_attempts.sql no Supabase)`;
+
+  // Bloco 1: KPIs da Turma
+  $('rd-kpis').innerHTML = `
+    <div class="rd-kpi"><strong>${agg.users}</strong><span>Alunos ativos</span></div>
+    <div class="rd-kpi"><strong>${agg.totalAttempts}</strong><span>Total de tentativas</span></div>
+    <div class="rd-kpi"><strong>${agg.firstTryPct}%</strong><span>Acerto 1ª tentativa</span></div>
+    <div class="rd-kpi"><strong>${agg.autonomyPct}%</strong><span>Autonomia (sem passos)</span></div>
+    <div class="rd-kpi"><strong>${agg.used3dPct}%</strong><span>Uso do Croqui 3D</span></div>`;
+
+  // Bloco 2A: Gargalos (categorias da mais difícil para a mais fácil)
+  const cats = [...agg.categories].filter((c) => c.total > 0).sort((a, b) => a.rate - b.rate);
+  $('rd-cat-bars').innerHTML = cats.length
+    ? cats.map((c) => {
+        const cls = c.rate < 55 ? 'is-bad' : c.rate < 75 ? 'is-warn' : '';
+        return `<div><div class="rd-bar-top"><span>${c.label}</span><span>${c.rate}% (${c.hits}/${c.total})</span></div><div class="rd-track"><div class="rd-fill ${cls}" style="width:${c.rate}%"></div></div></div>`;
+      }).join('')
+    : '<p class="rd-empty">Nenhuma tentativa registrada para os filtros selecionados.</p>';
+
+  // Bloco 2B: Taxonomia de Erros (Top 5)
+  const topErr = agg.errors.slice(0, 5);
+  $('rd-err-list').innerHTML = topErr.length
+    ? topErr.map((e) => `<div><div class="rd-bar-top"><span>${e.label}</span><span>${e.count}× (${e.pct}%)</span></div><div class="rd-track"><div class="rd-fill is-bad" style="width:${e.pct}%"></div></div></div>`).join('')
+    : '<p class="rd-empty">Nenhum erro registrado ainda neste recorte.</p>';
+
+  // Bloco 3: Impacto do 3D & Escada de Autonomia
+  $('rd-3d-impact').innerHTML = `
+    <div class="rd-compare">
+      <div class="rd-cmp-box"><strong>${agg.with3d.rate}%</strong><span>Acerto COM Croqui 3D</span><small>n = ${agg.with3d.n} tentativas</small></div>
+      <div class="rd-cmp-box"><strong>${agg.no3d.rate}%</strong><span>Acerto SEM Croqui 3D</span><small>n = ${agg.no3d.n} tentativas</small></div>
+    </div>`;
+
+  const hl = agg.helpLadder;
+  $('rd-autonomy-ladder').innerHTML = `
+    <div class="rd-bar-top"><span>Escada de Autonomia</span><span>${hl.none}% livre</span></div>
+    <div class="rd-stack">
+      <div class="rd-st-none" style="width:${hl.none}%" title="Autônomo"></div>
+      <div class="rd-st-hint" style="width:${hl.hint}%" title="Apoio leve"></div>
+      <div class="rd-st-steps" style="width:${hl.steps}%" title="Guiado (Passo a Passo)"></div>
+    </div>
+    <div class="rd-legend">
+      <span>🟢 Autônomo: ${hl.none}%</span>
+      <span>🟠 Apoio leve: ${hl.hint}%</span>
+      <span>🔴 Passo a Passo: ${hl.steps}%</span>
+    </div>`;
+
+  // Bloco 4: Evasão & Motor Inteligente
+  $('rd-smart-metrics').innerHTML = `
+    <div class="rd-compare">
+      <div class="rd-cmp-box"><strong>${agg.boomerang.rate}%</strong><span>Resolução no Boomerang</span><small>n = ${agg.boomerang.n}</small></div>
+      <div class="rd-cmp-box"><strong>${agg.reviewQueue.rate}%</strong><span>Retenção Revisão Ativa</span><small>n = ${agg.reviewQueue.n}</small></div>
+    </div>`;
+
+  const skipped = [...agg.categories].filter((c) => c.skips > 0).sort((a, b) => b.skips - a.skips).slice(0, 5);
+  const maxSkip = skipped[0]?.skips || 1;
+  $('rd-skip-bars').innerHTML = skipped.length
+    ? skipped.map((c) => `<div><div class="rd-bar-top"><span>${c.label}</span><span>${c.skips} pulo(s)</span></div><div class="rd-track"><div class="rd-fill is-warn" style="width:${Math.round((c.skips / maxSkip) * 100)}%"></div></div></div>`).join('')
+    : '<p class="rd-empty">Nenhum pulo registrado neste recorte.</p>';
+}
+
+async function loadData() {
+  const res = await fetchClassEvents();
+  dataSource = res.source;
+  allRows = res.rows || [];
+  render();
+}
+
+async function boot() {
+  const prof = await getCurrentProfile();
+  const allowed = isAdminSession() === true || prof?.is_admin === true;
+  if (!allowed) {
+    $('rd-gate-icon').textContent = '🛡️';
+    $('rd-gate-title').textContent = 'Acesso restrito a Professores / ADM';
+    $('rd-gate-desc').textContent = 'Entre com uma conta ADM para visualizar a telemetria pedagógica da turma e exportar os dados anonimizados.';
+    $('rd-gate-actions').hidden = false;
+    $('btn-rd-login').addEventListener('click', () => openAuthModal('account'));
     return;
   }
+  $('rd-gate').hidden = true;
+  $('rd-main').hidden = false;
 
-  state.profiles = res.profiles;
-  state.attempts = res.attempts;
-  buildLookupMaps();
-  populateFilters();
-  renderAll();
-  ui.lastSync.textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  ['rd-f-phase', 'rd-f-mode', 'rd-f-noadm'].forEach((id) => $(id).addEventListener('change', render));
+  $('btn-rd-refresh').addEventListener('click', loadData);
+  $('btn-rd-csv').addEventListener('click', () => {
+    const anon = anonymizeRows(getFilteredRows());
+    if (!anon.length) return;
+    const cols = Object.keys(anon[0]);
+    const csv = [cols.join(','), ...anon.map((r) => cols.map((k) => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    downloadFile(`topolab-pesquisa-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+  });
+  $('btn-rd-json').addEventListener('click', () => {
+    const anon = anonymizeRows(getFilteredRows());
+    downloadFile(`topolab-pesquisa-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ source: dataSource, exported_at: new Date().toISOString(), rows: anon }, null, 2), 'application/json');
+  });
+  await loadData();
 }
 
-function showRestricted() {
-  ui.dashboard.hidden = true;
-  ui.gate.hidden = false;
-  ui.gateIcon.textContent = '🔒';
-  ui.gateTitle.textContent = 'Acesso restrito ao pesquisador/professor';
-  ui.gateDesc.textContent = 'Esta página é exclusiva para contas com permissão de administrador (ADM) acompanharem os dados acadêmicos.';
-  ui.gateActions.hidden = false;
-}
-
-function handleAccess(profile) {
-  if (isAdminProfile(profile)) {
-    ui.gate.hidden = true;
-    ui.dashboard.hidden = false;
-    if (!state.loadedOnce) { state.loadedOnce = true; refreshData(); }
-  } else {
-    state.loadedOnce = false;
-    showRestricted();
-  }
-}
-
-ui.selStudent.addEventListener('change', renderAll);
-ui.selScenario.addEventListener('change', renderAll);
-ui.chkAnon.addEventListener('change', () => { populateFilters(); renderAll(); });
-ui.btnRefresh.addEventListener('click', refreshData);
-ui.btnCsv.addEventListener('click', exportCsv);
-ui.btnGateLogin.addEventListener('click', () => openAuthModal('account'));
-
-initAuthUi({ mountEl: ui.authSlot, theme: 'light', onProfileSync: handleAccess });
-getCurrentProfile().then(handleAccess);
+boot();

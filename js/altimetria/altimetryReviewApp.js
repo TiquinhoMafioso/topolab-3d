@@ -13,6 +13,7 @@ import { createStudyFlow, createStudyFlowUi } from '../activeRecallQueue.js';
 import { generateMentalBreather } from '../mentalBreatherDrills.js';
 import { createStreakFeedback } from '../streakFeedback.js';
 import { createMissionTracker } from '../missionTracker.js';
+import { createAttemptTracker } from '../researchTelemetry.js';
 
 enforcePhaseAccess('altimetria');
 
@@ -59,6 +60,7 @@ let totalScore = readSharedScore();
 let activeHelpIdx = 0;
 
 const tacheo3d = createAltimetryTacheoCroqui3d({ wrapEl: $('alt-svg-wrap'), svgEl: ui.svgContent });
+const tel = createAttemptTracker({ phase: 'fase2', mode: 'revisao', stageEl: $('alt-svg-wrap') });
 const studyFlow = createStudyFlow('topolab_recall_f2_alt_rev');
 const flowUi = createStudyFlowUi({ headRowEl: document.querySelector('.ex-head-row'), promptEl: ui.prompt, stageEl: $('alt-svg-wrap') });
 const streakFx = createStreakFeedback({ streakEl: ui.statStreak, scoreEl: ui.statScore, anchorEl: ui.btnCheck });
@@ -133,6 +135,7 @@ function startDrill(withErase = false, excludeType = null) {
         excludeType,
       });
   currentDrill.isRecall = dir.mode === 'recall';
+  if (!isBreather) tel.start(currentDrill.type, { wasReview: currentDrill.isRecall });
   solvedCurrent = false;
   usedHelp = false;
 
@@ -179,6 +182,7 @@ function startDrill(withErase = false, excludeType = null) {
 function registerSuccess(titleText, detailText) {
   solvedCurrent = true;
   const isBreather = Boolean(currentDrill.isBreather);
+  if (!isBreather) tel.logAttempt(true);
   const isHard = Boolean(currentDrill.isChallenge);
   const flowRes = studyFlow.recordResult({
     skillKey: currentDrill.type, isCorrect: true, usedHelp, isChallenge: isHard, isBreather,
@@ -210,6 +214,7 @@ function registerSuccess(titleText, detailText) {
 
 function registerMiss(detailText) {
   if (!currentDrill.isBreather) {
+    tel.logAttempt(false, detailText);
     studyFlow.recordResult({ skillKey: currentDrill.type, isCorrect: false, usedHelp, isChallenge: Boolean(currentDrill.isChallenge) });
     flowUi.updateQueue(studyFlow.getPendingCount());
     const prevStreak = streak;
@@ -330,6 +335,7 @@ function renderHelpTab(idx) {
 
 function openHelpModal() {
   usedHelp = true;
+  tel.markHelp('hint');
   playPageFlipSound();
   renderHelpTab(currentDrill?.helpTab ?? activeHelpIdx);
   ui.helpBackdrop.hidden = false;
@@ -355,7 +361,7 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.helpBa
 
 ui.btnSkip.addEventListener('click', () => {
   const prevType = currentDrill && !currentDrill.isBreather ? currentDrill.type : null;
-  if (prevType) studyFlow.skipSkill(prevType);
+  if (prevType) { tel.logSkip(); studyFlow.skipSkill(prevType); }
   startDrill(true, prevType);
 });
 ui.btnNext.addEventListener('click', () => startDrill(true));

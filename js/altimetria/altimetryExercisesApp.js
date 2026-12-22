@@ -20,6 +20,7 @@ import { createStreakFeedback } from '../streakFeedback.js';
 import { createMissionTracker } from '../missionTracker.js';
 import { createSmartExerciseEngine, F2_SMART_CATEGORIES } from '../smartExerciseEngine.js';
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
+import { createAttemptTracker } from '../researchTelemetry.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -92,6 +93,7 @@ function initApp() {
   });
   const smartEngine = createSmartExerciseEngine({ storageKey: 'topolab_smart_f2_alt', categories: F2_SMART_CATEGORIES, isAdminFn: isAdminSession, onChecklistBonus: grantBonus });
   const smartUi = createSmartExerciseUi({ engine: smartEngine, missionBarEl: $('mission-bar'), headRowEl: document.querySelector('.ex-head-row'), promptEl: ui.prompt, btnSkip: ui.btnSkip, btnHelp: ui.btnHelp });
+  const tel = createAttemptTracker({ phase: 'fase2', mode: 'exercicios', stageEl: $('alt-svg-wrap') });
 
   function renderStats(pop = false) {
     const isAdm = isAdminSession(), clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
@@ -150,6 +152,7 @@ function initApp() {
     const forcedType = picked ? smartEngine.pickTypeForCategory(picked.cat, excludeType) : null;
     currentEx = isBreather ? generateMentalBreather() : generateAltimetryExercise(forcedType, excludeType);
     currentEx.isRecall = dir.mode === 'recall';
+    if (!isBreather) tel.start(currentEx.type, { wasBoomerang: picked?.isBoomerang, wasReview: currentEx.isRecall });
     finishedCurrent = false;
     revealedSteps = false;
     stepsVisible = false;
@@ -257,6 +260,7 @@ function initApp() {
       flowUi.updateQueue(studyFlow.getPendingCount());
 
       const smartRes = !isBreather ? smartEngine.recordCorrect(currentEx.type, false) : { scoreMult: 1 };
+      if (!isBreather) tel.logAttempt(true);
       const basePts = isBreather ? 5 : (isChal ? 35 : 20);
       const pts = Math.round(basePts * smartRes.scoreMult) + (flowRes.masteredRecall ? 10 : 0);
       if (!isBreather) stats.solved += 1;
@@ -304,19 +308,20 @@ function initApp() {
         : ok2
           ? '✓ Altura H correta! Revise a Cota Farol.'
           : '✗ Revise os dois valores (Cota Farol e Altura H).';
-      ui.fbDetail.textContent = ok1
-        ? diagnoseAltimetryAnswer(currentEx, val2, 'height')
-        : diagnoseAltimetryAnswer(currentEx, val, 'cota');
+      const diagDual = ok1 ? diagnoseAltimetryAnswer(currentEx, val2, 'height') : diagnoseAltimetryAnswer(currentEx, val, 'cota');
+      if (!isBreather) tel.logAttempt(false, diagDual);
+      ui.fbDetail.textContent = diagDual;
     } else {
       ui.fbTitle.textContent = '✗ Não bateu.';
-      ui.fbDetail.textContent = isBreather
-        ? 'Tente novamente de cabeça — confira a operação e o sinal!'
-        : diagnoseAltimetryAnswer(currentEx, val);
+      const diagSingle = isBreather ? 'Tente novamente de cabeça — confira a operação e o sinal!' : diagnoseAltimetryAnswer(currentEx, val);
+      if (!isBreather) tel.logAttempt(false, diagSingle);
+      ui.fbDetail.textContent = diagSingle;
     }
   }
 
   function openInlineHelp() {
     if (!currentEx || currentEx.isBreather) return;
+    tel.markHelp('hint');
     playPageFlipSound();
     ui.btnHelp.hidden = true;
     ui.helpPanel.hidden = false;
@@ -331,6 +336,7 @@ function initApp() {
     if (willShow && !revealedSteps && !finishedCurrent) {
       revealedSteps = true;
       finishedCurrent = true;
+      tel.markHelp('steps');
       smartEngine.recordUsedSteps(currentEx.type);
       studyFlow.recordResult({ skillKey: currentEx.type, isCorrect: false, usedHelp: true, isChallenge: Boolean(currentEx.isChallenge) });
       smartUi.render({ isBreather: false });
@@ -352,7 +358,7 @@ function initApp() {
   ui.btnSkip.addEventListener('click', () => {
     if (!smartEngine.canSkip()) return;
     const prevType = currentEx && !currentEx.isBreather ? currentEx.type : null;
-    if (prevType) { smartEngine.recordSkip(prevType); studyFlow.skipSkill(prevType); }
+    if (prevType) { tel.logSkip(); smartEngine.recordSkip(prevType); studyFlow.skipSkill(prevType); }
     startExercise(true, prevType);
   });
   ui.btnNext.addEventListener('click', () => startExercise(true));

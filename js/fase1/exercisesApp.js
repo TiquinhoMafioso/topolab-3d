@@ -16,6 +16,7 @@ import { createMissionTracker } from '../missionTracker.js';
 import { createCroqui3dViewer } from '../croqui3dViewer.js';
 import { createSmartExerciseEngine, F1_SMART_CATEGORIES } from '../smartExerciseEngine.js';
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
+import { createAttemptTracker } from '../researchTelemetry.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -32,27 +33,13 @@ const saveStats = (st) => writeScopedJson(F1_EXERCISES_BASE, st);
 const $ = (id) => document.getElementById(id);
 
 const ui = {
-  statPractice: $('ex-stat-practice'),
-  statStreak: $('ex-stat-streak'),
-  statBest: $('ex-stat-best'),
-  statScore: $('ex-stat-score'),
-  title: $('ex-title'),
-  prompt: $('ex-prompt'),
-  dataChips: $('ex-data-chips'),
-  canvas: $('ex-sketch-canvas'),
-  btnSkip: $('btn-ex-skip'),
-  btnHelp: $('btn-ex-help'),
-  helpPanel: $('ex-help-panel'),
-  linkTopolab: $('link-ex-topolab'),
-  btnSteps: $('btn-ex-steps'),
-  solutionBox: $('ex-solution-box'),
-  inputAns: $('ex-input-ans'),
-  btnCheck: $('btn-ex-check'),
-  feedback: $('ex-feedback'),
-  fbTitle: $('ex-fb-title'),
-  fbDetail: $('ex-fb-detail'),
-  btnNext: $('btn-ex-next'),
+  statPractice: $('ex-stat-practice'), statStreak: $('ex-stat-streak'), statBest: $('ex-stat-best'), statScore: $('ex-stat-score'),
+  title: $('ex-title'), prompt: $('ex-prompt'), dataChips: $('ex-data-chips'), canvas: $('ex-sketch-canvas'),
+  btnSkip: $('btn-ex-skip'), btnHelp: $('btn-ex-help'), helpPanel: $('ex-help-panel'), linkTopolab: $('link-ex-topolab'),
+  btnSteps: $('btn-ex-steps'), solutionBox: $('ex-solution-box'), inputAns: $('ex-input-ans'), btnCheck: $('btn-ex-check'),
+  feedback: $('ex-feedback'), fbTitle: $('ex-fb-title'), fbDetail: $('ex-fb-detail'), btnNext: $('btn-ex-next'),
 };
+const tel = createAttemptTracker({ phase: 'fase1', mode: 'exercicios', stageEl: ui.canvas.parentElement });
 
 const stats = loadStats();
 const doodles = createSketchDoodleLoop();
@@ -125,13 +112,14 @@ function revealHelpShortcut() {
 function startExercise(playFlip = false, excludeSit = null) {
   const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeSit });
   const isBreather = dir.mode === 'breather';
-  let forcedSit = null;
+  let forcedSit = null, pickedMeta = null;
   if (!isBreather) {
-    const picked = smartEngine.pickNext({ forceType: dir.mode === 'recall' ? dir.skillKey : null, excludeType: excludeSit });
-    forcedSit = smartEngine.pickTypeForCategory(picked.cat, excludeSit);
+    pickedMeta = smartEngine.pickNext({ forceType: dir.mode === 'recall' ? dir.skillKey : null, excludeType: excludeSit });
+    forcedSit = smartEngine.pickTypeForCategory(pickedMeta.cat, excludeSit);
   }
   currentEx = isBreather ? generateMentalBreather() : generateExercise(forcedSit, excludeSit);
   currentEx.isRecall = dir.mode === 'recall';
+  if (!isBreather) tel.start(currentEx.situation, { wasBoomerang: pickedMeta?.isBoomerang, wasReview: currentEx.isRecall });
   attempts = 0;
   solvedCurrent = false;
   showingSteps = false;
@@ -264,6 +252,7 @@ function evaluateAnswer() {
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
     }
     const smartRes = smartEngine.recordCorrect(currentEx.situation, usedStepHelp);
+    tel.logAttempt(true);
     const baseGained = firstTry ? 100 + (stats.streak - 1) * 20 : 60;
     const gained = Math.round(baseGained * smartRes.scoreMult) + (flowRes.masteredRecall ? 10 : 0);
     stats.score += gained;
@@ -303,18 +292,18 @@ function evaluateAnswer() {
     missions.recordEvent({ isCorrect: false, isBreather: false, newStreak: 0 });
   }
 
+  const diagErr = isBreather ? 'Tente novamente de cabeça — confira a operação e o sinal!' : diagnoseExerciseError(currentEx, ans);
+  if (!isBreather) tel.logAttempt(false, diagErr);
   ui.feedback.className = 'ex-feedback is-err';
   ui.fbTitle.textContent = isBreather ? '✗ Não bateu.' : `Ainda não bateu (sua resposta: ${fmtBR(ans, 2)} m).`;
-  ui.fbDetail.textContent = isBreather
-    ? 'Tente novamente de cabeça — confira a operação e o sinal!'
-    : diagnoseExerciseError(currentEx, ans);
+  ui.fbDetail.textContent = diagErr;
 }
 
 // Eventos
 ui.btnSkip.addEventListener('click', () => {
   if (!smartEngine.canSkip()) return;
   const prevSit = currentEx?.isBreather ? null : currentEx?.situation;
-  if (prevSit) { smartEngine.recordSkip(prevSit); studyFlow.skipSkill(prevSit); }
+  if (prevSit) { tel.logSkip(); smartEngine.recordSkip(prevSit); studyFlow.skipSkill(prevSit); }
   startExercise(true, prevSit);
 });
 ui.btnNext.addEventListener('click', () => startExercise(true));
@@ -323,6 +312,7 @@ ui.inputAns.addEventListener('keydown', (e) => { if (e.key === 'Enter') evaluate
 
 ui.btnHelp.addEventListener('click', () => {
   usedHelpOnCurrent = true;
+  tel.markHelp('hint');
   playPageFlipSound();
   revealHelpShortcut();
 });
@@ -335,6 +325,7 @@ ui.btnSteps.addEventListener('click', () => {
   // Consultar o passo a passo antes de acertar trava o exercício: não pontua e não vale para sequência
   if (showingSteps && !solvedCurrent && !usedStepHelp) {
     usedStepHelp = true;
+    tel.markHelp('steps');
     smartEngine.recordUsedSteps(currentEx?.situation);
     studyFlow.recordResult({ skillKey: currentEx?.situation, isCorrect: false, usedHelp: true });
     smartUi.render({ isBreather: false });

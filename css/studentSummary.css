@@ -1,0 +1,80 @@
+/* StudentSummary — Modal "Meu Desempenho" em estética de ficha de caderno */
+
+.ss-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(11, 24, 20, 0.64); backdrop-filter: blur(4px);
+  display: grid; place-items: center; padding: 18px;
+}
+.ss-backdrop[hidden] { display: none !important; }
+
+.ss-modal {
+  width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
+  border-radius: 12px; border: 2px solid #2d2622;
+  background-color: #faf6ee;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(59, 130, 246, 0.14) 27px, rgba(59, 130, 246, 0.14) 28px);
+  color: #1e293b; box-shadow: 0 24px 56px rgba(4, 12, 9, 0.48);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.ss-head {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 18px; background: #1b312c; color: #f4f1ea;
+  border-bottom: 1.5px solid #2d2622;
+}
+.ss-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.ss-close {
+  width: 28px; height: 28px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1); color: #f4f1ea; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.ss-close:hover { background: rgba(255, 255, 255, 0.22); }
+
+.ss-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+
+.ss-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ss-kpi {
+  padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.86);
+  border: 1.4px solid rgba(45, 38, 34, 0.28); text-align: center;
+}
+.ss-kpi strong { display: block; font-size: 22px; font-weight: 800; color: #1b4332; }
+.ss-kpi span { font-size: 11px; font-weight: 700; color: #475569; }
+
+.ss-sec-title {
+  margin: 0 0 8px; font-size: 12px; font-weight: 900; text-transform: uppercase;
+  letter-spacing: 0.06em; color: #1b4332; border-bottom: 1.5px dashed rgba(27, 67, 50, 0.28); padding-bottom: 4px;
+}
+
+.ss-bars { display: flex; flex-direction: column; gap: 8px; }
+.ss-bar-row { display: flex; flex-direction: column; gap: 3px; }
+.ss-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+.ss-bar-tag { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+.ss-bar-tag.is-ok { background: #d1fae5; color: #047857; }
+.ss-bar-tag.is-focus { background: #fee2e2; color: #b91c1c; }
+.ss-bar-tag.is-mid { background: #fef3c7; color: #92400e; }
+.ss-track { height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.28); overflow: hidden; }
+.ss-fill { height: 100%; border-radius: 99px; background: #2e7d5b; transition: width 0.35s ease; }
+.ss-fill.is-focus { background: #dc2626; }
+.ss-fill.is-mid { background: #d97706; }
+
+.ss-err-list { display: flex; flex-direction: column; gap: 8px; }
+.ss-err-card {
+  padding: 9px 12px; border-radius: 8px; border: 1.3px solid #f59e0b;
+  background: rgba(254, 243, 199, 0.78); font-size: 12px; line-height: 1.4; color: #78350f;
+}
+.ss-err-card strong { color: #92400e; display: block; margin-bottom: 2px; }
+
+.ss-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
+.ss-src { font-size: 11px; color: #64748b; font-weight: 600; }
+.ss-cta {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 8px;
+  border: 1.5px solid #173228; background: #2e7d5b; color: #faf5e8; text-decoration: none;
+  font-size: 13px; font-weight: 800; box-shadow: 2px 2px 0 #173228;
+}
+.ss-cta:hover { background: #236348; }
+
+.ss-empty {
+  text-align: center; padding: 24px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.ss-empty p { margin: 0; font-size: 13.5px; color: #475569; max-width: 420px; line-height: 1.5; }
+
+@media (max-width: 560px) { .ss-kpis { grid-template-columns: 1fr; } }

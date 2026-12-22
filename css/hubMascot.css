@@ -20,7 +20,7 @@
   pointer-events: auto;
   animation: mascot-enter 0.55s cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
-.mascot-expanded[hidden], .mascot-fab[hidden], .mascot-dev-bar[hidden] { display: none !important; }
+.mascot-widget[hidden], .mascot-expanded[hidden], .mascot-fab[hidden], .mascot-dev-bar[hidden] { display: none !important; }
 
 /* Balão estilo papel cartográfico TopoLab */
 .mascot-bubble {

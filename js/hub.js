@@ -230,6 +230,7 @@ function initHubPage() {
   initNotebookCoverLogin({
     sheetEl: document.querySelector('.hub-notebook-sheet'),
     onAuthenticated: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession() === true); },
+    onCoverStateChange: (closed) => { mascot?.setCoverHidden?.(closed); },
   });
 
   document.querySelectorAll('[data-enter]').forEach((link) => {

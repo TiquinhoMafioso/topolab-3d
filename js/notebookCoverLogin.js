@@ -33,7 +33,7 @@ function playCoverFlipSound(closing = false) {
   } catch { /* áudio opcional */ }
 }
 
-export function initNotebookCoverLogin({ sheetEl, onAuthenticated }) {
+export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateChange }) {
   if (!sheetEl) return null;
   const stage = document.createElement('div');
   stage.className = 'nb-cover-stage';
@@ -105,6 +105,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated }) {
       isOpen = true;
       stage.classList.remove('is-opening', 'is-closing', 'is-opening-fade');
       stage.classList.add('is-open-done');
+      onCoverStateChange?.(false);
       return;
     }
     if (isOpen) return;
@@ -114,12 +115,18 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated }) {
     void stage.offsetWidth;
     stage.classList.add('is-opening');
     animTimer = setTimeout(() => { stage.classList.add('is-opening-fade'); }, 680);
-    setTimeout(() => { if (isOpen) { stage.classList.add('is-open-done'); stage.classList.remove('is-opening', 'is-opening-fade'); } }, 1100);
+    setTimeout(() => {
+      if (isOpen) {
+        stage.classList.add('is-open-done'); stage.classList.remove('is-opening', 'is-opening-fade');
+        onCoverStateChange?.(false);
+      }
+    }, 1100);
   }
 
   function closeNotebook() {
     clearTimeout(animTimer);
     isOpen = false;
+    onCoverStateChange?.(true);
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     form.reset(); setMode('login');
     playCoverFlipSound(true);
@@ -132,6 +139,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated }) {
   }
 
   if (Boolean(getCachedProfile()) || sessionStorage.getItem(GUEST_SESSION_KEY) === '1') openNotebook(true);
+  else onCoverStateChange?.(true);
   getCurrentProfile().then((prof) => { if (prof) { hadSignedUser = true; openNotebook(true); } });
   onAuthChange((prof) => {
     if (prof) { hadSignedUser = true; if (!isOpen) openNotebook(false); }

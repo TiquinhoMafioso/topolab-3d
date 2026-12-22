@@ -118,7 +118,9 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
   let evalData = evaluateVisit();
   let currentMood = evalData.mood;
   let lineIdx = 0;
-  let minimized = evalData.state.dismissedDate === evalData.today;
+  let minimized = false;
+  let manuallyMinimized = false;
+  let hiddenByCover = false;
 
   const root = document.createElement('aside');
   root.className = 'mascot-widget';
@@ -200,8 +202,8 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
   elStage.addEventListener('animationend', () => elStage.classList.remove('is-poked'));
   elStage.addEventListener('click', triggerPoke);
   elStage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerPoke(); } });
-  elCta.addEventListener('click', () => { minimized = true; evalData.state.dismissedDate = evalData.today; writeScopedJson(STREAK_STORAGE_BASE, evalData.state); render(); });
-  elFab.addEventListener('click', () => { minimized = false; render(); });
+  elCta.addEventListener('click', () => { minimized = true; manuallyMinimized = true; render(); });
+  elFab.addEventListener('click', () => { minimized = false; manuallyMinimized = false; render(); });
   window.addEventListener('keydown', (e) => {
     if (e.altKey && e.key.toLowerCase() === 'm') {
       if (!canDebug) return;
@@ -211,12 +213,18 @@ export function initHubMascot({ container = document.body, isAdmin = false } = {
 
   render();
   return {
-    setMood(mood) { if (!MOOD_CONFIG[mood]) return; currentMood = mood; lineIdx = 0; minimized = false; render(); },
+    setMood(mood) { if (!MOOD_CONFIG[mood]) return; currentMood = mood; lineIdx = 0; minimized = false; manuallyMinimized = false; render(); },
+    setCoverHidden(closed) {
+      hiddenByCover = Boolean(closed);
+      root.hidden = hiddenByCover;
+      if (!hiddenByCover && !manuallyMinimized) { minimized = false; render(); }
+    },
     syncProfile(nextIsAdmin) {
       canDebug = nextIsAdmin === true;
       devBarOpen = canDebug;
       evalData = evaluateVisit(); currentMood = evalData.mood; lineIdx = 0;
-      minimized = evalData.state.dismissedDate === evalData.today; render();
+      if (!manuallyMinimized) minimized = false;
+      render();
     },
   };
 }

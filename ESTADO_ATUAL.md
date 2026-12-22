@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `9a4db36` — Backup antes de criar Capa de Caderno animada para login no Hub)
+> Última atualização: 22/12/2026 (Último commit Git: `eb5c6fa` — Backup antes de corrigir exibição inicial do Prof. Netúlio ao entrar já logado)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -66,13 +66,13 @@ Terreno interativo/
     ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
     ├── helpModalRenderer.js      (35 linhas)
-    ├── hub.js                    (276 linhas)
-    ├── hubMascot.js              (222 linhas)
+    ├── hub.js                    (277 linhas)
+    ├── hubMascot.js              (230 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
     ├── noContextMenu.js          (26 linhas)
-    ├── notebookCoverLogin.js     (164 linhas)
+    ├── notebookCoverLogin.js     (172 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── smartExerciseEngine.js    (235 linhas)

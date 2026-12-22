@@ -2,8 +2,8 @@ import { signInUser, signUpUser, getCurrentProfile, getCachedProfile, onAuthChan
 
 /**
  * NotebookCoverLogin — Capa Fechada da Caderneta de Campo no Hub (`index.html`).
- * Exibe a capa fechada quando não há sessão ativa, abre e folheia em 3D (~1,1 s)
- * após login/cadastro/convidado e faz o efeito reverso de fechar ao clicar em Sair.
+ * Usa @keyframes 3D com desaparecimento limpo após -100° (3 folhas pautadas em cascata),
+ * encerramento garantido via `hidden` + `display: none` e fechamento reverso ao sair.
  */
 
 const GUEST_SESSION_KEY = 'topolab_guest_opened_v1';
@@ -19,26 +19,30 @@ function playCoverFlipSound(closing = false) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const strokes = closing ? [0.08] : [0.15, 0.65, 0.95];
+    const strokes = closing ? [0.06] : [0.08, 0.34, 0.56, 0.78];
     strokes.forEach((delay, idx) => {
-      const dur = closing ? 0.28 : (idx === 0 ? 0.32 : 0.18);
+      const dur = closing ? 0.24 : (idx === 0 ? 0.26 : 0.14);
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
       const ch = buf.getChannelData(0);
-      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((i / ch.length) * Math.PI) * (idx === 0 ? 0.16 : 0.11);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((i / ch.length) * Math.PI) * (idx === 0 ? 0.15 : 0.09);
       const src = ctx.createBufferSource(); src.buffer = buf;
-      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = closing ? 680 : (860 + idx * 240); flt.Q.value = 1.1;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = closing ? 680 : (860 + idx * 190); flt.Q.value = 1.1;
       src.connect(flt); flt.connect(ctx.destination); src.start(ctx.currentTime + delay);
     });
-    setTimeout(() => { ctx.close().catch(() => {}); }, 1600);
+    setTimeout(() => { ctx.close().catch(() => {}); }, 1500);
   } catch { /* áudio opcional */ }
 }
 
 export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateChange }) {
   if (!sheetEl) return null;
+
+  const alreadyIn = Boolean(getCachedProfile()) || sessionStorage.getItem(GUEST_SESSION_KEY) === '1';
   const stage = document.createElement('div');
-  stage.className = 'nb-cover-stage';
+  stage.className = alreadyIn ? 'nb-cover-stage is-open-done' : 'nb-cover-stage';
+  stage.hidden = alreadyIn;
   stage.innerHTML = `
     <div class="nb-cover-shadow" aria-hidden="true"></div>
+    <div class="nb-leaf is-leaf-3" aria-hidden="true"></div>
     <div class="nb-leaf is-leaf-2" aria-hidden="true"></div>
     <div class="nb-leaf is-leaf-1" aria-hidden="true"></div>
     <div class="nb-cover-door">
@@ -88,7 +92,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
   const inName = q('#nb-in-name'), inUser = q('#nb-in-user'), inPass = q('#nb-in-pass'), inPass2 = q('#nb-in-pass2');
   const fName = q('#nb-f-name'), fPass2 = q('#nb-f-pass2'), tabBtns = stage.querySelectorAll('.nb-lbl-tab');
 
-  let mode = 'login', isOpen = false, hadSignedUser = Boolean(getCachedProfile()), animTimer = null, endTimer = null;
+  let mode = 'login', isOpen = alreadyIn, hadSignedUser = Boolean(getCachedProfile()), endTimer = null, revealTimer = null;
   const setMsg = (txt) => { msgEl.textContent = txt || ''; msgEl.hidden = !txt; };
 
   function setMode(next) {
@@ -99,51 +103,53 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     setMsg('');
   }
 
+  function finishOpenClean() {
+    clearTimeout(endTimer); clearTimeout(revealTimer);
+    stage.classList.remove('is-opening', 'is-closing');
+    stage.classList.add('is-open-done');
+    stage.hidden = true;
+    sheetEl.classList.remove('is-revealing');
+    onCoverStateChange?.(false);
+  }
+
   function openNotebook(instant = false) {
-    clearTimeout(animTimer); clearTimeout(endTimer);
-    if (instant) {
-      isOpen = true;
-      stage.classList.remove('is-opening', 'is-closing', 'is-opening-fade');
-      stage.classList.add('is-open-done');
-      onCoverStateChange?.(false);
-      return;
-    }
+    clearTimeout(endTimer); clearTimeout(revealTimer);
+    if (instant) { isOpen = true; finishOpenClean(); return; }
     if (isOpen) return;
     isOpen = true;
     playCoverFlipSound(false);
-    stage.classList.remove('is-open-done', 'is-closing', 'is-opening-fade');
+    stage.hidden = false;
+    stage.classList.remove('is-open-done', 'is-closing', 'is-opening');
+    sheetEl.classList.remove('is-revealing');
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!isOpen) return;
       stage.classList.add('is-opening');
+      sheetEl.classList.add('is-revealing');
     }));
-    animTimer = setTimeout(() => { if (isOpen) stage.classList.add('is-opening-fade'); }, 1550);
-    endTimer = setTimeout(() => {
-      if (isOpen) {
-        stage.classList.add('is-open-done'); stage.classList.remove('is-opening', 'is-opening-fade');
-        onCoverStateChange?.(false);
-      }
-    }, 2120);
+    revealTimer = setTimeout(() => { sheetEl.classList.remove('is-revealing'); }, 950);
+    endTimer = setTimeout(() => { if (isOpen) finishOpenClean(); }, 1750);
   }
 
   function closeNotebook() {
-    clearTimeout(animTimer); clearTimeout(endTimer);
+    clearTimeout(endTimer); clearTimeout(revealTimer);
     isOpen = false;
     onCoverStateChange?.(true);
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     form.reset(); setMode('login');
     playCoverFlipSound(true);
-    stage.classList.remove('is-open-done', 'is-closing', 'is-opening-fade');
-    stage.classList.add('is-opening');
+    sheetEl.classList.remove('is-revealing');
+    stage.hidden = false;
+    stage.classList.remove('is-open-done', 'is-opening', 'is-closing');
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (isOpen) return;
-      stage.classList.remove('is-opening');
       stage.classList.add('is-closing');
     }));
-    animTimer = setTimeout(() => { stage.classList.remove('is-closing'); inUser.focus(); }, 900);
+    endTimer = setTimeout(() => {
+      if (!isOpen) { stage.classList.remove('is-closing'); inUser.focus(); }
+    }, 780);
   }
 
-  if (Boolean(getCachedProfile()) || sessionStorage.getItem(GUEST_SESSION_KEY) === '1') openNotebook(true);
-  else onCoverStateChange?.(true);
+  onCoverStateChange?.(!alreadyIn);
   getCurrentProfile().then((prof) => { if (prof) { hadSignedUser = true; if (!isOpen) openNotebook(true); } });
   onAuthChange((prof) => {
     if (prof) { hadSignedUser = true; if (!isOpen) openNotebook(false); }

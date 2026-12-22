@@ -9,11 +9,11 @@ Terreno interativo/
 ├── index.html                    (227 linhas — Menu Principal Caderneta sem navbar: bloqueio síncrono `hub-skip-cover` + Capa 3D + Carimbo + Ranking + 4 Fases)
 ├── altimetria-exercicios.html    (191 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H e Ver em 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
-├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
+├── altimetria-pratica.html       (258 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D, comemoração Netúlio e HUD mobile MOBA)
 ├── altimetria-revisao.html       (184 linhas — Fase 02: Treino Rápido — Mira "E", Ré/Vante, Ocular FS/FM/FI, K=100, Taqueometria Inclinada 3D, i% e 2 Desafios)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
 ├── fase1-exercicios.html         (186 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline no croqui + Micromissões + Calculadora + Bloco de Notas)
-├── fase1-pratica.html            (241 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa e vinheta)
+├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa, vinheta e HUD mobile MOBA)
 ├── fase1-revisao.html            (179 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos)
 ├── fase1-teodolito.html          (95 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui e passo a passo)
 ├── fase2-planimetria.html        (202 linhas — Fase 03 (visual): Planimetria & Marco; arquivo mantido sem renomear)
@@ -46,6 +46,7 @@ Terreno interativo/
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
+│   ├── mobileHud.css             (175 linhas — HUD mobile touch estilo MOBA com joystick, arco de habilidades, D-pad ocular e trava retrato)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
 │   ├── notebookCoverLogin.css    (241 linhas — Capa Fechada verde limpa, `hub-skip-cover` anti-flash, @keyframes 3D com 3 folhas e Carimbo Técnico)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
@@ -75,6 +76,8 @@ Terreno interativo/
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
+    ├── mobileControls.js         (219 linhas)
+    ├── mobileHudIcons.js         (48 linhas)
     ├── noContextMenu.js          (26 linhas)
     ├── notebookCoverLogin.js     (240 linhas)
     ├── phaseLocks.js             (100 linhas)
@@ -107,7 +110,7 @@ Terreno interativo/
     │   ├── practiceApp.js        (396 linhas)
     │   ├── practiceLeveling.js   (379 linhas)
     │   ├── practiceNotebook.js   (400 linhas)
-    │   ├── practicePauseMenu.js  (372 linhas)
+    │   ├── practicePauseMenu.js  (379 linhas)
     │   ├── practicePlayer.js     (226 linhas)
     │   ├── practiceProps.js      (364 linhas)
     │   ├── practiceScene.js      (383 linhas)
@@ -198,6 +201,8 @@ Terreno interativo/
 ## Módulos em `js/`
 - `js/activeRecallQueue.js`: Motor compartilhado de Fluxo de Estudo (`createStudyFlow` + `createStudyFlowUi`) persistido por usuário via `userStorage.js`, gerenciando a Fila de Repetição Inteligente (Active Recall com `waitRounds = 2–3`, bônus de domínio sem ajuda) e o gatilho de Respiro Mental (após 2 erros seguidos, após Desafio ou a cada ~7 questões, com cooldown de 4).
 - `js/missionTracker.js`: Motor compartilhado de Micromissões / Ordens de Serviço (`createMissionTracker`) persistido por usuário via `userStorage.js`, com modo `'certification'` (3 missões sequenciais somando 10 levantamentos reais de certificação com bônus de pontos e atalho para a Prática 3D) e modo `'contracts'` (ordens rotativas sem repetir a anterior), transição automática para a próxima missão (`2,2 s` ou `3 s` na Certificação 3/3, cancelada se o aluno avançar antes), fileira de estrelinhas adesivas douradas (`starsCount`, até 10 individuais e selo `★ ×N` a partir de 11+) com animação de carimbo, áudio próprio via Web Audio API e bônus de pontos integrado ao perfil.
+- `js/mobileHudIcons.js`: Biblioteca enxuta de ícones SVG técnicos lineares (`stroke="currentColor"`, `viewBox="0 0 24 24"`) para o HUD mobile da Prática 3D (Interagir, Trena/Mira, Luneta, Tripé, Caderneta, Croqui 3D, Reset Câmera, Pulo, D-pad fino e aviso de girar celular).
+- `js/mobileControls.js`: Controlador touch estilo MOBA para as Práticas 3D (`fase1-pratica.html` e `altimetria-pratica.html`), ativado automaticamente em telas touch ou via `?mobile=1` no desktop: joystick virtual à esquerda (`WASD`) + arraste livre de câmera multi-touch independente (`pointerId`), arco de habilidades topográficas no canto inferior direito com estados contextuais, modo Ocular com sensibilidade `20%` e D-pad de ajuste fino (`▲ ▼ ◄ ►` toque/segurar) e overlay automático exigindo orientação paisagem.
 - `js/mentalBreatherDrills.js`: Gerador de questões rápidas de Respiro Mental (`generateMentalBreather`) de cabeça em álgebra básica (`isolar x`), decimais/sinais (`Ré−Vante`, `ΔX/ΔY`) e `K = 100` / metade (`Fio Médio`).
 - `js/streakFeedback.js`: Sistema compartilhado de feedback visual e sonoro de Recompensa & Sequência (`createStreakFeedback`): 5 tiers visuais (`0`, `1–2`, `3–4`, `5–9`, `10+`), textos flutuantes (`+X pts`, `🔥 N seguidos!`, `Sequência perdida`), transição explícita `💔 X → 0` com `shake`, banners de marco (`3`, `5`, `10`, `15`, `20`+) e áudio escalonado próprio via Web Audio API.
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.

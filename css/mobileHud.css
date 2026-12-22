@@ -1,0 +1,175 @@
+/* MobileHud — Controles touch estilo MOBA (Mobile Legends) para Prática de Campo 3D */
+
+html.is-mobile-hud,
+html.is-mobile-hud body,
+html.is-mobile-hud #practice-3d-mount,
+html.is-mobile-hud #practice-3d-mount canvas {
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  overscroll-behavior: none;
+}
+
+/* Limpa dica de teclado desktop e prompts redundantes no celular */
+html.is-mobile-hud .pr-controls-hint { display: none !important; }
+html.is-mobile-hud .pr-bottom-center { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+
+/* Aviso automático para girar o celular na horizontal (portrait) */
+.mh-portrait-gate {
+  position: fixed; inset: 0; z-index: 9999;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 28px; text-align: center;
+  background: rgba(11, 24, 20, 0.96); color: #f4f1ea;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.mh-portrait-icon {
+  color: #fbbf24;
+  animation: mhRotatePhone 2.2s ease-in-out infinite;
+}
+.mh-portrait-gate h2 { margin: 0; font-size: 18px; font-weight: 800; color: #faf5e8; }
+.mh-portrait-gate p { margin: 0; font-size: 13.5px; color: #cbd5e1; max-width: 280px; line-height: 1.45; }
+
+@keyframes mhRotatePhone {
+  0%, 15% { transform: rotate(0deg); }
+  50%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (orientation: portrait) {
+  html.is-mobile-hud .mh-portrait-gate { display: flex; }
+}
+
+/* Camada principal do HUD MOBA */
+.mh-root {
+  position: fixed; inset: 0; z-index: 26;
+  pointer-events: none;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.mh-root[hidden] { display: none !important; }
+
+/* ===== JOYSTICK VIRTUAL (CANTO INFERIOR ESQUERDO) ===== */
+.mh-joy-zone {
+  position: fixed;
+  left: calc(20px + env(safe-area-inset-left, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.34) 0%, rgba(15, 23, 42, 0.58) 100%);
+  border: 2px solid rgba(250, 245, 232, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(255, 255, 255, 0.08);
+  pointer-events: auto; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.mh-joy-knob {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #faf5e8, #cbd5e1);
+  border: 2px solid rgba(15, 23, 42, 0.72);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transform: translate(0, 0);
+  pointer-events: none;
+}
+
+/* ===== ARCO DE HABILIDADES MOBA (CANTO INFERIOR DIREITO) ===== */
+.mh-skills-arc {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 224px; height: 210px;
+  pointer-events: none;
+}
+
+.mh-btn {
+  position: absolute;
+  border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 2px solid rgba(250, 245, 232, 0.42);
+  background: rgba(15, 23, 42, 0.72);
+  color: #faf5e8;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  pointer-events: auto; touch-action: none; cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+}
+.mh-btn:active { transform: scale(0.92); }
+.mh-btn-lbl {
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  color: rgba(250, 245, 232, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+
+/* Ataque Básico (Botão Principal: Interagir / Medir) */
+.mh-btn.is-main {
+  right: 2px; bottom: 2px; width: 76px; height: 76px;
+  border-width: 2.5px;
+  background: radial-gradient(circle at 35% 30%, rgba(46, 125, 91, 0.92), rgba(17, 56, 41, 0.92));
+  border-color: #34d399;
+}
+.mh-btn.is-main.is-available {
+  border-color: #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.55), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.mh-btn.is-main.is-dim { opacity: 0.56; border-color: rgba(148, 163, 184, 0.45); background: rgba(15, 23, 42, 0.62); }
+
+/* Arco de 3 Skills: Skill 1 (esq), Skill 2 (diag), Skill 3 (topo/Ult) */
+.mh-btn.is-skill-1 { right: 92px; bottom: 8px; width: 56px; height: 56px; }
+.mh-btn.is-skill-2 { right: 74px; bottom: 76px; width: 56px; height: 56px; }
+.mh-btn.is-skill-3 { right: 8px; bottom: 94px; width: 56px; height: 56px; }
+
+.mh-btn.is-active {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.88);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.58);
+}
+.mh-btn.is-disabled { opacity: 0.4; }
+
+/* Feitiços auxiliares menores (Caderneta, Croqui 3D / Reset, Pular) */
+.mh-btn.is-spell-1 { right: 158px; bottom: 10px; width: 44px; height: 44px; }
+.mh-btn.is-spell-2 { right: 140px; bottom: 68px; width: 44px; height: 44px; }
+.mh-btn.is-spell-3 { right: 16px; bottom: 160px; width: 44px; height: 44px; }
+
+/* ===== MODO LUNETA PRECISO (LIMPA JOYSTICK E EXIBE D-PAD DE AJUSTE FINO) ===== */
+.mh-root.is-ocular .mh-joy-zone,
+.mh-root.is-ocular .mh-skills-arc { display: none !important; }
+
+.mh-ocular-ui {
+  position: fixed; inset: 0; pointer-events: none;
+  display: none;
+}
+.mh-root.is-ocular .mh-ocular-ui { display: block; }
+
+.mh-dpad {
+  position: fixed;
+  left: calc(20px + env(safe-area-inset-left, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 132px; height: 132px;
+  pointer-events: none;
+}
+.mh-dpad-btn {
+  position: absolute; width: 42px; height: 42px; border-radius: 10px;
+  border: 1.8px solid rgba(250, 245, 232, 0.45);
+  background: rgba(15, 23, 42, 0.76); color: #faf5e8;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: auto; touch-action: none; cursor: pointer;
+}
+.mh-dpad-btn:active { background: #0284c7; border-color: #7dd3fc; transform: scale(0.92); }
+.mh-dpad-btn.is-up    { top: 0; left: 45px; }
+.mh-dpad-btn.is-down  { bottom: 0; left: 45px; }
+.mh-dpad-btn.is-left  { top: 45px; left: 0; }
+.mh-dpad-btn.is-right { top: 45px; right: 0; }
+
+.mh-ocular-actions {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+}
+.mh-oc-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 15px; border-radius: 999px;
+  border: 2px solid rgba(250, 245, 232, 0.5);
+  background: rgba(15, 23, 42, 0.82); color: #faf5e8;
+  font-family: inherit; font-size: 12.5px; font-weight: 800;
+  pointer-events: auto; touch-action: none; cursor: pointer;
+}
+.mh-oc-btn.is-confirm { background: rgba(21, 128, 61, 0.9); border-color: #86efac; }
+.mh-oc-btn.is-exit { background: rgba(185, 28, 28, 0.88); border-color: #fca5a5; }

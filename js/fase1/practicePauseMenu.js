@@ -292,6 +292,10 @@ export function createPracticePauseMenu({
 export function bindSceneCameraInput(sc) {
   const dom = sc.renderer.domElement;
   const isSketch = () => Boolean(sc.sketchCtrl?.isActive?.());
+  const isMobile = document.documentElement.classList.contains('is-mobile-hud')
+    || window.matchMedia?.('(pointer: coarse)').matches
+    || new URLSearchParams(window.location.search).get('mobile') === '1';
+  if (isMobile) sc.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const applyDelta = (dx, dy) => {
@@ -308,8 +312,11 @@ export function bindSceneCameraInput(sc) {
       else sc.callbacks.onOcularChange(sc.hzDeg, sc.zenithDeg, sc.zoom);
     }
   };
+  sc._applyMobileDelta = applyDelta;
+  window.__topolabActiveScene = sc;
 
   dom.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && document.documentElement.classList.contains('is-mobile-hud')) return;
     if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level' || isSketch()) return;
     if (sc.pointerLockEnabled && document.pointerLockElement !== dom && e.button === 0) {
       e.preventDefault();

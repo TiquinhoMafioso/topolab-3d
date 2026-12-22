@@ -1,6 +1,7 @@
 import { initAuthUi, openAuthModal } from './authUi.js';
 import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
+import { initNotebookCoverLogin } from './notebookCoverLogin.js';
 import { launchFieldTransition } from './fieldTransition.js';
 import { isAdminSession } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
@@ -225,6 +226,11 @@ function initHubPage() {
   });
 
   mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() === true });
+
+  initNotebookCoverLogin({
+    sheetEl: document.querySelector('.hub-notebook-sheet'),
+    onAuthenticated: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession() === true); },
+  });
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));

@@ -1,6 +1,6 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 21/12/2026 (Último commit Git: `75d34e1` — Backup antes de aplicar símbolo de cota de nível em corte nos croquis 2D)
+> Última atualização: 21/12/2026 (Último commit Git: `9a4db36` — Backup antes de criar Capa de Caderno animada para login no Hub)
 
 ## Árvore de Arquivos e Pastas
 ```text
@@ -45,6 +45,7 @@ Terreno interativo/
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
+│   ├── notebookCoverLogin.css    (191 linhas — Capa Fechada da Caderneta no Hub com etiqueta de login e abertura/folheamento 3D)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -65,12 +66,13 @@ Terreno interativo/
     ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
     ├── helpModalRenderer.js      (35 linhas)
-    ├── hub.js                    (270 linhas)
+    ├── hub.js                    (276 linhas)
     ├── hubMascot.js              (222 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
     ├── noContextMenu.js          (26 linhas)
+    ├── notebookCoverLogin.js     (164 linhas)
     ├── phaseLocks.js             (99 linhas)
     ├── researchDashboard.js      (351 linhas)
     ├── smartExerciseEngine.js    (235 linhas)

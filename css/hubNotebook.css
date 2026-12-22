@@ -28,45 +28,9 @@ html, body {
 
 .hub-shell {
   max-width: 1220px;
-  padding: 24px 24px 128px;
-}
-
-/* Barra superior verde-escuro consistente com os Cadernos de Exercícios */
-.hub-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  width: 100%;
-  margin: 0;
-  padding: 10px 24px;
-  background: var(--topbar-bg);
-  border-bottom: 1px solid var(--topbar-border);
-  box-shadow: 0 4px 18px rgba(10, 22, 20, 0.30);
-}
-.hub-header-inner {
-  max-width: 1172px;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  padding: 28px 24px 128px;
 }
-.hub-brand h1 { color: #f4f1ea; }
-.hub-brand p { color: rgba(244, 241, 234, 0.72); }
-.hub-brand-icon { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
-.auth-research-link {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #f4f1ea !important;
-  border: 1px solid rgba(244, 241, 234, 0.24) !important;
-}
-.auth-research-link:hover { background: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important; }
-.auth-office-link {
-  background: rgba(245, 158, 11, 0.18) !important;
-  color: #fde68a !important;
-  border: 1px solid rgba(251, 191, 36, 0.42) !important;
-}
-.auth-office-link:hover { background: rgba(245, 158, 11, 0.28) !important; }
 
 /* ---- CADERNETA ABERTA (Container principal sobre o fundo verde) ---- */
 .hub-notebook-sheet {

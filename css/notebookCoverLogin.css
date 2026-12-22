@@ -203,3 +203,48 @@ html, body { overflow-x: hidden; }
   .nb-cover-stage.is-opening .nb-cover-door,
   .nb-cover-stage.is-opening .nb-leaf { opacity: 0; }
 }
+
+/* ---- CARIMBO TÉCNICO NO TOPO DA FOLHA ABERTA (SUBSTITUI A NAVBAR DO HUB) ---- */
+.nb-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.nb-stamp-box {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px 12px; border-radius: 6px;
+  background: transparent; border: 2px solid rgba(27, 67, 50, 0.72);
+  outline: 1px dashed rgba(27, 67, 50, 0.42); outline-offset: -5px;
+  color: #1b4332; transform: rotate(-1.2deg); transition: transform 0.16s ease;
+}
+.nb-stamp-box:hover { transform: rotate(-0.4deg); }
+.nb-stamp-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 3px; border-bottom: 1px dashed rgba(27, 67, 50, 0.32);
+}
+.nb-stamp-brand {
+  font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 900;
+  letter-spacing: 0.16em; text-transform: uppercase; color: rgba(27, 67, 50, 0.85);
+}
+.nb-stamp-adm-links { display: inline-flex; align-items: center; gap: 6px; }
+.nb-stamp-mini-link {
+  font-size: 10.5px; font-weight: 800; color: #1b4332; text-decoration: none;
+  padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(27, 67, 50, 0.35);
+}
+.nb-stamp-mini-link:hover { background: rgba(27, 67, 50, 0.1); }
+.nb-stamp-mini-link.is-adm { color: #92400e; border-color: rgba(180, 83, 9, 0.45); }
+.nb-stamp-mini-link[hidden] { display: none !important; }
+.nb-stamp-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; }
+.nb-stamp-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 5px;
+  border: 1.2px solid rgba(27, 67, 50, 0.45); background: rgba(250, 246, 238, 0.55); color: #1b4332;
+  font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.nb-stamp-btn:hover { background: rgba(27, 67, 50, 0.12); border-color: #1b4332; }
+.nb-stamp-btn.is-rank { color: #92400e; border-color: rgba(180, 83, 9, 0.45); }
+.nb-stamp-btn.is-rank:hover { background: rgba(217, 119, 6, 0.12); border-color: #b45309; }
+.nb-stamp-guest-tag {
+  font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; color: #475569;
+  padding: 2px 6px; border-radius: 4px; border: 1px dashed rgba(71, 85, 105, 0.45);
+}
+.nb-stamp-adm-tag {
+  padding: 1px 5px; border-radius: 4px; background: #92400e; color: #faf5e8;
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.05em;
+}
+@media (max-width: 720px) { .nb-head-right { align-items: flex-start; width: 100%; } .nb-stamp-box { transform: none; } }

@@ -18,31 +18,6 @@
   <script src="js/noContextMenu.js"></script>
 </head>
 <body>
-  <!-- TOP BAR VERDE ESCURO (IDÊNTICA AOS CADERNOS DE EXERCÍCIOS) -->
-  <header class="hub-header">
-    <div class="hub-header-inner">
-      <div class="hub-brand">
-        <div class="hub-brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 36 36" fill="none">
-            <rect x="2" y="2" width="32" height="32" rx="9" fill="#0f172a"/>
-            <path d="M7 24C11.5 17 15 12.5 18.5 12.5C22 12.5 24.5 18.5 29 24" stroke="#f8fafc" stroke-width="2.1" stroke-linecap="round"/>
-            <path d="M9 27.5C13 22.2 16.2 18.5 19 18.5C21.8 18.5 24.2 22.5 27.5 27.5" stroke="#34d399" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M11.5 19.8C14.3 16.7 16.6 15.2 18.5 15.2C20.4 15.2 22.5 17 25 19.8" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div>
-          <h1>TopoLab 3D</h1>
-          <p>Plataforma Interativa de Topografia &amp; Levantamento de Campo</p>
-        </div>
-      </div>
-      <div class="auth-slot">
-        <a href="escritorio.html" class="auth-research-link auth-office-link" id="hub-office-link" hidden title="Abrir Escritório / Modo Carreira (ADM)">🏢 Escritório (ADM)</a>
-        <a href="pesquisa.html" class="auth-research-link" id="hub-research-link" hidden title="Abrir Painel de Pesquisa / Professor">📊 Painel Pesquisa</a>
-        <div id="hub-auth-slot"></div>
-      </div>
-    </div>
-  </header>
-
   <div class="hub-shell" id="hub-root">
 
     <!-- FOLHA PRINCIPAL DA CADERNETA DE CAMPO -->
@@ -53,14 +28,29 @@
           <h2>Trilha de Topografia — 4 Fases Interativas</h2>
           <p class="hub-nb-sub">Resolva croquis no caderno pautado e pratique levantamentos reais em campo 3D.</p>
         </div>
-        <div class="nb-progress-box" aria-label="Progresso das fases exploradas">
-          <div class="nb-check-list" id="hub-progress-checks" aria-hidden="true">
-            <span class="nb-chk" data-chk="fase1">✓</span>
-            <span class="nb-chk" data-chk="altimetria">✓</span>
-            <span class="nb-chk" data-chk="fase2">✓</span>
-            <span class="nb-chk" data-chk="fase3">✓</span>
+
+        <div class="nb-head-right">
+          <!-- CARIMBO TÉCNICO DE CABEÇALHO (IDENTIDADE + PERFIL/CONVIDADO + RANKING) -->
+          <div class="nb-stamp-box" aria-label="Identificação da Caderneta e Acesso">
+            <div class="nb-stamp-top">
+              <span class="nb-stamp-brand">TOPOLAB 3D</span>
+              <div class="nb-stamp-adm-links">
+                <a href="escritorio.html" class="nb-stamp-mini-link is-adm" id="hub-office-link" hidden title="Abrir Escritório / Modo Carreira (ADM)">🏢 Escritório</a>
+                <a href="pesquisa.html" class="nb-stamp-mini-link" id="hub-research-link" hidden title="Abrir Painel de Pesquisa / Professor">📊 Pesquisa</a>
+              </div>
+            </div>
+            <div class="nb-stamp-actions" id="hub-stamp-actions"></div>
           </div>
-          <span class="nb-progress-label" id="hub-progress-label">Fases exploradas: 0/4</span>
+
+          <div class="nb-progress-box" aria-label="Progresso das fases exploradas">
+            <div class="nb-check-list" id="hub-progress-checks" aria-hidden="true">
+              <span class="nb-chk" data-chk="fase1">✓</span>
+              <span class="nb-chk" data-chk="altimetria">✓</span>
+              <span class="nb-chk" data-chk="fase2">✓</span>
+              <span class="nb-chk" data-chk="fase3">✓</span>
+            </div>
+            <span class="nb-progress-label" id="hub-progress-label">Fases exploradas: 0/4</span>
+          </div>
         </div>
       </div>
 

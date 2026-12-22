@@ -1,12 +1,12 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 22/12/2026 (Último commit Git: `7d1621e` — Backup antes de ajustar velocidade da animação da capa do caderno)
+> Última atualização: 22/12/2026 (Último commit Git: `cbf5bf2` — Backup antes de remover menu superior do Hub e criar carimbo no topo do caderno)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (224 linhas — Menu Principal em estilo Caderneta de Campo: Ranking + 4 Fases sempre visíveis + botão Revisão de Altimetria + Mascote Prof. Netúlio)
+├── index.html                    (216 linhas — Menu Principal Caderneta sobre a mesa sem navbar externa: Capa Fechada 3D + Carimbo Técnico + Ranking + 4 Fases + Netúlio)
 ├── altimetria-exercicios.html    (191 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H e Ver em 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
@@ -40,12 +40,12 @@ Terreno interativo/
 │   ├── helpModal.css             (108 linhas — layout didático espaçado em 4 blocos dos modais "Preciso de ajuda?" nas 3 revisões)
 │   ├── hub.css                   (285 linhas — papel cartográfico #F3F2ED + grade 4/2/1 colunas + tags alinhadas + paleta violeta Fase 02 + ADM)
 │   ├── hubMascot.css             (195 linhas — widget Prof. Netúlio no canto inferior direito, animações CSS por `data-mood`, `.is-poked` e FAB)
-│   ├── hubNotebook.css           (356 linhas — fundo verde Base de Corte #2F4D47, header #1B312C, espiral SVG metálica idêntica ao Caderno de Exercícios e fichas das 4 Fases)
+│   ├── hubNotebook.css           (320 linhas — fundo verde Base de Corte #2F4D47, caderno espiral SVG metálica e fichas das 4 Fases)
 │   ├── hubRanking.css            (160 linhas — placar/pódio horizontal do Ranking no Menu Principal + modal suave de recomendação 3D)
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
-│   ├── notebookCoverLogin.css    (204 linhas — Capa Fechada verde limpa no Hub com etiqueta de login e abertura/folheamento 3D ~2,1 s)
+│   ├── notebookCoverLogin.css    (250 linhas — Capa Fechada verde limpa no Hub, abertura/folheamento 3D ~2,1 s e Carimbo Técnico de Cabeçalho)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — dashboard acadêmico do Painel de Pesquisa/Professor)
@@ -66,7 +66,7 @@ Terreno interativo/
     ├── fieldTransition.js        (221 linhas)
     ├── fieldTransitionAudio.js   (166 linhas)
     ├── helpModalRenderer.js      (35 linhas)
-    ├── hub.js                    (277 linhas)
+    ├── hub.js                    (310 linhas)
     ├── hubMascot.js              (230 linhas)
     ├── hubRanking.js             (150 linhas)
     ├── mentalBreatherDrills.js   (198 linhas)

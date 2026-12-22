@@ -3,7 +3,7 @@ import { initHubRanking } from './hubRanking.js';
 import { initHubMascot } from './hubMascot.js';
 import { initNotebookCoverLogin } from './notebookCoverLogin.js';
 import { launchFieldTransition } from './fieldTransition.js';
-import { isAdminSession } from './supabaseClient.js';
+import { isAdminSession, getCachedProfile } from './supabaseClient.js';
 import { getCachedPhaseLocks, fetchPhaseLocks, setPhaseLock } from './phaseLocks.js';
 import { F1_EXERCISES_BASE, F2_ALT_EXERCISES_BASE, HUB_PROGRESS_BASE, readScopedJson, writeScopedJson } from './userStorage.js';
 
@@ -214,10 +214,42 @@ function initHubPage() {
   renderHubState();
 
   let mascot = null;
+  let coverCtrl = null;
+  const stampActions = document.getElementById('hub-stamp-actions');
+
+  function renderHeaderStamp() {
+    if (!stampActions) return;
+    const prof = getCachedProfile();
+    const isAdm = isAdminSession() === true;
+    if (!prof) {
+      stampActions.innerHTML = `
+        <span class="nb-stamp-guest-tag">CONVIDADO</span>
+        <button type="button" class="nb-stamp-btn" data-stamp-act="login">Entrar / Criar Perfil</button>
+        <button type="button" class="nb-stamp-btn is-rank" data-stamp-act="ranking">🏆 Ranking</button>`;
+      return;
+    }
+    const name = String(prof.display_name || prof.username || 'Aluno').trim().slice(0, 18)
+      .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const admTag = isAdm ? '<span class="nb-stamp-adm-tag">ADM</span>' : '';
+    stampActions.innerHTML = `
+      <button type="button" class="nb-stamp-btn" data-stamp-act="account" title="Abrir Perfil ou Sair / Trocar usuário">${admTag}<span>👤 ${name}</span></button>
+      <button type="button" class="nb-stamp-btn is-rank" data-stamp-act="ranking" title="Ver Ranking da Turma">🏆 Ranking</button>`;
+  }
+
+  stampActions?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-stamp-act]');
+    if (!btn) return;
+    const act = btn.dataset.stampAct;
+    if (act === 'ranking') openAuthModal('ranking');
+    else if (act === 'account') openAuthModal('account');
+    else if (act === 'login') coverCtrl ? coverCtrl.closeNotebook() : openAuthModal('account');
+  });
+
+  const syncAll = () => { renderHubState(); renderHeaderStamp(); mascot?.syncProfile?.(isAdminSession() === true); };
   initAuthUi({
-    mountEl: document.getElementById('hub-auth-slot'),
-    theme: 'dark',
-    onProfileSync: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession() === true); },
+    mountEl: document.createElement('div'),
+    theme: 'light',
+    onProfileSync: syncAll,
   });
 
   initHubRanking({
@@ -227,11 +259,12 @@ function initHubPage() {
 
   mascot = initHubMascot({ container: document.body, isAdmin: isAdminSession() === true });
 
-  initNotebookCoverLogin({
+  coverCtrl = initNotebookCoverLogin({
     sheetEl: document.querySelector('.hub-notebook-sheet'),
-    onAuthenticated: () => { renderHubState(); mascot?.syncProfile?.(isAdminSession() === true); },
+    onAuthenticated: syncAll,
     onCoverStateChange: (closed) => { mascot?.setCoverHidden?.(closed); },
   });
+  renderHeaderStamp();
 
   document.querySelectorAll('[data-enter]').forEach((link) => {
     link.addEventListener('click', () => recordPhaseVisit(link.dataset.enter));

@@ -1,12 +1,12 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 22/12/2026 (Último commit Git: `81b14b5` — Backup antes de implementar telemetria, resumo do aluno e aba de pesquisa ADM)
+> Última atualização: 22/12/2026 (Último commit Git: `e129467` — Backup antes de corrigir reabertura da capa ao voltar para o Menu)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
-├── index.html                    (220 linhas — Menu Principal Caderneta sem navbar: Capa 3D + Carimbo com Meu Desempenho/Pesquisa + Ranking + 4 Fases)
+├── index.html                    (227 linhas — Menu Principal Caderneta sem navbar: bloqueio síncrono `hub-skip-cover` + Capa 3D + Carimbo + Ranking + 4 Fases)
 ├── altimetria-exercicios.html    (191 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H e Ver em 3D)
 ├── altimetria-lab.html           (113 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos)
 ├── altimetria-pratica.html       (255 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D e comemoração Netúlio)
@@ -47,7 +47,7 @@ Terreno interativo/
 │   ├── levelingNotebook.css      (141 linhas — modal de Nivelamento 3D estilo prancheta + Base de Corte #243A35 + cursores data-cursor)
 │   ├── missionTracker.css        (204 linhas — faixa de Micromissões, transição suave e estrelinhas adesivas douradas no caderno)
 │   ├── notebook.css              (309 linhas — caderno espiral pautado, recibo e mini calculadora)
-│   ├── notebookCoverLogin.css    (236 linhas — Capa Fechada verde limpa, @keyframes 3D com 3 folhas em cascata + desvanecimento limpo e Carimbo Técnico)
+│   ├── notebookCoverLogin.css    (238 linhas — Capa Fechada verde limpa, `hub-skip-cover` anti-flash, @keyframes 3D com 3 folhas e Carimbo Técnico)
 │   ├── office.css                (144 linhas — Hub 3D 1ª pessoa da mesa, tooltips, mural e ligações)
 │   ├── pauseNotebook.css         (231 linhas — Menu ESC caderneta espiral autêntica, pílula HUD minimalista, pílula de retravamento e bloco ADM)
 │   ├── research.css              (371 linhas — legado dashboard acadêmico)
@@ -76,7 +76,7 @@ Terreno interativo/
     ├── mentalBreatherDrills.js   (198 linhas)
     ├── missionTracker.js         (299 linhas)
     ├── noContextMenu.js          (26 linhas)
-    ├── notebookCoverLogin.js     (182 linhas)
+    ├── notebookCoverLogin.js     (220 linhas)
     ├── phaseLocks.js             (100 linhas)
     ├── researchDashboard.js      (155 linhas)
     ├── researchTelemetry.js      (217 linhas)

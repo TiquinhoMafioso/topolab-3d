@@ -16,6 +16,13 @@
   <link rel="stylesheet" href="css/notebookCoverLogin.css" />
   <link rel="stylesheet" href="css/studentSummary.css" />
   <link rel="stylesheet" href="css/fieldTransition.css" />
+  <script>
+    try {
+      const hasGuest = sessionStorage.getItem('topolab_guest_opened_v1') === '1';
+      const hasSb = Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k));
+      if (hasGuest || hasSb) document.documentElement.classList.add('hub-skip-cover');
+    } catch {}
+  </script>
   <script src="js/noContextMenu.js"></script>
 </head>
 <body>

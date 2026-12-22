@@ -17,9 +17,11 @@ html, body { overflow-x: hidden; }
   pointer-events: auto;
   overflow: visible;
 }
+html.hub-skip-cover .nb-cover-stage,
 .nb-cover-stage[hidden],
 .nb-cover-stage.is-open-done {
   display: none !important;
+  opacity: 0 !important;
   pointer-events: none !important;
 }
 

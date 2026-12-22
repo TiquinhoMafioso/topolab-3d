@@ -36,10 +36,14 @@ function playCoverFlipSound(closing = false) {
 export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateChange }) {
   if (!sheetEl) return null;
 
-  const alreadyIn = Boolean(getCachedProfile()) || sessionStorage.getItem(GUEST_SESSION_KEY) === '1';
+  const skipInitially = document.documentElement.classList.contains('hub-skip-cover')
+    || Boolean(getCachedProfile())
+    || sessionStorage.getItem(GUEST_SESSION_KEY) === '1';
+  if (skipInitially) document.documentElement.classList.add('hub-skip-cover');
+
   const stage = document.createElement('div');
-  stage.className = alreadyIn ? 'nb-cover-stage is-open-done' : 'nb-cover-stage';
-  stage.hidden = alreadyIn;
+  stage.className = skipInitially ? 'nb-cover-stage is-open-done' : 'nb-cover-stage';
+  stage.hidden = skipInitially;
   stage.innerHTML = `
     <div class="nb-cover-shadow" aria-hidden="true"></div>
     <div class="nb-leaf is-leaf-3" aria-hidden="true"></div>
@@ -92,7 +96,8 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
   const inName = q('#nb-in-name'), inUser = q('#nb-in-user'), inPass = q('#nb-in-pass'), inPass2 = q('#nb-in-pass2');
   const fName = q('#nb-f-name'), fPass2 = q('#nb-f-pass2'), tabBtns = stage.querySelectorAll('.nb-lbl-tab');
 
-  let mode = 'login', isOpen = alreadyIn, hadSignedUser = Boolean(getCachedProfile()), endTimer = null, revealTimer = null;
+  let mode = 'login', isOpen = skipInitially, hadSignedUser = Boolean(getCachedProfile()) || skipInitially;
+  let initiatedFromCover = false, endTimer = null, revealTimer = null;
   const setMsg = (txt) => { msgEl.textContent = txt || ''; msgEl.hidden = !txt; };
 
   function setMode(next) {
@@ -105,6 +110,8 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
 
   function finishOpenClean() {
     clearTimeout(endTimer); clearTimeout(revealTimer);
+    initiatedFromCover = false;
+    document.documentElement.classList.add('hub-skip-cover');
     stage.classList.remove('is-opening', 'is-closing');
     stage.classList.add('is-open-done');
     stage.hidden = true;
@@ -117,6 +124,7 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     if (instant) { isOpen = true; finishOpenClean(); return; }
     if (isOpen) return;
     isOpen = true;
+    document.documentElement.classList.remove('hub-skip-cover');
     playCoverFlipSound(false);
     stage.hidden = false;
     stage.classList.remove('is-open-done', 'is-closing', 'is-opening');
@@ -133,6 +141,8 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
   function closeNotebook() {
     clearTimeout(endTimer); clearTimeout(revealTimer);
     isOpen = false;
+    initiatedFromCover = false;
+    document.documentElement.classList.remove('hub-skip-cover');
     onCoverStateChange?.(true);
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     form.reset(); setMode('login');
@@ -149,15 +159,38 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
     }, 780);
   }
 
-  onCoverStateChange?.(!alreadyIn);
-  getCurrentProfile().then((prof) => { if (prof) { hadSignedUser = true; if (!isOpen) openNotebook(true); } });
+  onCoverStateChange?.(!skipInitially);
+  getCurrentProfile().then((prof) => {
+    if (prof) {
+      hadSignedUser = true;
+      if (!initiatedFromCover) openNotebook(true);
+    } else if (sessionStorage.getItem(GUEST_SESSION_KEY) !== '1' && skipInitially && !initiatedFromCover) {
+      // Token salvo expirou ou foi limpo: exibe a capa fechada normalmente
+      hadSignedUser = false;
+      isOpen = false;
+      document.documentElement.classList.remove('hub-skip-cover');
+      stage.classList.remove('is-open-done', 'is-opening', 'is-closing');
+      stage.hidden = false;
+      onCoverStateChange?.(true);
+    }
+  });
   onAuthChange((prof) => {
-    if (prof) { hadSignedUser = true; if (!isOpen) openNotebook(false); }
-    else if (hadSignedUser) { hadSignedUser = false; closeNotebook(); }
+    if (prof) {
+      hadSignedUser = true;
+      if (initiatedFromCover) openNotebook(false);
+      else openNotebook(true);
+    } else if (hadSignedUser) {
+      hadSignedUser = false;
+      closeNotebook();
+    }
   });
 
   tabBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.nbMode)));
-  q('#nb-cover-guest').addEventListener('click', () => { sessionStorage.setItem(GUEST_SESSION_KEY, '1'); openNotebook(false); });
+  q('#nb-cover-guest').addEventListener('click', () => {
+    initiatedFromCover = true;
+    sessionStorage.setItem(GUEST_SESSION_KEY, '1');
+    openNotebook(false);
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); setMsg('');
@@ -168,11 +201,16 @@ export function initNotebookCoverLogin({ sheetEl, onAuthenticated, onCoverStateC
       if (pass !== inPass2.value) { setMsg('As senhas não coincidem.'); return; }
     }
     submitBtn.disabled = true;
+    initiatedFromCover = true;
     const res = mode === 'signup'
       ? await signUpUser(user, inName.value.trim() || user, pass)
       : await signInUser(user, pass);
     submitBtn.disabled = false;
-    if (res?.error) { setMsg(typeof res.error === 'string' ? res.error : (res.error.message || 'Erro ao autenticar.')); return; }
+    if (res?.error) {
+      initiatedFromCover = false;
+      setMsg(typeof res.error === 'string' ? res.error : (res.error.message || 'Erro ao autenticar.'));
+      return;
+    }
     hadSignedUser = true;
     openNotebook(false);
     onAuthenticated?.();

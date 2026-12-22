@@ -10,11 +10,12 @@ import { getClient, getCurrentProfile, isAdminSession } from './supabaseClient.j
 const STORAGE_KEY = 'topolab_phase_locks_v1';
 const SETTING_ROW_KEY = 'phase_locks';
 
-const LOCKABLE_PHASES = ['altimetria', 'fase2', 'fase3'];
-const DEFAULT_LOCKS = { altimetria: false, fase2: false, fase3: false };
+const LOCKABLE_PHASES = ['fase1', 'altimetria', 'fase2', 'fase3'];
+const DEFAULT_LOCKS = { fase1: false, altimetria: false, fase2: false, fase3: false };
 
 function normalizeLocks(raw) {
   return {
+    fase1: Boolean(raw?.fase1),
     altimetria: Boolean(raw?.altimetria),
     fase2: Boolean(raw?.fase2),
     fase3: Boolean(raw?.fase3),

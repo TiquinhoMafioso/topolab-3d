@@ -1,4 +1,6 @@
 import { recordPhaseVisit } from '../hub.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
+enforcePhaseAccess('fase1');
 import { generateExercise, diagnoseExerciseError, fmtBR } from './exerciseGenerator.js';
 import { animateSketch, cancelSketchAnimation } from './sketchAnimator.js';
 import { buildHighlightedStepsHtml } from './sketchHighlights.js';

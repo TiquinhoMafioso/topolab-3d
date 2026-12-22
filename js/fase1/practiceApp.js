@@ -1,4 +1,6 @@
 import { PracticeScene } from './practiceScene.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
+enforcePhaseAccess('fase1');
 import { PracticeLeveling } from './practiceLeveling.js';
 import { PracticeNotebook } from './practiceNotebook.js';
 import { createWalkieTalkie } from './walkieTalkie.js';

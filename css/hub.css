@@ -178,9 +178,9 @@ html, body {
 }
 .phase-icon-box { width: 64px; height: 64px; border-radius: 12px; background: var(--phase-soft); border: 1px solid var(--phase-border); display: flex; align-items: center; justify-content: center; }
 .phase-icon-box svg { width: 50px; height: 50px; }
-.phase-card h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.phase-desc { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); flex: 1; }
-.phase-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; min-height: 52px; }
+.phase-card h3 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; min-height: 40px; display: flex; align-items: flex-start; }
+.phase-desc { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); min-height: 82px; flex: 0 0 auto; }
+.phase-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; min-height: 58px; margin-top: 0; }
 .phase-tags span { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--border-subtle); color: var(--text-secondary); line-height: 1.3; }
 .phase-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -210,11 +210,16 @@ html, body {
 .phase-review-cta.is-blue:hover { background: #dbeafe; border-color: #2563eb; }
 .phase-practice-wrap { display: flex; flex-direction: column; gap: 5px; }
 .phase-practice-cta {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  width: 100%; padding: 8px 12px; border-radius: 9px; text-decoration: none;
-  font-family: inherit; font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  width: 100%; padding: 8px 10px; border-radius: 9px; text-decoration: none;
+  font-family: inherit; font-size: 11.5px; font-weight: 700; white-space: nowrap;
   background: #0f172a; color: #fef08a; border: 1px solid #334155;
   transition: all 0.15s ease;
+}
+.adm-mini-tag {
+  display: inline-block; padding: 1px 4px; border-radius: 4px;
+  background: rgba(251, 191, 36, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45);
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; vertical-align: middle;
 }
 .phase-practice-cta:hover:not(.is-locked) { background: #1e293b; border-color: #f59e0b; }
 .phase-practice-cta.is-locked {
@@ -243,14 +248,18 @@ html, body {
   pointer-events: none;
 }
 .adm-lock-bar {
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px dashed #cbd5e1;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(45, 38, 34, 0.24);
 }
 .adm-lock-bar[hidden] { display: none !important; }
 .adm-lock-btn {
   width: 100%;
-  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
   border-radius: 8px;
   border: 1.5px solid #ddd6fe;
   background: #f5f3ff;
@@ -258,9 +267,11 @@ html, body {
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
+.adm-lock-action { font-size: 10.5px; font-weight: 800; opacity: 0.78; text-decoration: underline; text-underline-offset: 2px; }
 .adm-lock-btn:hover { background: #ede9fe; border-color: #a78bfa; }
 .adm-lock-btn.is-locked-state {
   background: #fef2f2;

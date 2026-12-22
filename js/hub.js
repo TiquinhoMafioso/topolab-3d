@@ -69,11 +69,18 @@ function renderPhase1PracticeUnlock() {
   if (researchLink) researchLink.hidden = !isAdm;
   if (officeLink) officeLink.hidden = !isAdm;
 
-  btn.classList.remove('is-locked');
-  btn.removeAttribute('aria-disabled');
-  btn.href = 'fase1-pratica.html';
-  lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
-  btn.title = 'Abrir Prática de Campo 3D da Fase 01 (Terreno Plano)';
+  const phaseLocked = Boolean(phaseLocks.fase1) && !isAdm;
+  btn.classList.toggle('is-locked', phaseLocked);
+  btn.setAttribute('aria-disabled', String(phaseLocked));
+  if (phaseLocked) {
+    btn.removeAttribute('href');
+    lbl.textContent = '🔒 Prática bloqueada';
+    btn.title = 'Fase 01 bloqueada temporariamente pelo professor';
+  } else {
+    btn.href = 'fase1-pratica.html';
+    lbl.innerHTML = isAdm ? '🧭 Prática de Campo 3D <span class="adm-mini-tag">ADM</span> →' : '🧭 Prática de Campo 3D →';
+    btn.title = 'Abrir Prática de Campo 3D da Fase 01 (Terreno Plano)';
+  }
 }
 
 function renderPhase2PracticeUnlock() {
@@ -92,7 +99,7 @@ function renderPhase2PracticeUnlock() {
     btn.title = 'Fase 02 bloqueada temporariamente pelo professor';
   } else {
     btn.href = 'altimetria-pratica.html';
-    lbl.textContent = isAdm ? '🛡️ Começar Prática de Campo (ADM) →' : '🧭 Começar Prática de Campo →';
+    lbl.innerHTML = isAdm ? '🧭 Prática de Campo 3D <span class="adm-mini-tag">ADM</span> →' : '🧭 Prática de Campo 3D →';
     btn.title = 'Abrir Prática de Campo 3D da Fase 02 (Altimetria & Mira Falante)';
   }
 }
@@ -143,7 +150,7 @@ let phaseLocks = getCachedPhaseLocks();
 
 function renderPhaseLocks() {
   const isAdm = isAdminSession();
-  ['altimetria', 'fase2', 'fase3'].forEach((id) => {
+  ['fase1', 'altimetria', 'fase2', 'fase3'].forEach((id) => {
     const card = document.querySelector(`.phase-card[data-phase="${id}"]`);
     if (!card) return;
     const locked = Boolean(phaseLocks[id]);
@@ -151,7 +158,7 @@ function renderPhaseLocks() {
     card.classList.toggle('is-phase-locked', blockCard);
 
     card.querySelectorAll(`[data-phase-link="${id}"]`).forEach((link) => {
-      if (link.classList.contains('is-wip') || link.id === 'btn-f2-practice') return;
+      if (link.classList.contains('is-wip') || link.id === 'btn-f1-practice' || link.id === 'btn-f2-practice') return;
       if (!link.dataset.origLabel) link.dataset.origLabel = link.innerHTML;
       if (!link.dataset.origHref) link.dataset.origHref = link.getAttribute('href') || '';
       if (blockCard) {
@@ -172,11 +179,12 @@ function renderPhaseLocks() {
     if (bar) bar.hidden = !isAdm;
     if (btn) {
       btn.classList.toggle('is-locked-state', locked);
-      btn.textContent = locked
-        ? '🔒 Bloqueada p/ alunos · Clique para liberar'
-        : '🔓 Liberada p/ alunos · Clique para bloquear';
+      btn.innerHTML = locked
+        ? '<span>🔒 Bloqueada</span><span class="adm-lock-action">Liberar</span>'
+        : '<span>🔓 Liberada</span><span class="adm-lock-action">Bloquear</span>';
     }
   });
+  renderPhase1PracticeUnlock();
   renderPhase2PracticeUnlock();
 }
 
@@ -274,6 +282,7 @@ function initHubPage() {
   if (f1PracticeBtn) {
     f1PracticeBtn.addEventListener('click', (e) => {
       e.preventDefault();
+      if (Boolean(phaseLocks.fase1) && !isAdminSession()) return;
       if (shouldShowPracticeHint(getPhase1SolvedCount())) {
         showPracticeHintModal({ practiceUrl: 'fase1-pratica.html', exerciseUrl: 'fase1-exercicios.html' });
       } else launchFieldTransition('fase1-pratica.html');

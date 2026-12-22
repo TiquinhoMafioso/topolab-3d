@@ -1,4 +1,6 @@
 import { generateTrigDrill, fmtBR } from './trigDrillGenerator.js';
+import { enforcePhaseAccess } from '../phaseLocks.js';
+enforcePhaseAccess('fase1');
 import { HELP_TABS } from './trigReviewData.js';
 import { renderHelpModalContent } from '../helpModalRenderer.js';
 import { initDeskTools } from './sciCalc.js';

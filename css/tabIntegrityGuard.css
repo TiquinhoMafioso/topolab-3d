@@ -1,0 +1,65 @@
+/* TabIntegrityGuard — Aviso discreto de caderno para Modo Treino (0 pts) */
+
+.tig-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1.5px dashed rgba(180, 83, 9, 0.55);
+  background: rgba(254, 243, 199, 0.72);
+  color: #78350f;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  box-shadow: 0 2px 6px rgba(120, 53, 15, 0.08);
+  animation: tigSlideIn 0.22s ease-out;
+}
+.tig-banner[hidden] { display: none !important; }
+.tig-banner.is-closed-wait {
+  border-color: rgba(47, 77, 71, 0.5);
+  background: rgba(236, 253, 245, 0.8);
+  color: #1f4b3f;
+}
+.tig-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #faf5e8;
+  border: 1.5px solid rgba(120, 53, 15, 0.35);
+}
+.tig-banner.is-closed-wait .tig-avatar { border-color: rgba(47, 77, 71, 0.45); }
+.tig-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.tig-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(180, 83, 9, 0.16);
+  color: #92400e;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  white-space: nowrap;
+}
+.tig-banner.is-closed-wait .tig-badge {
+  background: rgba(47, 77, 71, 0.14);
+  color: #1f4b3f;
+  border-color: rgba(47, 77, 71, 0.32);
+}
+.tig-msg { margin: 0; font-weight: 500; }
+@keyframes tigSlideIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

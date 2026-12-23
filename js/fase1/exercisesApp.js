@@ -17,6 +17,7 @@ import { createCroqui3dViewer } from '../croqui3dViewer.js';
 import { createSmartExerciseEngine, F1_SMART_CATEGORIES } from '../smartExerciseEngine.js';
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
 import { createAttemptTracker } from '../researchTelemetry.js';
+import { initExerciseTabGuard } from '../tabIntegrityGuard.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -40,6 +41,7 @@ const ui = {
   feedback: $('ex-feedback'), fbTitle: $('ex-fb-title'), fbDetail: $('ex-fb-detail'), btnNext: $('btn-ex-next'),
 };
 const tel = createAttemptTracker({ phase: 'fase1', mode: 'exercicios', stageEl: ui.canvas.parentElement });
+const tabGuard = initExerciseTabGuard({ mountBeforeEl: document.querySelector('.ex-head-row') });
 
 const stats = loadStats();
 const doodles = createSketchDoodleLoop();
@@ -79,29 +81,16 @@ const smartUi = createSmartExerciseUi({
 const PRACTICE_UNLOCK_TARGET = 10;
 
 function renderStats(popStreak = false) {
-  const isAdm = isAdminSession();
-  const solved = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved || 0);
-  const unlocked = isAdm || (stats.solved || 0) >= PRACTICE_UNLOCK_TARGET;
+  const isAdm = isAdminSession(), solved = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved || 0);
   if (ui.statPractice) {
-    ui.statPractice.classList.remove('is-locked');
-    ui.statPractice.removeAttribute('aria-disabled');
+    ui.statPractice.classList.remove('is-locked'); ui.statPractice.removeAttribute('aria-disabled');
     ui.statPractice.href = 'fase1-pratica.html';
-    ui.statPractice.textContent = isAdm
-      ? '🛡️ Prática 3D (ADM) →'
-      : solved >= PRACTICE_UNLOCK_TARGET
-        ? '🧭 Prática 3D ✓'
-        : `🧭 Prática 3D (${solved}/${PRACTICE_UNLOCK_TARGET})`;
+    ui.statPractice.textContent = isAdm ? '🛡️ Prática 3D (ADM) →' : solved >= PRACTICE_UNLOCK_TARGET ? '🧭 Prática 3D ✓' : `🧭 Prática 3D (${solved}/${PRACTICE_UNLOCK_TARGET})`;
     ui.statPractice.title = 'Abrir Prática de Campo 3D da Fase 01 (liberada)';
   }
-  ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`;
-  ui.statBest.textContent = `🏆 Recorde: ${stats.bestStreak}`;
-  ui.statScore.textContent = `⭐ ${stats.score} pts`;
+  ui.statStreak.textContent = `🔥 Sequência: ${stats.streak}`; ui.statBest.textContent = `🏆 Recorde: ${stats.bestStreak}`; ui.statScore.textContent = `⭐ ${stats.score} pts`;
   streakFx.applyTier(stats.streak);
-  if (popStreak) {
-    ui.statStreak.classList.remove('is-pop');
-    void ui.statStreak.offsetWidth;
-    ui.statStreak.classList.add('is-pop');
-  }
+  if (popStreak) { ui.statStreak.classList.remove('is-pop'); void ui.statStreak.offsetWidth; ui.statStreak.classList.add('is-pop'); }
 }
 
 function revealHelpShortcut() {
@@ -110,6 +99,7 @@ function revealHelpShortcut() {
 }
 
 function startExercise(playFlip = false, excludeSit = null) {
+  tabGuard.resetQuestionGuard();
   const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeSit });
   const isBreather = dir.mode === 'breather';
   let forcedSit = null, pickedMeta = null;
@@ -224,6 +214,18 @@ function evaluateAnswer() {
     ui.inputAns.disabled = true;
     ui.btnCheck.disabled = true;
     ui.btnCheck.textContent = 'Correto ✓';
+
+    if (tabGuard.isTainted()) {
+      if (!isBreather) tel.logAttempt(true, '', { consultedLabTab: true });
+      ui.feedback.className = 'ex-feedback is-ok';
+      ui.fbTitle.textContent = isBreather
+        ? `✓ Correto! ${currentEx.askLabel} ${fmtBR(targetVal, 2)}${currentEx.unit || ''} (+0 pts · Laboratório aberto para consulta)`
+        : `✓ Correto! H = ${fmtBR(currentEx.answerH, 2)} m (+0 pts · Laboratório aberto para consulta)`;
+      ui.fbDetail.textContent = tabGuard.isLabOpen()
+        ? 'Questão contabilizada apenas como treino. Feche o Laboratório para voltar a pontuar no Ranking na próxima!'
+        : 'Laboratório fechado! Avance para o próximo exercício para voltar a pontuar no Ranking.';
+      return;
+    }
 
     const firstTry = attempts === 1;
     const flowRes = studyFlow.recordResult({

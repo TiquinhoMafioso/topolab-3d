@@ -21,6 +21,7 @@ import { createMissionTracker } from '../missionTracker.js';
 import { createSmartExerciseEngine, F2_SMART_CATEGORIES } from '../smartExerciseEngine.js';
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
 import { createAttemptTracker } from '../researchTelemetry.js';
+import { initExerciseTabGuard } from '../tabIntegrityGuard.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -33,15 +34,9 @@ const DEFAULT_STATS = { solved: 0, streak: 0, bestStreak: 0, score: 0 };
 
 function readStats() {
   const s = readScopedJson(F2_ALT_EXERCISES_BASE, DEFAULT_STATS);
-  return {
-    solved: Math.max(0, Number(s.solved) || 0),
-    streak: Math.max(0, Number(s.streak) || 0),
-    bestStreak: Math.max(0, Number(s.bestStreak) || 0),
-    score: Math.max(0, Number(s.score) || 0),
-  };
+  return { solved: Math.max(0, Number(s.solved) || 0), streak: Math.max(0, Number(s.streak) || 0), bestStreak: Math.max(0, Number(s.bestStreak) || 0), score: Math.max(0, Number(s.score) || 0) };
 }
 const saveStats = (st) => writeScopedJson(F2_ALT_EXERCISES_BASE, st);
-
 function parseSignedNumber(text) {
   const cleaned = String(text || '').trim().replace(/−/g, '-').replace(/,/g, '.').replace(/\s+/g, '');
   if (!cleaned) return null;
@@ -94,6 +89,7 @@ function initApp() {
   const smartEngine = createSmartExerciseEngine({ storageKey: 'topolab_smart_f2_alt', categories: F2_SMART_CATEGORIES, isAdminFn: isAdminSession, onChecklistBonus: grantBonus });
   const smartUi = createSmartExerciseUi({ engine: smartEngine, missionBarEl: $('mission-bar'), headRowEl: document.querySelector('.ex-head-row'), promptEl: ui.prompt, btnSkip: ui.btnSkip, btnHelp: ui.btnHelp });
   const tel = createAttemptTracker({ phase: 'fase2', mode: 'exercicios', stageEl: $('alt-svg-wrap') });
+  const tabGuard = initExerciseTabGuard({ mountBeforeEl: document.querySelector('.ex-head-row') });
 
   function renderStats(pop = false) {
     const isAdm = isAdminSession(), clamped = Math.min(PRACTICE_UNLOCK_TARGET, stats.solved);
@@ -146,6 +142,7 @@ function initApp() {
   }
 
   function startExercise(withErase = false, excludeType = null) {
+    tabGuard.resetQuestionGuard();
     const dir = studyFlow.pickNextDirective({ excludeSkillKey: excludeType });
     const isBreather = dir.mode === 'breather';
     const picked = !isBreather ? smartEngine.pickNext({ forceType: dir.mode === 'recall' ? dir.skillKey : null, excludeType }) : null;
@@ -247,11 +244,20 @@ function initApp() {
     const ok1 = Math.abs(val - currentEx.answer) <= tol;
     const ok2 = !dual || Math.abs(val2 - dual.answer) <= (dual.tol ?? tol);
     if (ok1 && ok2) {
-      finishedCurrent = true;
-      ui.inputAns.disabled = true;
+      finishedCurrent = true; ui.inputAns.disabled = true;
       if (ui.inputAns2) ui.inputAns2.disabled = true;
-      ui.btnCheck.disabled = true;
-      ui.btnCheck.textContent = 'Correto ✓';
+      ui.btnCheck.disabled = true; ui.btnCheck.textContent = 'Correto ✓';
+      if (tabGuard.isTainted()) {
+        if (!isBreather) tel.logAttempt(true, '', { consultedLabTab: true });
+        ui.feedback.className = 'ex-feedback is-ok';
+        ui.fbTitle.textContent = dual
+          ? `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} m · ${dual.label} ${fmtBR(dual.answer)} m (+0 pts · Laboratório aberto para consulta)`
+          : `✓ Correto! ${currentEx.askLabel} ${fmtBR(currentEx.answer)} ${currentEx.unit || ''} (+0 pts · Laboratório aberto para consulta)`;
+        ui.fbDetail.textContent = tabGuard.isLabOpen()
+          ? 'Questão contabilizada apenas como treino. Feche o Laboratório para voltar a pontuar no Ranking na próxima!'
+          : 'Laboratório fechado! Avance para o próximo exercício para voltar a pontuar no Ranking.';
+        return;
+      }
 
       const isChal = Boolean(currentEx.isChallenge);
       const flowRes = studyFlow.recordResult({

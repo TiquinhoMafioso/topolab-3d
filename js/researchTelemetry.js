@@ -134,8 +134,8 @@ export async function logExerciseEvent(evt) {
     created_at: new Date().toISOString(),
   };
 
-  // Salva sempre primeiro localmente antes de tentar enviar ao Supabase
-  appendLocalEvent(row);
+  // Salva sempre primeiro localmente (com flag opcional de aba dupla) antes de enviar ao Supabase
+  appendLocalEvent({ ...row, consulted_lab_tab: Boolean(evt.consulted_lab_tab) });
 
   if (!sb || !row.user_id) return;
   try {
@@ -167,13 +167,14 @@ export function createAttemptTracker({ phase, mode, stageEl }) {
       wasBoom = Boolean(wasBoomerang); wasRev = Boolean(wasReview);
     },
     markHelp(level) { if (level === 'steps' || helpLevel === 'none') helpLevel = level; },
-    logAttempt(isCorrect, diagText = '') {
+    logAttempt(isCorrect, diagText = '', opts = {}) {
       attemptNum += 1;
       logExerciseEvent({
         phase, mode, category: cat, event_type: 'attempt', is_correct: isCorrect, attempt_number: attemptNum,
         error_code: isCorrect ? null : classifyErrorCode(diagText),
         used_3d: used3d, time_3d_ms: flush3d(), used_mira_lens: usedMira,
         help_level: helpLevel, was_boomerang: wasBoom, was_review_queue: wasRev,
+        consulted_lab_tab: Boolean(opts?.consultedLabTab),
         duration_ms: performance.now() - startTs,
       });
     },

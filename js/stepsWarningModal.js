@@ -29,7 +29,7 @@ function ensureModal() {
   backdrop.innerHTML =
     '<div class="swm-card" role="dialog" aria-modal="true" aria-labelledby="swm-title">' +
       '<div class="swm-head">' +
-        '<img class="swm-avatar" src="assets/mascot/cobrando.png" alt="Prof. Netúlio" width="56" height="56" />' +
+        '<img class="swm-avatar" src="assets/mascot/nene-cobrando.png" alt="Prof. Netúlio" width="58" height="58" />' +
         '<div class="swm-bubble">' +
           '<h3 id="swm-title" class="swm-title">Atenção antes de abrir o Passo a Passo!</h3>' +
           '<p class="swm-text">Se você exibir o passo a passo agora, este exercício será bloqueado: ele não vai pontuar no Ranking nem contar para a sua sequência.</p>' +

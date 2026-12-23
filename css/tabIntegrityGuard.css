@@ -23,10 +23,13 @@
   color: #1f4b3f;
 }
 .tig-avatar {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  box-sizing: border-box;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center top;
   flex-shrink: 0;
   background: #faf5e8;
   border: 1.5px solid rgba(120, 53, 15, 0.35);

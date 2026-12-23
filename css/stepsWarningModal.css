@@ -26,10 +26,13 @@
 }
 .swm-head { display: flex; align-items: flex-start; gap: 14px; }
 .swm-avatar {
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
+  padding: 2px;
+  box-sizing: border-box;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center top;
   flex-shrink: 0;
   background: #fffdf7;
   border: 2px solid #b45309;

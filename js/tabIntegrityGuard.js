@@ -59,7 +59,7 @@ function createBannerEl(mountBeforeEl) {
   el.setAttribute('aria-live', 'polite');
   el.hidden = true;
   el.innerHTML =
-    '<img class="tig-avatar" src="assets/mascot/cobrando.png" alt="Prof. Netúlio" width="34" height="34" />' +
+    '<img class="tig-avatar" src="assets/mascot/nene-cobrando.png" alt="Prof. Netúlio" width="36" height="36" />' +
     '<div class="tig-body"><span class="tig-badge">Modo Treino (0 pts)</span><p class="tig-msg"></p></div>';
   mountBeforeEl.parentElement.insertBefore(el, mountBeforeEl);
   return el;
@@ -92,7 +92,7 @@ export function initExerciseTabGuard({ mountBeforeEl = null, onStateChange = nul
     bannerEl.hidden = false;
     bannerEl.classList.toggle('is-open', isLabCurrentlyOpen);
     bannerEl.classList.toggle('is-closed-wait', !isLabCurrentlyOpen);
-    if (avatarEl) avatarEl.src = isLabCurrentlyOpen ? 'assets/mascot/cobrando.png' : 'assets/mascot/neutro.png';
+    if (avatarEl) avatarEl.src = isLabCurrentlyOpen ? 'assets/mascot/nene-cobrando.png' : 'assets/mascot/nene-neutro.png';
     msgEl.textContent = isLabCurrentlyOpen
       ? 'Laboratório aberto em outra aba — esta questão vale como treino (0 pts no Ranking). Feche o Laboratório para voltar a pontuar na próxima!'
       : 'Laboratório fechado! Conclua ou avance para o próximo exercício para voltar a pontuar no Ranking.';

@@ -1,9 +1,5 @@
 import { generateAltimetryExercise, diagnoseAltimetryAnswer, fmtBR } from './altimetryExerciseGenerator.js';
-import {
-  buildAltimetryStepsHtml,
-  applyAltimetrySvgHighlights,
-  clearAltimetrySvgHighlights,
-} from './altimetrySketchHighlights.js';
+import { buildAltimetryStepsHtml, applyAltimetrySvgHighlights, clearAltimetrySvgHighlights } from './altimetrySketchHighlights.js';
 import { createAltimetryCroqui3d } from './altimetryCroqui3d.js';
 import { createAltimetryLevelingCroqui3d } from './altimetryLevelingCroqui3d.js';
 import { initDeskTools } from '../fase1/sciCalc.js';
@@ -22,6 +18,7 @@ import { createSmartExerciseEngine, F2_SMART_CATEGORIES } from '../smartExercise
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
 import { createAttemptTracker } from '../researchTelemetry.js';
 import { initExerciseTabGuard } from '../tabIntegrityGuard.js';
+import { confirmRevealSteps } from '../stepsWarningModal.js';
 
 /**
  * AltimetryExercisesApp — Controlador do Caderno de Exercícios da Fase 02 (`altimetria-exercicios.html`).
@@ -333,10 +330,11 @@ function initApp() {
     ui.helpPanel.hidden = false;
   }
 
-  function toggleSteps() {
+  async function toggleSteps() {
     if (!currentEx || currentEx.isBreather) return;
-    playPageFlipSound();
     const willShow = !stepsVisible;
+    if (willShow && !revealedSteps && !finishedCurrent && !(await confirmRevealSteps())) return;
+    playPageFlipSound();
     setStepsVisibility(willShow);
 
     if (willShow && !revealedSteps && !finishedCurrent) {

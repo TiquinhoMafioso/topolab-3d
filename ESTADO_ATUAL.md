@@ -1,18 +1,18 @@
 # ESTADO_ATUAL — TopoLab 3D
 
-> Última atualização: 22/12/2026 (Último commit Git: `7386b90` — Backup antes de corrigir gravação e leitura da telemetria em pesquisa.html)
+> Última atualização: 22/12/2026 (Último commit Git: `c41452b` — Backup antes de adicionar aviso do Prof. Netúlio ao abrir Passo a Passo)
 
 ## Árvore de Arquivos e Pastas
 ```text
 Terreno interativo/
 ├── ESTADO_ATUAL.md
 ├── index.html                    (227 linhas — Menu Principal Caderneta sem navbar: bloqueio síncrono `hub-skip-cover` + Capa 3D + Carimbo + Ranking + 4 Fases)
-├── altimetria-exercicios.html    (194 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs Cota Farol + H, Ver em 3D e guarda de aba dupla)
+├── altimetria-exercicios.html    (195 linhas — Fase 02 (1º acesso): Caderno Espiral de Altimetria + Farol com Cota A/hᵢ, 2 inputs, Ver em 3D, aba dupla e aviso Passo a Passo)
 ├── altimetria-lab.html           (115 linhas — Fase 02 (opcional): TopoLab 3D Resolução Prática em estilo caderno + croqui SVG animado nos 3 modos + registro de aba)
 ├── altimetria-pratica.html       (258 linhas — Fase 02: Prática 3D em Colinas com Marco RN, Serviço Completo 2 campos, Croqui 3D, comemoração Netúlio e HUD mobile MOBA)
 ├── altimetria-revisao.html       (185 linhas — Fase 02: Treino Rápido — Mira "E", Ré/Vante, Ocular FS/FM/FI, K=100, Taqueometria Inclinada 3D, i%, 2 Desafios + registro de aba)
 ├── escritorio.html               (346 linhas — Hub Escritório / Modo Carreira em manutenção)
-├── fase1-exercicios.html         (189 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline + Micromissões + Calculadora + Bloco de Notas + guarda de aba dupla)
+├── fase1-exercicios.html         (190 linhas — Fase 01 (1º acesso): Caderno Espiral + Visualizador 3D inline + Micromissões + Calculadora + Bloco de Notas + aba dupla + aviso Passo a Passo)
 ├── fase1-pratica.html            (244 linhas — Fase 01: Prática 3D sem Top Bar fixa, Modo Croqui 3D [B], comemoração Netúlio, troca com mapa, vinheta e HUD mobile MOBA)
 ├── fase1-revisao.html            (181 linhas — Fase 01: Treino Rápido + Ordens de Serviço + Conversões GMS/unidades + Desafios após 10 acertos + registro de aba)
 ├── fase1-teodolito.html          (97 linhas — Fase 01 (opcional): TopoLab 3D em estilo caderno + croqui, passo a passo + registro de aba)
@@ -55,6 +55,7 @@ Terreno interativo/
 │   ├── researchDashboard.css     (110 linhas — relatório técnico/caderno do Painel de Pesquisa ADM)
 │   ├── sketchMode3d.css          (122 linhas — etiquetas manuscritas projetadas, cartão compacto Mira K=100, subscritos e faixa HUD do Modo Croqui 3D)
 │   ├── smartExercise.css         (116 linhas — checklist de variedade, selo Prioridade/Dominado, trava Boomerang e micro-banner Prof. Netúlio)
+│   ├── stepsWarningModal.css     (89 linhas — modal de confirmação do Prof. Netúlio antes de abrir o Passo a Passo e bloquear pontos)
 │   ├── streakFeedback.css        (159 linhas — tiers de sequência 0–4, animações pop/shake, textos flutuantes e banners de marco)
 │   ├── studentSummary.css        (80 linhas — modal "Meu Desempenho" em estilo ficha de caderno)
 │   ├── studyFlow.css             (95 linhas — pílulas Respiro Mental / Revisão Ativa, etiqueta tracejada `X em revisão` e cartão de equação)
@@ -86,6 +87,7 @@ Terreno interativo/
     ├── researchTelemetry.js      (268 linhas)
     ├── smartExerciseEngine.js    (235 linhas)
     ├── smartExerciseUi.js        (85 linhas)
+    ├── stepsWarningModal.js      (99 linhas)
     ├── streakFeedback.js         (188 linhas)
     ├── studentSummaryModal.js    (95 linhas)
     ├── supabaseClient.js         (394 linhas)
@@ -102,7 +104,7 @@ Terreno interativo/
     │   ├── buildingBuilder3d.js  (294 linhas)
     │   ├── contracts.js          (92 linhas)
     │   ├── exerciseGenerator.js  (274 linhas)
-    │   ├── exercisesApp.js       (392 linhas)
+    │   ├── exercisesApp.js       (395 linhas)
     │   ├── islandBiomes.js       (215 linhas)
     │   ├── islandMeshBuilder.js  (333 linhas)
     │   ├── paperAudio.js         (392 linhas)
@@ -151,7 +153,7 @@ Terreno interativo/
     │   ├── altimetryCroqui3d.js         (315 linhas)
     │   ├── altimetryDrillGenerator.js   (316 linhas)
     │   ├── altimetryExerciseGenerator.js (201 linhas)
-    │   ├── altimetryExercisesApp.js     (399 linhas)
+    │   ├── altimetryExercisesApp.js     (397 linhas)
     │   ├── altimetryLabApp.js           (204 linhas)
     │   ├── altimetryLabDraw.js          (150 linhas)
     │   ├── altimetryLevelSymbolSvg.js   (35 linhas)
@@ -207,6 +209,7 @@ Terreno interativo/
 - `js/mobileControls.js`: Controlador touch estilo MOBA para as Práticas 3D (`fase1-pratica.html` e `altimetria-pratica.html`), ativado automaticamente em telas touch ou via `?mobile=1` no desktop: joystick virtual à esquerda (`WASD`) + arraste livre de câmera multi-touch independente (`pointerId`), arco de habilidades topográficas no canto inferior direito com estados contextuais, modo Ocular com sensibilidade `20%` e D-pad de ajuste fino (`▲ ▼ ◄ ►` toque/segurar) e overlay automático exigindo orientação paisagem.
 - `js/mentalBreatherDrills.js`: Gerador de questões rápidas de Respiro Mental (`generateMentalBreather`) de cabeça em álgebra básica (`isolar x`), decimais/sinais (`Ré−Vante`, `ΔX/ΔY`) e `K = 100` / metade (`Fio Médio`).
 - `js/streakFeedback.js`: Sistema compartilhado de feedback visual e sonoro de Recompensa & Sequência (`createStreakFeedback`): 5 tiers visuais (`0`, `1–2`, `3–4`, `5–9`, `10+`), textos flutuantes (`+X pts`, `🔥 N seguidos!`, `Sequência perdida`), transição explícita `💔 X → 0` com `shake`, banners de marco (`3`, `5`, `10`, `15`, `20`+) e áudio escalonado próprio via Web Audio API.
+- `js/stepsWarningModal.js`: Modal de confirmação do **Prof. Netúlio** (`confirmRevealSteps()`) exibido antes de revelar o Passo a Passo nos Cadernos de Exercícios das Fases 01 e 02 quando a questão ainda vale pontos; inclui checkbox *"Não mostrar este aviso novamente"* persistido por usuário (`topolab_hide_steps_warning_<userId>`), botão primário `Voltar e tentar sozinho` (além de `Esc` / clique fora) e botão secundário `Exibir Passo a Passo (0 pts)`.
 - `js/supabaseClient.js`: Cliente Supabase via CDN (`@supabase/supabase-js@2`) com login/cadastro por usuário+senha (`${username}@topolab.app`), suporte ADM (`is_admin = true` sem interferir no ranking ou `student_attempts`), sincronização de `unlocked_level`, `saveProgressAndScore`, `addBonusScore` (pontos de revisão sem alterar `completed_count`/`unlocked_level`), `fetchLeaderboard`, `logResearchAttempt` e `fetchAllResearchData`.
 - `js/tabIntegrityGuard.js`: Detector leve de aba dupla via `BroadcastChannel('topolab_tab_guard_v1')` (`registerLabTab` nas páginas de Revisão/Laboratório com heartbeat `3s` + `pagehide`/`beforeunload`; `initExerciseTabGuard` nos Cadernos de Exercícios com `PING_LAB`, limpeza de abas inativas `> 7s`, persistência de `questionTainted` até o próximo exercício e banner discreto `Modo Treino (0 pts)` do Prof. Netúlio).
 - `js/researchDashboard.js`: Controlador do Painel de Pesquisa (`pesquisa.html`) com guarda `is_admin`, 4 KPIs da turma, filtros por aluno/cenário, 2 gráficos Chart.js (Evolução da Precisão e Principais Causas de Erro), tabela detalhada e exportação CSV UTF-8 com anonimização determinística (`Aluno_01`, `Aluno_02`...).

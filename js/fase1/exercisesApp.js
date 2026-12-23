@@ -18,6 +18,7 @@ import { createSmartExerciseEngine, F1_SMART_CATEGORIES } from '../smartExercise
 import { createSmartExerciseUi } from '../smartExerciseUi.js';
 import { createAttemptTracker } from '../researchTelemetry.js';
 import { initExerciseTabGuard } from '../tabIntegrityGuard.js';
+import { confirmRevealSteps } from '../stepsWarningModal.js';
 
 /**
  * ExercisesApp — Controlador do Caderno de Exercícios Didáticos da Fase 01.
@@ -318,8 +319,10 @@ ui.btnHelp.addEventListener('click', () => {
   playPageFlipSound();
   revealHelpShortcut();
 });
-ui.btnSteps.addEventListener('click', () => {
-  showingSteps = ui.solutionBox.hidden;
+ui.btnSteps.addEventListener('click', async () => {
+  const willShow = ui.solutionBox.hidden;
+  if (willShow && !solvedCurrent && !usedStepHelp && !(await confirmRevealSteps())) return;
+  showingSteps = willShow;
   ui.solutionBox.hidden = !showingSteps;
   const stepsLbl = ui.btnSteps.querySelector('span');
   if (stepsLbl) stepsLbl.textContent = showingSteps ? 'Ocultar Passo a Passo' : 'Ver Passo a Passo';

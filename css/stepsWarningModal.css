@@ -1,0 +1,89 @@
+/* StepsWarningModal — Ficha de confirmação do Prof. Netúlio antes de abrir o Passo a Passo */
+
+.swm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 30, 26, 0.56);
+  backdrop-filter: blur(2px);
+}
+.swm-backdrop[hidden] { display: none !important; }
+.swm-card {
+  width: min(460px, 100%);
+  padding: 20px 22px 18px;
+  border-radius: 12px;
+  border: 2px solid #2f4d47;
+  background: #faf5e8;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(47, 77, 71, 0.08) 25px 26px);
+  color: #1f2937;
+  font-family: 'Inter', system-ui, sans-serif;
+  box-shadow: 0 18px 42px rgba(10, 24, 20, 0.36);
+  animation: swmPopIn 0.18s ease-out;
+}
+.swm-head { display: flex; align-items: flex-start; gap: 14px; }
+.swm-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #fffdf7;
+  border: 2px solid #b45309;
+  box-shadow: 0 3px 8px rgba(120, 53, 15, 0.16);
+}
+.swm-bubble {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(180, 83, 9, 0.45);
+  background: rgba(254, 243, 199, 0.58);
+}
+.swm-title { margin: 0 0 6px; font-size: 0.98rem; font-weight: 800; color: #78350f; line-height: 1.25; }
+.swm-text { margin: 0; font-size: 0.85rem; line-height: 1.45; color: #374151; }
+.swm-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+.swm-check-row:hover { background: rgba(47, 77, 71, 0.06); }
+.swm-check-input { width: 16px; height: 16px; accent-color: #2f4d47; cursor: pointer; }
+.swm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.swm-btn {
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+.swm-btn:active { transform: scale(0.98); }
+.swm-btn-primary {
+  background: #2f6f5e;
+  border: 1.5px solid #245749;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(36, 87, 73, 0.25);
+}
+.swm-btn-primary:hover { background: #265d4e; }
+.swm-btn-secondary {
+  background: #efe7d6;
+  border: 1.5px dashed rgba(71, 85, 105, 0.5);
+  color: #475569;
+}
+.swm-btn-secondary:hover { background: #e6dcc6; color: #1e293b; }
+@keyframes swmPopIn {
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}

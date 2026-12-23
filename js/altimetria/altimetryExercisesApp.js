@@ -271,7 +271,7 @@ function initApp() {
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
       stats.score += pts;
       saveStats(stats);
-      addBonusScore(pts);
+      addBonusScore(pts, stats.bestStreak);
       renderStats(false);
       smartUi.render({ isBreather });
       streakFx.onHit({ points: pts, newStreak: stats.streak, isChallenge: isChal, isBreather, masteredRecall: flowRes.masteredRecall });
@@ -349,6 +349,7 @@ function initApp() {
       if (ui.inputAns2) ui.inputAns2.disabled = true;
       ui.btnCheck.disabled = true;
       ui.btnCheck.textContent = 'Bloqueado';
+      if (stats.streak > 0) { const prevStreak = stats.streak; stats.streak = 0; saveStats(stats); renderStats(false); streakFx.onMiss({ prevStreak, bestStreak: stats.bestStreak }); }
       ui.feedback.hidden = false;
       ui.feedback.className = 'ex-feedback is-info';
       ui.fbTitle.textContent = 'Passo a passo consultado (sem pontuação)';
@@ -363,6 +364,7 @@ function initApp() {
     if (!smartEngine.canSkip()) return;
     const prevType = currentEx && !currentEx.isBreather ? currentEx.type : null;
     if (prevType) { tel.logSkip(); smartEngine.recordSkip(prevType); studyFlow.skipSkill(prevType); }
+    if (stats.streak > 0) { stats.streak = 0; saveStats(stats); renderStats(false); }
     startExercise(true, prevType);
   });
   ui.btnNext.addEventListener('click', () => startExercise(true));

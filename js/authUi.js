@@ -290,14 +290,15 @@ async function loadLeaderboardView() {
   const meId = getCachedProfile()?.id || null;
   const rowsHtml = res.rows.map((r, i) => {
     const isMe = meId && r.id === meId;
-    const best = r.best_error_cm === null || r.best_error_cm === undefined ? '—' : `${r.best_error_cm} cm`;
-    return `<tr class="${isMe ? 'is-me' : ''}"><td>${fmtPos(i)}</td><td>${esc(r.display_name || r.username)}${isMe ? ' (você)' : ''}</td><td class="auth-lb-num">${Number(r.completed_count) || 0}</td><td class="auth-lb-num">${best}</td><td class="auth-lb-num"><strong>${Number(r.score) || 0}</strong></td></tr>`;
+    const seq = Math.max(0, Number(r.best_streak) || 0);
+    const seqTxt = seq > 0 ? `🔥 ${seq}` : '—';
+    return `<tr class="${isMe ? 'is-me' : ''}"><td>${fmtPos(i)}</td><td>${esc(r.display_name || r.username)}${isMe ? ' (você)' : ''}</td><td class="auth-lb-num">${Number(r.completed_count) || 0}</td><td class="auth-lb-num">${seqTxt}</td><td class="auth-lb-num"><strong>${Number(r.score) || 0}</strong></td></tr>`;
   }).join('');
 
   const admNote = isAdminProfile() ? '<div class="auth-adm-banner" style="margin-bottom:10px">🛡️ Sua conta <strong>ADM</strong> está oculta automaticamente deste ranking.</div>' : '';
   modalEls.lbContent.innerHTML = `${admNote}
     <table class="auth-lb-table">
-      <thead><tr><th>#</th><th>Aluno</th><th class="auth-lb-num">Concluídos</th><th class="auth-lb-num">Melhor</th><th class="auth-lb-num">Pontos</th></tr></thead>
+      <thead><tr><th>#</th><th>Aluno</th><th class="auth-lb-num">Concluídos</th><th class="auth-lb-num" title="Maior sequência de acertos seguidos sem ajuda">Melhor Seq.</th><th class="auth-lb-num">Pontos</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>`;
 }

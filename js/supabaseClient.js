@@ -341,13 +341,11 @@ export async function fetchLeaderboard(limit = 20) {
   const sb = getClient();
   if (!sb) return { ok: false, rows: [], error: 'Sem conexão com o servidor.' };
   try {
-    const { data, error } = await sb
-      .from('profiles').select('*')
-      .order('score', { ascending: false })
-      .order('best_error_cm', { ascending: true, nullsFirst: false })
-      .limit(limit + 15);
+    const { data, error } = await sb.from('profiles').select('*').order('score', { ascending: false }).limit(limit + 25);
     if (error) return { ok: false, rows: [], error: friendlyError(error) };
-    const rows = (Array.isArray(data) ? data : []).filter((r) => !r.is_admin).slice(0, limit);
+    const rows = (Array.isArray(data) ? data : []).filter((r) => !r.is_admin)
+      .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || (Number(b.best_streak) || 0) - (Number(a.best_streak) || 0) || ((a.best_error_cm ?? 1e9) - (b.best_error_cm ?? 1e9)))
+      .slice(0, limit);
     return { ok: true, rows };
   } catch (err) { return { ok: false, rows: [], error: friendlyError(err) }; }
 }
@@ -370,10 +368,12 @@ export async function fetchAllResearchData() {
   } catch (err) { return { ok: false, profiles: [], attempts: [], error: friendlyError(err) }; }
 }
 
-/** Soma pontos reduzidos de revisão/treino ao placar sem alterar completed_count ou unlocked_level. */
-export async function addBonusScore(points) {
+/** Soma pontos de exercícios/revisão ao placar e sincroniza best_streak sem alterar completed_count. */
+export async function addBonusScore(points, bestStreak = null) {
   const pts = Math.max(0, Math.round(Number(points) || 0));
-  if (pts <= 0 || isAdminSession()) return { ok: false };
+  const candStreak = Math.max(readScopedNumber('topolab_best_streak_v1'), Math.floor(Number(bestStreak) || 0));
+  if (candStreak > 0) writeScopedNumber('topolab_best_streak_v1', candStreak);
+  if ((pts <= 0 && candStreak <= 0) || isAdminSession()) return { ok: false };
   const sb = getClient();
   if (!sb) return { ok: false };
   try {
@@ -382,13 +382,13 @@ export async function addBonusScore(points) {
     if (!user) return { ok: false };
     const cur = await ensureProfileRow(sb, user);
     if (cur.is_admin) return { ok: true, skippedAdmin: true };
-    const { data: updated } = await sb.from('profiles')
-      .update({ score: (Number(cur.score) || 0) + pts })
-      .eq('id', user.id).select('*').single();
-    if (updated) {
-      applyProfileToScopedStorage(updated);
-      emitAuthChange(updated);
+    const patch = { score: (Number(cur.score) || 0) + pts };
+    if (candStreak > (Number(cur.best_streak) || 0)) patch.best_streak = candStreak;
+    let { data: updated, error } = await sb.from('profiles').update(patch).eq('id', user.id).select('*').single();
+    if (error && patch.best_streak !== undefined) {
+      ({ data: updated } = await sb.from('profiles').update({ score: patch.score }).eq('id', user.id).select('*').single());
     }
+    if (updated) { applyProfileToScopedStorage(updated); emitAuthChange(updated); }
     return { ok: true, profile: updated };
   } catch { return { ok: false }; }
 }

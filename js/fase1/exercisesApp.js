@@ -242,7 +242,7 @@ function evaluateAnswer() {
       renderStats(false);
       streakFx.onHit({ points: 5, newStreak: stats.streak, isBreather: true });
       missions.recordEvent({ isCorrect: true, usedHelp: usedHelpOnCurrent, isChallenge: false, isBreather: true, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
-      addBonusScore(5);
+      addBonusScore(5, stats.bestStreak);
       ui.feedback.className = 'ex-feedback is-ok';
       ui.fbTitle.textContent = `✓ Correto! ${currentEx.askLabel} ${fmtBR(targetVal, 2)}${currentEx.unit || ''} (+5 pts)`;
       ui.fbDetail.textContent = `☕ ${currentEx.feedback}`;
@@ -264,7 +264,7 @@ function evaluateAnswer() {
     smartUi.render({ isBreather: false });
     streakFx.onHit({ points: gained, newStreak: stats.streak, masteredRecall: flowRes.masteredRecall });
     missions.recordEvent({ isCorrect: true, usedHelp: usedHelpOnCurrent, isChallenge: false, isBreather: false, masteredRecall: flowRes.masteredRecall, newStreak: stats.streak });
-    addBonusScore(gained);
+    addBonusScore(gained, stats.bestStreak);
     if (stats.solved >= PRACTICE_UNLOCK_TARGET) syncLocalUnlockToCloud(1);
 
     ui.feedback.className = 'ex-feedback is-ok';
@@ -307,6 +307,7 @@ ui.btnSkip.addEventListener('click', () => {
   if (!smartEngine.canSkip()) return;
   const prevSit = currentEx?.isBreather ? null : currentEx?.situation;
   if (prevSit) { tel.logSkip(); smartEngine.recordSkip(prevSit); studyFlow.skipSkill(prevSit); }
+  if (stats.streak > 0) { stats.streak = 0; saveStats(stats); renderStats(false); }
   startExercise(true, prevSit);
 });
 ui.btnNext.addEventListener('click', () => startExercise(true));

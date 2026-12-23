@@ -315,6 +315,25 @@ export function bindSceneCameraInput(sc) {
   sc._applyMobileDelta = applyDelta;
   window.__topolabActiveScene = sc;
 
+  const syncRendererSize = () => {
+    if (!sc.renderer || !sc.camera) return;
+    const vv = window.visualViewport;
+    const w = Math.round((isMobile ? (vv?.width || window.innerWidth) : sc.mountEl?.clientWidth) || window.innerWidth || 1);
+    const h = Math.round((isMobile ? (vv?.height || window.innerHeight) : sc.mountEl?.clientHeight) || window.innerHeight || 1);
+    if (w < 2 || h < 2) return;
+    sc.camera.aspect = w / h;
+    sc.camera.updateProjectionMatrix();
+    sc.renderer.setSize(w, h, true);
+  };
+  sc._syncRendererSize = syncRendererSize;
+  const onOrient = () => { syncRendererSize(); setTimeout(syncRendererSize, 150); setTimeout(syncRendererSize, 400); };
+  window.addEventListener('resize', syncRendererSize);
+  window.visualViewport?.addEventListener('resize', syncRendererSize);
+  if (typeof ResizeObserver !== 'undefined' && sc.mountEl) new ResizeObserver(syncRendererSize).observe(sc.mountEl);
+  window.addEventListener('orientationchange', onOrient);
+  window.matchMedia?.('(orientation: landscape)').addEventListener?.('change', onOrient);
+  requestAnimationFrame(syncRendererSize);
+
   dom.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' && document.documentElement.classList.contains('is-mobile-hud')) return;
     if ((e.button !== 0 && e.button !== 2) || !sc.active || sc.mode === 'level' || isSketch()) return;

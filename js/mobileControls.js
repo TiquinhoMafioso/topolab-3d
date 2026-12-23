@@ -23,6 +23,7 @@ function tapKey(code, key = '') {
 function initMobileHud() {
   if (!isMobileMode()) return;
   document.documentElement.classList.add('is-mobile-hud');
+  document.body.classList.add('mobile-hud-active');
   const isPhase2 = Boolean(document.getElementById('alt-practice-root'));
 
   // 1. Aviso de orientação horizontal (portrait)
